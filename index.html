@@ -275,7 +275,6 @@
   }
   .backbtn{display:none; white-space:nowrap}
   body.inworld .backbtn{display:inline-block}
-  body.forum-open .backbtn{display:inline-block}
   body.forum-open .fabwrap{display:none !important}
   body:not(.inworld) .world-select{display:none}
   body:not(.inworld) .search{display:none}
@@ -425,10 +424,12 @@
   .thread .tmeta{margin-top:4px; font-size:12px; color:var(--fg-3)}
   .reply{padding:10px 0; border-bottom:1px dashed var(--border)}
   .reply:last-child{border-bottom:0}
-  .forum-entry-row{text-align:center; margin-top:8px}
   .forum-link{background:none; border:0; color:var(--fg-3); font-family:var(--font-mono); font-size:12px;
-    letter-spacing:.08em; cursor:pointer; padding:8px 6px; text-transform:uppercase}
+    letter-spacing:.08em; cursor:pointer; padding:8px 6px; text-transform:uppercase; white-space:nowrap}
   .forum-link:hover{color:var(--accent); text-decoration:underline}
+  #forum-entry{display:none; margin-left:auto}
+  body:not(.inworld):not(.forum-open) #forum-entry{display:inline-block}
+  body.forum-open .toolbar{display:none}
 </style>
 </head>
 <body>
@@ -457,6 +458,7 @@
 <div class="toolbar">
   <div class="wrap">
     <button class="btn backbtn" id="back-home" aria-label="返回世界合集">← 合集</button>
+    <button class="forum-link" id="forum-entry" aria-label="打开讨论区">↔ 讨论区</button>
     <div class="world-select">
       <label for="world">世界</label>
       <select id="world" aria-label="切换世界观"></select>
@@ -478,7 +480,6 @@
     <section class="view" id="view-home">
       <p class="home-lede">Archives · 选择一卷世界，进入它的档案</p>
       <div class="home-grid" id="home-grid"></div>
-      <div class="forum-entry-row"><button class="forum-link" id="forum-entry">↔ 讨论区 · 朋友们的话题 →</button></div>
     </section>
     <section class="view" id="view-catalog">
       <div class="world-head">
@@ -510,7 +511,6 @@
         <span class="count" id="forum-count"></span>
       </div>
       <div class="forum-bar">
-        <button class="btn backbtn" id="forum-back">← 合集</button>
         <button class="btn primary" id="thread-new">＋ 发新话题</button>
       </div>
       <div id="forum-list"></div>
@@ -1573,6 +1573,7 @@
   window.addEventListener("hashchange",function(){
     var h=location.hash||"";
     if(state.screen==="world" && (h===""||h==="#"||h==="#/"||h==="#/forum")){ goHome(); return; }
+    if(state.viewForum==="forum" && (h===""||h==="#"||h==="#/")){ closeForum(); return; }
     if(state.screen==="home" && h==="#/forum"){ openForum(); return; }
     if(state.screen==="home" && h.slice(0,2)==="#/" && h.length>2){
       var wid="";
@@ -1762,18 +1763,18 @@
 
   /* ----- 讨论区 ----- */
   function openForum(){
+    if(state.viewForum==="forum"){ try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){} return; }
     state.viewForum="forum"; state.q="";
     try{ $("q").value=""; $("clear").classList.remove("on"); }catch(e){}
     syncView(); renderForum();
     window.scrollTo(0,0);
-    try{ history.replaceState(null,"","#/forum"); }catch(e){}
+    try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){}
   }
   function closeForum(){
     state.viewForum=null; syncView(); renderHome();
     window.scrollTo(0,0);
-    try{ history.replaceState(null,"","#/"); }catch(e){}
+    try{ if(location.hash==="#/forum") history.replaceState(null,"","#/"); }catch(e){}
   }
-  $("forum-back").onclick=closeForum;
   $("forum-entry").onclick=openForum;
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
