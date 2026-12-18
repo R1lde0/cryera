@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1f22">
+<title>聊天室 · 灰色潮汐 Cryera</title>
+<link rel="icon" href="/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg0:#1e1f22; --bg1:#2b2d31; --bg2:#313338; --bg3:#383a40; --bg4:#404249;
+  --txt:#dbdee1; --mut:#949ba4; --dim:#80848e;
+  --blur:#5865f2; --blur-h:#4752c4; --danger:#f23f42; --ok:#23a55a;
+  --radius:8px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; height:100%; background:var(--bg2); color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; font-size:15px}
+button{font-family:inherit; cursor:pointer}
+input,textarea{font-family:inherit}
+a{color:#00a8fc; text-decoration:none}
+a:hover{text-decoration:underline}
+
+#app{display:flex; height:100dvh; overflow:hidden}
+
+/* ---- 服务器栏 ---- */
+#rail{flex:none; width:64px; background:var(--bg0); display:flex; flex-direction:column; align-items:center;
+  padding:10px 0; gap:8px; padding-top:calc(10px + env(safe-area-inset-top))}
+.rail-btn{width:44px; height:44px; border-radius:50%; border:0; background:var(--bg1); color:var(--txt);
+  font-size:18px; font-weight:700; transition:border-radius .15s, background .15s; overflow:hidden}
+.rail-btn:hover, .rail-btn.on{border-radius:16px; background:var(--blur)}
+.rail-sep{width:32px; height:2px; background:var(--bg1); border-radius:1px; margin:2px 0}
+.rail-pill{width:44px; border-radius:16px; padding:6px 0; text-align:center; font-size:12px; background:var(--bg1);
+  color:var(--txt); border:0}
+.rail-pill:hover{background:var(--bg3)}
+
+/* ---- 频道栏 ---- */
+#sidebar{flex:none; width:230px; background:var(--bg1); display:flex; flex-direction:column}
+#sb-head{padding:14px 14px; font-weight:700; border-bottom:1px solid rgba(0,0,0,.3);
+  box-shadow:0 1px 0 rgba(0,0,0,.15)}
+#sb-head span{display:block; font-size:11px; color:var(--mut); font-weight:500; margin-top:2px}
+#sb-chans{flex:1; overflow-y:auto; padding:10px 8px}
+.ch-cat{font-size:11px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.04em;
+  padding:14px 8px 4px}
+.ch-item{display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:6px; color:var(--mut);
+  border:0; background:none; width:100%; text-align:left; font-size:15px; margin-top:1px}
+.ch-item:hover{background:var(--bg3); color:var(--txt)}
+.ch-item.on{background:var(--bg4); color:#fff}
+.ch-item .hash{font-size:18px; color:var(--dim); flex:none}
+.ch-item.on .hash{color:var(--txt)}
+#sb-user{flex:none; background:rgba(0,0,0,.25); padding:8px 10px; padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  display:flex; align-items:center; gap:8px}
+.u-avatar{width:34px; height:34px; border-radius:50%; background:var(--bg4); color:#fff; display:inline-flex;
+  align-items:center; justify-content:center; font-size:15px; font-weight:700; flex:none}
+.u-info{flex:1; min-width:0}
+.u-info b{display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.u-info i{font-style:normal; font-size:11px; color:var(--mut)}
+#u-action{border:0; background:none; color:var(--mut); font-size:13px; padding:4px}
+#u-action:hover{color:var(--txt)}
+
+/* ---- 主区 ---- */
+#main{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--bg2)}
+#ch-head{flex:none; height:50px; display:flex; align-items:center; gap:10px; padding:0 14px;
+  padding-top:env(safe-area-inset-top); border-bottom:1px solid rgba(0,0,0,.3); box-shadow:0 1px 0 rgba(0,0,0,.1)}
+#ch-head h1{font-size:16px; margin:0; white-space:nowrap}
+#ch-head .hash{color:var(--dim); font-size:20px; font-weight:400}
+#ch-topic{color:var(--mut); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  border-left:1px solid var(--bg4); padding-left:10px; flex:1}
+#m-menu{display:none; border:0; background:none; color:var(--txt); font-size:20px; padding:4px}
+#m-members{margin-left:auto; border:0; background:none; color:var(--mut); font-size:17px; padding:4px}
+
+#msgs{flex:1; overflow-y:auto; padding:16px 0 8px; -webkit-overflow-scrolling:touch}
+.day-sep{display:flex; align-items:center; gap:8px; margin:18px 16px 6px; color:var(--mut); font-size:12px; font-weight:600}
+.day-sep::before,.day-sep::after{content:""; flex:1; height:1px; background:var(--bg4)}
+.msg{display:flex; gap:14px; padding:2px 16px; position:relative}
+.msg.first{margin-top:14px}
+.msg:hover{background:rgba(0,0,0,.06)}
+.msg .m-avatar{width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center;
+  justify-content:center; font-weight:700; font-size:16px; color:#fff; margin-top:2px}
+.msg .m-main{flex:1; min-width:0}
+.m-head{display:flex; align-items:baseline; gap:8px}
+.m-head b{font-size:15px}
+.m-head .when{font-size:11px; color:var(--mut)}
+.m-body{white-space:pre-wrap; word-wrap:break-word; line-height:1.45; color:var(--txt)}
+.m-body.edited-tag{font-size:10px; color:var(--mut); margin-left:4px}
+.m-acts{position:absolute; top:-14px; right:16px; display:none; background:var(--bg1); border:1px solid var(--bg4);
+  border-radius:6px; padding:2px; gap:2px; box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.msg:hover .m-acts{display:flex}
+@media (hover:none){ .m-acts{display:flex; opacity:.75} }
+.m-acts button{border:0; background:none; color:var(--mut); font-size:13px; padding:4px 8px; border-radius:4px}
+.m-acts button:hover{background:var(--bg3); color:var(--txt)}
+.quote-bar{border-left:3px solid var(--bg4); background:rgba(0,0,0,.12); border-radius:4px; padding:4px 10px;
+  margin:2px 0 4px; font-size:13px; color:var(--mut); max-width:520px; overflow:hidden}
+.quote-bar .q-who{color:var(--txt); font-weight:600; margin-right:6px}
+.att-grid{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; align-items:center; max-width:520px}
+.att-img{max-width:100%; max-height:280px; border-radius:8px; display:block; cursor:zoom-in}
+.att-audio{width:100%; max-width:340px; height:36px}
+.att-file{font-size:13px; border:1px solid var(--bg4); background:var(--bg1); border-radius:8px; padding:8px 12px;
+  display:inline-flex; gap:8px; align-items:center; color:var(--txt)}
+.att-file:hover{text-decoration:none; border-color:var(--mut)}
+.att-size{color:var(--mut); font-size:11px}
+.edit-ta{width:100%; background:var(--bg1); color:var(--txt); border:1px solid var(--blur); border-radius:8px;
+  padding:8px 10px; font-size:15px; resize:vertical; min-height:60px}
+.sys-hint{text-align:center; color:var(--mut); font-size:13px; padding:8px 16px}
+
+/* ---- 输入区 ---- */
+#composer{flex:none; padding:0 16px 16px; padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#reply-bar{display:flex; align-items:center; gap:8px; background:var(--bg1); border-radius:8px 8px 0 0;
+  padding:8px 12px; font-size:13px; color:var(--mut)}
+#reply-bar .qt{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#reply-bar button{border:0; background:none; color:var(--mut); padding:2px 6px}
+#att-previews{display:flex; flex-wrap:wrap; gap:6px; background:var(--bg1); padding:8px 12px}
+#att-previews:empty{display:none}
+#att-previews:not(:empty){border-radius:8px 8px 0 0; margin-bottom:2px}
+.att-chip{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--bg4); background:var(--bg3);
+  border-radius:6px; padding:4px 8px; font-size:12px; color:var(--txt); max-width:220px}
+.att-chip .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.att-chip button{border:0; background:none; color:var(--mut); padding:0 2px}
+#comp-row{display:flex; align-items:flex-end; gap:6px; background:var(--bg1); border-radius:8px; padding:8px 10px}
+#reply-bar:not([hidden]) ~ #att-previews:empty ~ #comp-row{border-radius:0 0 8px 8px}
+#comp-row .cbtn{flex:none; width:34px; height:34px; border-radius:6px; border:0; background:none; color:var(--mut);
+  font-size:18px}
+#comp-row .cbtn:hover{background:var(--bg3); color:var(--txt)}
+#comp-row .cbtn.rec-on{color:var(--danger); animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+#c-input{flex:1; background:none; border:0; outline:none; color:var(--txt); font-size:15px; resize:none;
+  max-height:160px; line-height:1.4; padding:8px 2px}
+#c-send{flex:none; border:0; background:var(--blur); color:#fff; border-radius:6px; padding:8px 14px; font-size:14px}
+#c-send:hover{background:var(--blur-h)}
+#c-send:disabled{opacity:.5; cursor:default}
+#typing{font-size:12px; color:var(--mut); height:16px; padding:2px 4px 0}
+
+/* ---- 成员栏 ---- */
+#members{flex:none; width:220px; background:var(--bg1); overflow-y:auto; padding:14px 10px;
+  padding-top:calc(14px + env(safe-area-inset-top))}
+#members h3{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); margin:0 0 8px}
+.mem{display:flex; align-items:center; gap:10px; padding:5px 8px; border-radius:6px}
+.mem:hover{background:var(--bg3)}
+.mem .u-avatar{width:30px; height:30px; font-size:13px}
+.mem b{font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none}
+
+/* ---- 登录弹窗 ---- */
+dialog{border:0; border-radius:10px; background:var(--bg1); color:var(--txt); padding:0; width:min(92vw,400px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg-in{padding:22px}
+.dlg-in h2{margin:0 0 6px; font-size:20px}
+.dlg-in p{margin:0 0 16px; color:var(--mut); font-size:13px; line-height:1.5}
+.dlg-in label{display:block; font-size:12px; font-weight:700; color:var(--mut); margin:12px 0 6px;
+  text-transform:uppercase; letter-spacing:.03em}
+.dlg-in input{width:100%; background:var(--bg0); color:var(--txt); border:1px solid rgba(0,0,0,.4);
+  border-radius:6px; padding:10px 12px; font-size:15px}
+.dlg-in input:focus{outline:none; border-color:var(--blur)}
+.dlg-in .row{display:flex; gap:8px; margin-top:16px}
+.dlg-in .row button{flex:1; border:0; border-radius:6px; padding:10px; font-size:14px}
+.btn-pri{background:var(--blur); color:#fff}
+.btn-pri:hover{background:var(--blur-h)}
+.btn-sec{background:var(--bg3); color:var(--txt)}
+#lg-status{color:var(--danger); font-size:13px; min-height:16px; margin-top:10px}
+
+/* ---- 响应式 ---- */
+@media (max-width:900px){
+  #members{position:fixed; right:0; top:0; bottom:0; transform:translateX(100%); transition:transform .2s;
+    z-index:60; box-shadow:-4px 0 16px rgba(0,0,0,.4)}
+  #members.open{transform:none}
+  #m-members{display:block}
+}
+@media (max-width:680px){
+  #sidebar{position:fixed; left:64px; top:0; bottom:0; transform:translateX(-110%); transition:transform .2s;
+    z-index:60; box-shadow:4px 0 16px rgba(0,0,0,.4)}
+  #sidebar.open{transform:none}
+  #m-menu{display:block}
+  #ch-topic{display:none}
+  .msg{padding:2px 10px}
+  .msg .m-avatar{width:32px; height:32px; font-size:13px}
+  #rail{width:56px}
+  .rail-btn{width:40px; height:40px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="rail">
+    <button class="rail-btn" id="rail-home" title="返回存档站">灰</button>
+    <div class="rail-sep"></div>
+    <button class="rail-pill" id="rail-refresh" title="刷新">⟳</button>
+  </nav>
+  <aside id="sidebar">
+    <div id="sb-head">灰色潮汐 Cryera<span>聊天室 · Discord 式</span></div>
+    <div id="sb-chans"></div>
+    <div id="sb-user">
+      <span class="u-avatar" id="u-avatar">?</span>
+      <div class="u-info"><b id="u-name">未登录</b><i id="u-state">离线</i></div>
+      <button id="u-action">登录</button>
+    </div>
+  </aside>
+  <main id="main">
+    <header id="ch-head">
+      <button id="m-menu">☰</button>
+      <span class="hash">#</span>
+      <h1 id="ch-name">大厅</h1>
+      <span id="ch-topic"></span>
+      <button id="m-members">👥</button>
+    </header>
+    <div id="msgs"><div class="sys-hint">正在连接…</div></div>
+    <div id="composer">
+      <div id="reply-bar" hidden>
+        <span>↩ 回复 <b id="reply-who"></b></span>
+        <span class="qt" id="reply-text"></span>
+        <button id="reply-x">×</button>
+      </div>
+      <div id="att-previews"></div>
+      <div id="comp-row">
+        <button class="cbtn" id="c-img" title="图片">📷</button>
+        <button class="cbtn" id="c-file" title="文件">📎</button>
+        <button class="cbtn" id="c-rec" title="语音">🎤</button>
+        <textarea id="c-input" rows="1" placeholder="发送消息到 #大厅"></textarea>
+        <button id="c-send">发送</button>
+      </div>
+      <div id="typing"></div>
+      <input type="file" id="c-img-in" accept="image/*" multiple hidden>
+      <input type="file" id="c-file-in" multiple hidden>
+    </div>
+  </main>
+  <aside id="members">
+    <h3>在线 — <span id="m-count">0</span></h3>
+    <div id="m-list"></div>
+    <h3>说明</h3>
+    <div style="font-size:12px;color:var(--mut);line-height:1.6">
+      实时聊天，消息即时送达。<br>鼠标悬停消息可引用 / 编辑 / 删除。<br>语音为「录音消息」，不支持实时连麦。
+    </div>
+  </aside>
+</div>
+
+<dialog id="login-dlg">
+  <div class="dlg-in">
+    <h2>欢迎回来</h2>
+    <p>使用邮箱验证码登录，没用过会自动创建账号。与网站社区账号通用。</p>
+    <div id="lg-step1">
+      <label>邮箱</label>
+      <input type="email" id="lg-email" placeholder="you@example.com">
+      <div class="row">
+        <button class="btn-pri" id="lg-send">发送验证码</button>
+        <button class="btn-sec" data-close>取消</button>
+      </div>
+    </div>
+    <div id="lg-step2" hidden>
+      <label>验证码</label>
+      <input type="text" id="lg-code" inputmode="numeric" placeholder="输入邮件里的验证码">
+      <label>昵称（首次使用时填写）</label>
+      <input type="text" id="lg-nick" placeholder="怎么称呼你？">
+      <div class="row">
+        <button class="btn-pri" id="lg-verify">登录</button>
+        <button class="btn-sec" data-close>取消</button>
+      </div>
+    </div>
+    <div id="lg-status"></div>
+  </div>
+</dialog>
+
+<script>
+/* =============== 基础 =============== */
+var SB_URL="https://eqhhloschlnluhsmacyd.supabase.co";
+var SB_KEY="sb_publishable_qEkMSpyum4VwRHCMY0MSkQ_6SJcDhxh";
+var sb=null, sbUser=null, sbReady=false, sbIsAdmin=false, myNick="";
+try{ sb=window.supabase.createClient(SB_URL,SB_KEY); sbReady=true; }catch(e){}
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function toast(msg){
+  var t=$("typing"); t.textContent=msg;
+  clearTimeout(t._tm); t._tm=setTimeout(function(){ t.textContent=""; },2600);
+}
+var PALETTE=["#5865f2","#3ba55c","#faa81a","#ed4245","#eb459e","#9b59b6","#00a8fc","#e67e22"];
+function nickColor(n){ var h=0; n=String(n||"?"); for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0; return PALETTE[h%PALETTE.length]; }
+function when(ts){
+  var d=new Date(ts), now=new Date();
+  var hm=d.toTimeString().slice(0,5);
+  if(d.toDateString()===now.toDateString()) return "今天 "+hm;
+  var y=new Date(now-864e5);
+  if(d.toDateString()===y.toDateString()) return "昨天 "+hm;
+  return (d.getMonth()+1)+"月"+d.getDate()+"日 "+hm;
+}
+function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function dayLabel(ts){
+  var d=new Date(ts), now=new Date();
+  if(d.toDateString()===now.toDateString()) return "今天";
+  var y=new Date(now-864e5);
+  if(d.toDateString()===y.toDateString()) return "昨天";
+  return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+}
+
+/* =============== 附件：压缩 + 上传 + 语音 =============== */
+var MAX_ATT=4, MAX_FILE=10*1024*1024;
+function fmtSize(n){ if(n<1024) return n+" B"; if(n<1048576) return (n/1024).toFixed(0)+" KB"; return (n/1048576).toFixed(1)+" MB"; }
+function attKind(t){ return /^image\//.test(t)?"image":(/^audio\//.test(t)?"audio":"file"); }
+function compressImage(file){
+  return new Promise(function(res){
+    if(!/^image\//.test(file.type) || file.size<600*1024){ res(file); return; }
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var w=img.width,h=img.height,s=Math.min(1,1600/Math.max(w,h));
+        var c=document.createElement("canvas");
+        c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(img.src);
+        c.toBlob(function(b){ res(b && b.size<file.size ? b : file); },"image/jpeg",0.85);
+      }catch(e){ URL.revokeObjectURL(img.src); res(file); }
+    };
+    img.onerror=function(){ URL.revokeObjectURL(img.src); res(file); };
+    img.src=URL.createObjectURL(file);
+  });
+}
+function uploadAtt(file){
+  return compressImage(file).then(function(blob){
+    var kind=attKind(blob.type||file.type||"");
+    var ext=(kind==="image")?"jpg":(kind==="audio"? (((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm") : ((file.name.split(".").pop()||"bin").toLowerCase().slice(0,6)));
+    var path="u/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+    return sb.storage.from("forum").upload(path,blob,{ contentType:blob.type||file.type||"application/octet-stream", upsert:false })
+      .then(function(r){
+        if(r.error) throw r.error;
+        return { kind:kind, url:sb.storage.from("forum").getPublicUrl(path).data.publicUrl,
+                 name:file.name||("录音."+ext), size:blob.size||file.size||0 };
+      });
+  });
+}
+function renderAtts(atts,small){
+  atts=atts||[]; if(!atts.length) return "";
+  var h="";
+  atts.forEach(function(a){
+    if(a.kind==="image") h+='<a href="'+esc(a.url)+'" target="_blank" rel="noopener"><img class="att-img" src="'+esc(a.url)+'" loading="lazy" alt=""></a>';
+    else if(a.kind==="audio") h+='<audio class="att-audio" controls preload="none" src="'+esc(a.url)+'"></audio>';
+    else h+='<a class="att-file" href="'+esc(a.url)+'" target="_blank" rel="noopener">📄 '+esc(a.name||"附件")+' <span class="att-size">'+fmtSize(a.size||0)+'</span></a>';
+  });
+  return '<div class="att-grid">'+h+'</div>';
+}
+var rec={ active:false, mr:null, chunks:[], timer:null, t0:0, cancel:false };
+function recStart(onTick,onDone,onCancel){
+  if(!navigator.mediaDevices || !window.MediaRecorder){ toast("此浏览器不支持录音"); return; }
+  navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
+    var mime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"";
+    var mr=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+    rec.active=true; rec.mr=mr; rec.chunks=[]; rec.cancel=false; rec.t0=Date.now();
+    mr.ondataavailable=function(e){ if(e.data&&e.data.size) rec.chunks.push(e.data); };
+    mr.onstop=function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(rec.timer); rec.active=false;
+      var blob=new Blob(rec.chunks,{type:mime||"audio/webm"});
+      if(rec.cancel) onCancel(); else onDone(blob, Date.now()-rec.t0);
+    };
+    mr.start(250);
+    rec.timer=setInterval(function(){ onTick(Math.floor((Date.now()-rec.t0)/1000)); },250);
+  }).catch(function(){ toast("无法访问麦克风"); });
+}
+function recStop(cancel){ if(rec.active&&rec.mr){ rec.cancel=!!cancel; rec.mr.stop(); } }
+
+/* =============== 登录 =============== */
+var lgEmail="";
+$("u-action").onclick=function(){
+  if(sbUser){ sb.auth.signOut().then(function(){ location.reload(); }); return; }
+  $("lg-step1").hidden=false; $("lg-step2").hidden=true; $("lg-status").textContent="";
+  $("lg-email").value=""; $("lg-code").value=""; $("lg-nick").value="";
+  $("login-dlg").showModal();
+};
+document.querySelectorAll("[data-close]").forEach(function(b){ b.onclick=function(){ $("login-dlg").close(); }; });
+$("lg-send").onclick=function(){
+  lgEmail=$("lg-email").value.trim();
+  if(!lgEmail){ $("lg-status").textContent="请填写邮箱"; return; }
+  $("lg-status").textContent="正在发送…";
+  sb.auth.signInWithOtp({ email:lgEmail, options:{ shouldCreateUser:true } }).then(function(r){
+    if(r.error){ $("lg-status").textContent="发送失败："+r.error.message; return; }
+    $("lg-step1").hidden=true; $("lg-step2").hidden=false; $("lg-status").textContent="";
+  });
+};
+$("lg-verify").onclick=function(){
+  var code=$("lg-code").value.trim(), nick=$("lg-nick").value.trim();
+  if(!code){ $("lg-status").textContent="请填验证码"; return; }
+  $("lg-status").textContent="正在验证…";
+  sb.auth.verifyOtp({ email:lgEmail, token:code, type:"email" }).then(function(r){
+    if(r.error){ $("lg-status").textContent="验证失败："+r.error.message; return; }
+    sbUser=r.user;
+    if(nick){
+      myNick=nick;
+      sb.from("profiles").upsert({ id:sbUser.id, nickname:nick }).then(function(){ afterLogin(); });
+    } else {
+      sb.from("profiles").select("nickname").eq("id",sbUser.id).maybeSingle().then(function(pr){
+        myNick=(pr.data&&pr.data.nickname)||(lgEmail.split("@")[0]);
+        afterLogin();
+      });
+    }
+    $("login-dlg").close();
+  });
+};
+function afterLogin(){
+  sb.from("profiles").select("is_admin").eq("id",sbUser.id).maybeSingle().then(function(r){
+    sbIsAdmin=!!(r.data&&r.data.is_admin);
+  });
+  renderUserPanel();
+  if(rt) refreshPresence();
+}
+function renderUserPanel(){
+  if(sbUser){
+    $("u-avatar").textContent=(myNick||"?").charAt(0).toUpperCase();
+    $("u-avatar").style.background=nickColor(myNick);
+    $("u-name").textContent=myNick||"…";
+    $("u-state").textContent=sbIsAdmin? "管理员 · 在线":"在线";
+    $("u-action").textContent="退出";
+  } else {
+    $("u-avatar").textContent="?"; $("u-avatar").style.background="";
+    $("u-name").textContent="未登录"; $("u-state").textContent="点击右侧登录";
+    $("u-action").textContent="登录";
+  }
+}
+
+/* =============== 频道 =============== */
+var channels=[], curChan=null, rt=null, lastSelf=0;
+function loadChannels(){
+  return sb.from("channels").select("*").order("position").then(function(r){
+    channels=r.data||[];
+    renderChans();
+    return channels;
+  });
+}
+function renderChans(){
+  var box=$("sb-chans");
+  box.innerHTML='<div class="ch-cat">文字频道</div>';
+  channels.forEach(function(c){
+    var b=document.createElement("button");
+    b.className="ch-item"+(curChan&&curChan.id===c.id?" on":"");
+    b.innerHTML='<span class="hash">#</span>'+esc(c.name);
+    b.onclick=function(){ openChannel(c); };
+    box.appendChild(b);
+  });
+}
+function openChannel(c){
+  curChan=c; renderChans();
+  $("ch-name").textContent=c.name;
+  $("ch-topic").textContent=c.topic||"";
+  $("c-input").placeholder="发送消息到 #"+c.name;
+  if(rt){ sb.removeChannel(rt); rt=null; }
+  loadMessages(c.id).then(subscribe);
+}
+
+/* =============== 消息 =============== */
+var msgsEl=$("msgs"), nearBottom=true;
+msgsEl.addEventListener("scroll",function(){
+  nearBottom = msgsEl.scrollTop+msgsEl.clientHeight > msgsEl.scrollHeight-80;
+});
+function loadMessages(id){
+  msgsEl.innerHTML='<div class="sys-hint">正在加载…</div>';
+  return sb.from("messages").select("*").eq("channel_id",id)
+    .order("id",{ascending:false}).limit(50)
+    .then(function(r){
+      if(curChan&&curChan.id!==id) return;
+      var list=(r.data||[]).reverse();
+      msgsEl.innerHTML="";
+      if(!list.length) msgsEl.innerHTML='<div class="sys-hint">还没有消息，说点什么吧。</div>';
+      list.forEach(function(m){ appendMsg(m,true); });
+      nearBottom=true; scrollBottom();
+    });
+}
+function scrollBottom(){ msgsEl.scrollTop=msgsEl.scrollHeight; }
+function appendMsg(m,silent){
+  var exist=msgsEl.querySelector('[data-id="'+m.id+'"]');
+  if(exist) return;
+  var sep=msgsEl.querySelector(".sys-hint"); if(sep) sep.remove();
+  var prev=lastNode();
+  var sameDay=prev && dayKey(prev._m.created_at)===dayKey(m.created_at);
+  if(!sameDay || !prev){
+    var sepEl=document.createElement("div"); sepEl.className="day-sep"; sepEl.textContent=dayLabel(m.created_at);
+    msgsEl.appendChild(sepEl);
+  }
+  var grouped = prev && sameDay && prev._m.user_id===m.user_id && prev._m.nickname===m.nickname &&
+                (new Date(m.created_at)-new Date(prev._m.created_at))<5*60*1000;
+  var d=document.createElement("div");
+  d.className="msg"+(grouped?"":" first"); d.setAttribute("data-id",m.id);
+  var canDel = sbUser && (m.user_id===sbUser.id || sbIsAdmin);
+  var canEdit = sbUser && m.user_id===sbUser.id;
+  var av=grouped?'':'<div class="m-avatar" style="background:'+nickColor(m.nickname)+'">'+esc((m.nickname||"?").charAt(0).toUpperCase())+'</div>';
+  var head=grouped?'':'<div class="m-head"><b style="color:'+nickColor(m.nickname)+'">'+esc(m.nickname||"匿名")+
+    '</b><span class="when">'+esc(when(m.created_at))+'</span></div>';
+  var quote=m.reply_to? '<div class="quote-bar"><span class="q-who">↩ '+esc(m.reply_to.nickname||"")+'</span>'+esc((m.reply_to.text||"").slice(0,100))+'</div>' : "";
+  d.innerHTML=av+'<div class="m-main">'+head+quote+
+    '<div class="m-body">'+esc(m.body)+(m.edited?'<span class="edited-tag">（已编辑）</span>':"")+'</div>'+
+    renderAtts(m.attachments)+
+    '<div class="m-acts">'+
+      (sbUser?'<button data-a="reply">回复</button>':"")+
+      (canEdit?'<button data-a="edit">编辑</button>':"")+
+      (canDel?'<button data-a="del">删除</button>':"")+
+    '</div></div>';
+  d._m=m;
+  d.querySelectorAll("[data-a]").forEach(function(b){
+    var a=b.getAttribute("data-a");
+    b.onclick=function(ev){ ev.stopPropagation();
+      if(a==="reply") startReply(m);
+      else if(a==="edit") startEdit(d,m);
+      else if(a==="del"){
+        if(!confirm("删除这条消息？")) return;
+        sb.from("messages").delete().eq("id",m.id);
+      }
+    };
+  });
+  msgsEl.appendChild(d);
+  if(!silent && nearBottom) scrollBottom();
+}
+function lastNode(){
+  var els=msgsEl.querySelectorAll(".msg");
+  return els.length? els[els.length-1] : null;
+}
+function removeMsg(id){
+  var el=msgsEl.querySelector('[data-id="'+id+'"]');
+  if(el) el.remove();
+}
+function startReply(m){
+  $("reply-who").textContent=m.nickname||"匿名";
+  $("reply-text").textContent=(m.body||"[附件]").slice(0,80);
+  $("reply-bar").hidden=false;
+  replyRef={ nickname:m.nickname||"匿名", text:(m.body||"[附件]").slice(0,120) };
+  $("c-input").focus();
+}
+var replyRef=null;
+$("reply-x").onclick=function(){ replyRef=null; $("reply-bar").hidden=true; };
+function startEdit(d,m){
+  var body=d.querySelector(".m-body");
+  var ta=document.createElement("textarea"); ta.className="edit-ta"; ta.value=m.body;
+  var bar=document.createElement("div"); bar.style.cssText="display:flex;gap:8px;margin-top:6px";
+  bar.innerHTML='<button class="c-send" data-s>保存</button><button class="cbtn" data-c>取消</button>';
+  body.replaceWith(ta); ta.after(bar);
+  bar.querySelector("[data-s]").onclick=function(){
+    var v=ta.value.trim(); if(!v){ toast("内容不能为空"); return; }
+    sb.from("messages").update({ body:v, edited:true }).eq("id",m.id).then(function(r){
+      if(r.error){ toast("保存失败"); return; }
+      m.body=v; m.edited=true;
+      var nb=document.createElement("div"); nb.className="m-body";
+      nb.innerHTML=esc(v)+'<span class="edited-tag">（已编辑）</span>';
+      ta.replaceWith(nb); bar.remove(); d._m=m;
+    });
+  };
+  bar.querySelector("[data-c]").onclick=function(){
+    var nb=document.createElement("div"); nb.className="m-body"; nb.textContent=m.body;
+    ta.replaceWith(nb); bar.remove();
+  };
+  ta.focus();
+}
+
+/* =============== 实时订阅 =============== */
+function subscribe(){
+  if(!curChan||!sbReady) return;
+  rt=sb.channel("chan-"+curChan.id,{ config:{ presence:{ key: sbUser? sbUser.id : "anon" } } })
+    .on("postgres_changes",{ event:"INSERT", schema:"public", table:"messages", filter:"channel_id=eq."+curChan.id },
+      function(p){ appendMsg(p.new); })
+    .on("postgres_changes",{ event:"DELETE", schema:"public", table:"messages", filter:"channel_id=eq."+curChan.id },
+      function(p){ removeMsg(p.old.id); })
+    .on("presence",{ event:"sync" }, renderMembers)
+    .subscribe(function(st){
+      if(st==="SUBSCRIBED" && sbUser) rt.track({ id:sbUser.id, nickname:myNick });
+    });
+}
+function refreshPresence(){ if(rt&&rt.track) rt.track({ id:sbUser.id, nickname:myNick }); }
+function renderMembers(){
+  if(!rt) return;
+  var st=rt.presenceState(), box=$("m-list"), seen={};
+  box.innerHTML="";
+  Object.keys(st).forEach(function(k){
+    var meta=st[k][0]; if(!meta||seen[meta.id]) return;
+    seen[meta.id]=1;
+    var d=document.createElement("div"); d.className="mem";
+    d.innerHTML='<span class="dot"></span><span class="u-avatar" style="background:'+nickColor(meta.nickname)+'">'+
+      esc((meta.nickname||"?").charAt(0).toUpperCase())+'</span><b>'+esc(meta.nickname||"匿名")+'</b>';
+    box.appendChild(d);
+  });
+  $("m-count").textContent=Object.keys(seen).length;
+}
+
+/* =============== 发送 =============== */
+var myAtts=[];
+var cIn=$("c-input");
+function refreshPrev(){
+  var pv=$("att-previews");
+  pv.innerHTML=myAtts.map(function(f,i){
+    var nm=f.name||"附件"; if(nm.length>16) nm=nm.slice(0,15)+"…";
+    return '<span class="att-chip"><span class="nm">'+esc(nm)+'</span><button data-i="'+i+'">×</button></span>';
+  }).join("");
+  pv.querySelectorAll("button").forEach(function(b){
+    b.onclick=function(){ myAtts.splice(+b.getAttribute("data-i"),1); refreshPrev(); };
+  });
+}
+function addFiles(fl){
+  Array.prototype.forEach.call(fl,function(f){
+    if(myAtts.length>=MAX_ATT){ toast("最多 "+MAX_ATT+" 个附件"); return; }
+    if(f.size>MAX_FILE){ toast("「"+f.name+"」超过 10MB"); return; }
+    myAtts.push(f);
+  });
+  refreshPrev();
+}
+$("c-img").onclick=function(){ if(!sbUser){ toast("先登录"); return; } $("c-img-in").click(); };
+$("c-file").onclick=function(){ if(!sbUser){ toast("先登录"); return; } $("c-file-in").click(); };
+$("c-img-in").addEventListener("change",function(){ addFiles(this.files); this.value=""; });
+$("c-file-in").addEventListener("change",function(){ addFiles(this.files); this.value=""; });
+$("c-rec").onclick=function(){
+  if(!sbUser){ toast("先登录"); return; }
+  var b=this;
+  if(rec.active){ recStop(false); return; }
+  b.classList.add("rec-on"); b.textContent="● 0s";
+  recStart(function(s){ b.textContent="● "+s+"s"; },
+    function(blob,dur){
+      b.classList.remove("rec-on"); b.textContent="🎤";
+      if(dur<800){ toast("录音太短"); return; }
+      addFiles([new File([blob],"voice."+(((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm"),{ type:blob.type||"audio/webm" })]);
+    },
+    function(){ b.classList.remove("rec-on"); b.textContent="🎤"; });
+};
+cIn.addEventListener("input",function(){
+  cIn.style.height="auto"; cIn.style.height=Math.min(cIn.scrollHeight,160)+"px";
+});
+cIn.addEventListener("keydown",function(e){
+  if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
+$("c-send").onclick=send;
+function send(){
+  if(!sbUser){ toast("先登录再说话"); return; }
+  if(!curChan) return;
+  var v=cIn.value.trim();
+  if(!v && !myAtts.length) return;
+  var q=replyRef; replyRef=null; $("reply-bar").hidden=true;
+  var files=myAtts.slice(); myAtts=[]; refreshPrev();
+  var btn=$("c-send"); btn.disabled=true; btn.textContent=files.length?"上传中":"发送";
+  var seq=Promise.resolve(), done=[];
+  files.forEach(function(f){
+    seq=seq.then(function(){ return uploadAtt(f); }).then(function(a){ done.push(a); });
+  });
+  seq.then(function(){
+    return sb.from("messages").insert({
+      channel_id:curChan.id, user_id:sbUser.id, nickname:myNick,
+      body:v, reply_to:q||null, attachments:done
+    }).then(function(r){
+      if(r.error){ toast("发送失败："+r.error.message); restore(); return; }
+      cIn.value=""; cIn.style.height="auto";
+      btn.disabled=false; btn.textContent="发送";
+      nearBottom=true; scrollBottom();
+    });
+  }).catch(function(e){ toast("上传失败："+(e.message||"")); restore(); });
+  function restore(){ myAtts=files; refreshPrev(); btn.disabled=false; btn.textContent="发送"; }
+}
+
+/* =============== 其他 UI =============== */
+$("rail-home").onclick=function(){ location.href="/"; };
+$("rail-refresh").onclick=function(){ location.reload(); };
+$("m-menu").onclick=function(){ $("sidebar").classList.toggle("open"); };
+$("m-members").onclick=function(){ $("members").classList.toggle("open"); };
+document.addEventListener("click",function(e){
+  if(window.innerWidth<=900 && !e.target.closest("#members") && !e.target.closest("#m-members"))
+    $("members").classList.remove("open");
+  if(window.innerWidth<=680 && !e.target.closest("#sidebar") && !e.target.closest("#m-menu"))
+    $("sidebar").classList.remove("open");
+});
+
+/* =============== 启动 =============== */
+function boot(){
+  if(!sbReady){ msgsEl.innerHTML='<div class="sys-hint">服务不可用，稍后再试。</div>'; return; }
+  sb.auth.getSession().then(function(r){
+    sbUser=(r.data&&r.data.session)? r.data.session.user : null;
+    if(!sbUser){ renderUserPanel(); return Promise.resolve(); }
+    return sb.from("profiles").select("nickname,is_admin").eq("id",sbUser.id).maybeSingle().then(function(p){
+      myNick=(p.data&&p.data.nickname)||(sbUser.email||"").split("@")[0];
+      sbIsAdmin=!!(p.data&&p.data.is_admin);
+      renderUserPanel();
+    });
+  }).then(function(){ return loadChannels(); }).then(function(ch){
+    if(!ch||!ch.length){ msgsEl.innerHTML='<div class="sys-hint">还没有频道，先去跑数据库迁移。</div>'; return; }
+    return openChannel(ch[0]);
+  }).catch(function(e){ msgsEl.innerHTML='<div class="sys-hint">加载失败：'+esc(e.message||"")+'</div>'; });
+}
+sb && sb.auth.onAuthStateChange(function(ev){
+  if(ev==="SIGNED_OUT"){ location.reload(); }
+});
+boot();
+</script>
+</body>
+</html>
