@@ -454,6 +454,11 @@
   body:not(.inworld):not(.forum-open) #forum-entry{display:inline-block}
   body.forum-open .toolbar{display:none}
   body.forum-open .topright{display:none}
+  body.inworld header{padding:14px 0 6px}
+  body.inworld .eyebrow,
+  body.inworld #site-title,
+  body.inworld .lede,
+  body.inworld .meta-row{display:none}
   body.forum-open header{padding:14px 0 6px}
   body.forum-open .eyebrow,
   body.forum-open #site-title,
@@ -1023,14 +1028,22 @@
     try{ localStorage.setItem(LS_WORLD,String(i)); }catch(e){}
     syncView(); renderWorldSelect(); renderTabs(); renderCatalog(); renderTimeline();
     window.scrollTo(0,0);
-    try{ history.replaceState(null,"","#/"+encodeURIComponent(WORLDS[i].id||String(i))); }catch(e){}
+    try{
+      var nh="#/"+encodeURIComponent(WORLDS[i].id||String(i));
+      if(location.hash!==nh) location.hash=nh; else history.replaceState(null,"",nh);
+    }catch(e){}
   }
   function goHome(){
+    if(state.screen==="home" && !state.viewForum){ try{ history.replaceState(null,"","#/"); }catch(e){} return; }
     state.screen="home"; state.cat="all"; state.viewForum=null;
     state.q=""; $("q").value=""; $("clear").classList.remove("on");
     syncView(); renderTabs();
     window.scrollTo(0,0);
-    try{ history.replaceState(null,"","#/"); }catch(e){}
+    try{
+      var h=location.hash||"";
+      if(h===""||h==="#"){ history.replaceState(null,"","#/"); }
+      else{ location.hash="#/"; }
+    }catch(e){}
   }
   function openWorldFromHash(){
     var h=location.hash||"";
@@ -1814,6 +1827,35 @@
   }
   $("forum-entry").onclick=openForum;
   $("forum-back").onclick=closeForum;
+  /* 应用内手势退出：从屏幕左边缘向右滑，逐层返回 */
+  var swX=0, swY=0, swT=0;
+  function swipeBack(){
+    var openD=document.querySelectorAll("dialog[open]");
+    for(var k=openD.length-1;k>=0;k--){
+      if(openD[k].id==="init-dlg") continue;
+      openD[k].close(); return true;
+    }
+    if(state.viewForum==="forum"){ closeForum(); return true; }
+    if(state.screen==="world"){
+      if(state.view==="timeline"){
+        state.view="catalog"; syncView(); renderTabs(); renderCatalog();
+        try{ history.replaceState(null,"","#/"+encodeURIComponent(curWorld().id||String(state.world))); }catch(e){}
+      }else{ goHome(); }
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener("touchstart",function(ev){
+    if(ev.touches.length!==1) return;
+    var t=ev.touches[0]; swX=t.clientX; swY=t.clientY; swT=Date.now();
+  },{passive:true});
+  document.addEventListener("touchend",function(ev){
+    if(ev.changedTouches.length!==1) return;
+    var t=ev.changedTouches[0];
+    var dx=t.clientX-swX, dy=t.clientY-swY;
+    if(swX>48 || dx<70 || Math.abs(dy)>60 || Date.now()-swT>700) return;
+    swipeBack();
+  },{passive:true});
   /* iOS 键盘弹出时把全屏帖子弹层校准到可视区域高度，键盘收起后自动复原 */
   var vv=(window.visualViewport||null);
   function fitThreadSheet(){
@@ -1826,6 +1868,16 @@
     vv.addEventListener("resize",fitThreadSheet);
     vv.addEventListener("scroll",fitThreadSheet);
   }
+  window.addEventListener("resize",fitThreadSheet);
+  /* iOS 键盘收起有时不触发 resize：焦点离开/进入弹层后延时再校准两次 */
+  function refitIfThread(ev){
+    var el=ev.target;
+    if(el && el.closest && el.closest("#thread-dlg")){
+      setTimeout(fitThreadSheet,250); setTimeout(fitThreadSheet,600);
+    }
+  }
+  document.addEventListener("focusin",refitIfThread);
+  document.addEventListener("focusout",refitIfThread);
   $("thread-dlg").addEventListener("close",function(){ $("thread-dlg").style.height=""; });
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
