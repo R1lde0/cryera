@@ -411,6 +411,29 @@
   .cmt-del:hover{color:var(--danger)}
   .td-del{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px; margin-left:6px}
   .td-del:hover{color:var(--danger); text-decoration:underline}
+  .att-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px}
+  .att-row .btn{padding:6px 12px; font-size:13px}
+  .att-grid{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center}
+  .att-img-wrap{display:inline-block; line-height:0; max-width:100%}
+  .att-img{max-width:100%; max-height:220px; border-radius:8px; border:1px solid var(--border); display:block}
+  .att-audio{width:100%; max-width:340px; height:36px}
+  .att-file{font-size:13px; color:var(--accent); border:1px solid var(--border); border-radius:8px; padding:6px 10px; display:inline-block}
+  .att-size{color:var(--fg-3); margin-left:4px}
+  .quote-bar{border-left:3px solid var(--border-2); background:var(--surface-2); border-radius:0 8px 8px 0;
+    padding:6px 10px; margin:4px 0 6px; font-size:13px; color:var(--fg-3); overflow:hidden}
+  .q-who{color:var(--accent); font-weight:600; margin-right:6px}
+  .quote-preview{display:flex; align-items:center; gap:8px; background:var(--surface-2); border:1px dashed var(--border-2);
+    border-radius:8px; padding:6px 10px; margin-bottom:8px; font-size:12px; color:var(--fg-3); min-width:0}
+  .quote-preview .qt{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .quote-preview .qx, .att-chip .qx{margin-left:auto; cursor:pointer; border:0; background:none; color:var(--fg-3); flex:none}
+  .quote-preview .qx:hover, .att-chip .qx:hover{color:var(--danger)}
+  .att-chip{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border-2); border-radius:8px;
+    padding:4px 8px; font-size:12px; color:var(--fg-3); max-width:100%; margin:4px 4px 0 0}
+  .rec-live{color:var(--danger); font-size:12px; display:inline-flex; align-items:center; gap:6px}
+  .rec-dot{width:8px; height:8px; border-radius:50%; background:var(--danger); animation:recblink 1s infinite}
+  @keyframes recblink{50%{opacity:.25}}
+  .r-quote{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px}
+  .r-quote:hover{color:var(--accent)}
   .t-chips{display:inline-flex; gap:5px; flex-wrap:wrap; vertical-align:middle; margin-left:8px}
   .t-chip{display:inline-block; font-size:11px; color:var(--fg-3); background:var(--surface-2); border:1px solid var(--border);
     border-radius:999px; padding:1px 8px; line-height:1.5; font-family:var(--font-mono)}
@@ -562,6 +585,7 @@
         <h2 id="td-title">话题</h2>
         <div class="dlg-meta" id="td-meta"></div>
         <div class="dlg-body" id="td-body"></div>
+        <div id="td-atts"></div>
         <div class="cmt-sec ts-cmt">
           <div class="cmt-head">回复 · <span id="td-count">0</span></div>
           <div id="td-list"></div>
@@ -826,8 +850,19 @@
     <form class="form" id="thread-form">
       <label>标题 *</label>
       <input type="text" id="tf-title" required placeholder="想聊点什么？">
+      <label>标签（可选，空格分隔，最多 4 个）</label>
+      <input type="text" id="tf-tags" placeholder="例如：设定 闲聊 求助" autocomplete="off">
       <label>正文（可留空）</label>
       <textarea id="tf-body" rows="6" placeholder="每行一段。"></textarea>
+      <div class="att-row">
+        <button type="button" class="btn" id="tf-img">图片</button>
+        <button type="button" class="btn" id="tf-file">文件</button>
+        <button type="button" class="btn" id="tf-rec">🎤 录音</button>
+        <span class="hint" style="font-size:11px">≤10MB × 4 个</span>
+      </div>
+      <div id="tf-previews"></div>
+      <input type="file" id="tf-img-in" accept="image/*" multiple hidden>
+      <input type="file" id="tf-file-in" multiple hidden>
       <div class="dlg-foot">
         <button type="submit" class="btn primary">发布</button>
         <button type="button" class="btn" data-close="thread-new-dlg">取消</button>
@@ -1760,6 +1795,7 @@
       if(communityIntent==="thread"){
         communityIntent=null;
         $("thread-form").reset(); $("tf-status").textContent="";
+        tfAtts=[]; tfRefresh();
         $("thread-new-dlg").showModal();
       }
     });
@@ -1890,6 +1926,7 @@
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
     $("thread-form").reset(); $("tf-status").textContent="";
+    tfAtts=[]; tfRefresh();
     $("thread-new-dlg").showModal();
   };
   $("thread-form").addEventListener("submit",function(ev){
@@ -1899,16 +1936,64 @@
     if(!title){ $("tf-status").textContent="标题不能为空"; return; }
     if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
     var body=$("tf-body").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
-    $("tf-status").textContent="正在发布…";
-    sb.from("threads").insert({ title:title, body:body, user_id:sbUser.id, nickname:sbNick() })
-      .then(function(r){
-        if(r.error){ $("tf-status").textContent="发布失败："+r.error.message; toast("发布失败："+r.error.message); return; }
-        $("thread-new-dlg").close();
-        renderForum();
-        toast("话题已发布");
-        if(r.data&&r.data[0]) openThread(r.data[0].id);
+    var tags=($("tf-tags")? $("tf-tags").value:"").split(/[\s,，、]+/).map(function(s){ return s.trim(); }).filter(Boolean).slice(0,4);
+    var files=tfAtts.slice();
+    $("tf-status").textContent=files.length? "正在上传附件 0/"+files.length : "正在发布…";
+    var seq=Promise.resolve(), done=[];
+    files.forEach(function(f){
+      seq=seq.then(function(){ return uploadAtt(f); }).then(function(a){
+        done.push(a);
+        $("tf-status").textContent="正在上传附件 "+done.length+"/"+files.length;
       });
+    });
+    seq.then(function(){
+      return sb.from("threads").insert({ title:title, body:body, tags:tags, attachments:done, user_id:sbUser.id, nickname:sbNick() }).select();
+    }).then(function(r){
+      if(r.error){ $("tf-status").textContent="发布失败："+r.error.message; toast("发布失败："+r.error.message); return; }
+      tfAtts=[]; tfRefresh();
+      $("thread-new-dlg").close();
+      renderForum();
+      toast("话题已发布");
+      if(r.data&&r.data[0]) openThread(r.data[0].id);
+    }).catch(function(e){
+      $("tf-status").textContent="上传失败："+(e.message||"未知错误");
+    });
   });
+  var tfAtts=[];
+  function tfRefresh(){
+    var pv=$("tf-previews");
+    pv.innerHTML=tfAtts.map(function(f,i){
+      var nm=f.name||"附件"; if(nm.length>18) nm=nm.slice(0,17)+"…";
+      return '<span class="att-chip">'+esc(nm)+'<button type="button" class="qx" data-i="'+i+'">×</button></span>';
+    }).join("");
+    Array.prototype.forEach.call(pv.querySelectorAll(".qx"),function(x){
+      x.onclick=function(){ tfAtts.splice(+x.getAttribute("data-i"),1); tfRefresh(); };
+    });
+  }
+  function tfAddFiles(fl){
+    Array.prototype.forEach.call(fl,function(f){
+      if(tfAtts.length>=MAX_ATT){ toast("最多 "+MAX_ATT+" 个附件"); return; }
+      if(f.size>MAX_FILE){ toast("「"+f.name+"」超过 10MB"); return; }
+      tfAtts.push(f);
+    });
+    tfRefresh();
+  }
+  $("tf-img").onclick=function(){ $("tf-img-in").click(); };
+  $("tf-file").onclick=function(){ $("tf-file-in").click(); };
+  $("tf-img-in").addEventListener("change",function(){ tfAddFiles(this.files); this.value=""; });
+  $("tf-file-in").addEventListener("change",function(){ tfAddFiles(this.files); this.value=""; });
+  $("tf-rec").onclick=function(){
+    var b=this;
+    if(rec.active){ recStop(false); return; }
+    b.textContent="● 0s 点按结束";
+    recStart(function(s){ b.textContent="● "+s+"s 点按结束"; },
+      function(blob,dur){
+        b.textContent="🎤 录音";
+        if(dur<800){ toast("录音太短"); return; }
+        tfAddFiles([new File([blob], "voice."+(((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm"), { type:blob.type||"audio/webm" })]);
+      },
+      function(){ b.textContent="🎤 录音"; });
+  };
   function renderForum(){
     if(state.viewForum!=="forum") return;
     var box=$("forum-list");
@@ -1966,6 +2051,7 @@
         };
       }
       $("td-body").innerHTML=(t.body&&t.body.length)? t.body.map(function(p){ return "<p>"+esc(p)+"</p>"; }).join("") : "";
+      $("td-atts").innerHTML=renderAtts(t.attachments);
       $("td-count").textContent="…";
       $("td-list").innerHTML="";
       state.viewThread="thread"; syncView();
@@ -1984,6 +2070,72 @@
     window.scrollTo(0,0);
     try{ if(location.hash!=="#/forum") history.replaceState(null,"","#/forum"); }catch(e){}
   }
+  /* ----- 附件：图片压缩 + Storage 上传 + 语音 ----- */
+  var MAX_ATT=4, MAX_FILE=10*1024*1024;
+  function fmtSize(n){ if(n<1024) return n+" B"; if(n<1048576) return (n/1024).toFixed(0)+" KB"; return (n/1048576).toFixed(1)+" MB"; }
+  function attKind(t){ return /^image\//.test(t)?"image":(/^audio\//.test(t)?"audio":"file"); }
+  function compressImage(file){
+    return new Promise(function(res){
+      if(!/^image\//.test(file.type) || file.size<600*1024){ res(file); return; }
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var w=img.width, h=img.height, s=Math.min(1, 1600/Math.max(w,h));
+          var c=document.createElement("canvas");
+          c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+          URL.revokeObjectURL(img.src);
+          c.toBlob(function(b){ res(b && b.size<file.size ? b : file); }, "image/jpeg", 0.85);
+        }catch(e){ URL.revokeObjectURL(img.src); res(file); }
+      };
+      img.onerror=function(){ URL.revokeObjectURL(img.src); res(file); };
+      img.src=URL.createObjectURL(file);
+    });
+  }
+  function uploadAtt(file){
+    return compressImage(file).then(function(blob){
+      var kind=attKind(blob.type||file.type||"");
+      var ext=(kind==="image")?"jpg":(kind==="audio"? (((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm") : ((file.name.split(".").pop()||"bin").toLowerCase().slice(0,6)));
+      var path="u/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+      return sb.storage.from("forum").upload(path, blob, { contentType:blob.type||file.type||"application/octet-stream", upsert:false })
+        .then(function(r){
+          if(r.error) throw r.error;
+          var pub=sb.storage.from("forum").getPublicUrl(path);
+          return { kind:kind, url:pub.data.publicUrl, name:file.name||("录音."+ext), size:blob.size||file.size||0 };
+        });
+    });
+  }
+  function renderAtts(atts){
+    atts=atts||[]; if(!atts.length) return "";
+    var h="";
+    atts.forEach(function(a){
+      if(a.kind==="image") h+='<a class="att-img-wrap" href="'+esc(a.url)+'" target="_blank" rel="noopener"><img class="att-img" src="'+esc(a.url)+'" alt="'+esc(a.name||"")+'" loading="lazy"></a>';
+      else if(a.kind==="audio") h+='<audio class="att-audio" controls preload="none" src="'+esc(a.url)+'"></audio>';
+      else h+='<a class="att-file" href="'+esc(a.url)+'" target="_blank" rel="noopener">📄 '+esc(a.name||"附件")+'<span class="att-size">'+fmtSize(a.size||0)+'</span></a>';
+    });
+    return '<div class="att-grid">'+h+'</div>';
+  }
+  var rec={ active:false, mr:null, chunks:[], timer:null, t0:0, cancel:false };
+  function recStart(onTick, onDone, onCancel){
+    if(!navigator.mediaDevices || !window.MediaRecorder){ toast("此浏览器不支持录音"); return; }
+    navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
+      var mime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"";
+      var mr=new MediaRecorder(stream, mime?{ mimeType:mime }:undefined);
+      rec.active=true; rec.mr=mr; rec.chunks=[]; rec.cancel=false; rec.t0=Date.now();
+      mr.ondataavailable=function(e){ if(e.data && e.data.size) rec.chunks.push(e.data); };
+      mr.onstop=function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        clearInterval(rec.timer); rec.active=false;
+        var dur=Date.now()-rec.t0;
+        var blob=new Blob(rec.chunks, { type:mime||"audio/webm" });
+        if(rec.cancel){ onCancel(); } else { onDone(blob, dur); }
+      };
+      mr.start(250);
+      rec.timer=setInterval(function(){ onTick(Math.floor((Date.now()-rec.t0)/1000)); }, 250);
+    }).catch(function(){ toast("无法访问麦克风（需要 HTTPS 与授权）"); });
+  }
+  function recStop(cancel){ if(rec.active && rec.mr){ rec.cancel=!!cancel; rec.mr.stop(); } }
+
   function fetchPosts(id){
     $("td-list").innerHTML='<div class="hint">正在加载回复…</div>';
     sb.from("posts").select("*").eq("thread_id",id).order("created_at",{ascending:true}).limit(500)
@@ -1996,19 +2148,27 @@
         list.forEach(function(p){
           var d=document.createElement("div"); d.className="reply";
           var delBtn=(sbUser&&(p.user_id===sbUser.id || sbIsAdmin))? '<button class="cmt-del" title="删除">×</button>':"";
-          d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+delBtn+"</div>"+
-            '<div class="cmt-body">'+esc(p.body)+"</div>";
+          var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
+          d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
+            '<button class="r-quote" title="引用回复">引用</button>'+delBtn+"</div>"+
+            quoteBar+
+            '<div class="cmt-body">'+esc(p.body)+"</div>"+renderAtts(p.attachments);
           if(delBtn){
             d.querySelector(".cmt-del").onclick=function(){
               if(!confirm("删除这条回复？")) return;
               sb.from("posts").delete().eq("id",p.id).then(function(){ fetchPosts(id); renderForum(); });
             };
           }
+          d.querySelector(".r-quote").onclick=function(){
+            replyQuote={ nickname:p.nickname||"", text:(p.body||"").slice(0,120) };
+            renderTReplyEditor();
+          };
           box.appendChild(d);
         });
         renderTReplyEditor();
       });
   }
+  var replyQuote=null;
   function renderTReplyEditor(){
     var box=$("td-editor"); if(!box) return;
     box.innerHTML="";
@@ -2018,8 +2178,54 @@
       b.onclick=openCommunityLogin;
       box.appendChild(b); return;
     }
-    var ta=document.createElement("textarea"); ta.placeholder="写下你的回复…"; ta.rows=2;
+    var st={ atts:[] };
+    var qp=null;
+    /* 引用预览 */
+    if(replyQuote){
+      qp=document.createElement("div"); qp.className="quote-preview";
+      qp.innerHTML='<span class="q-who">↩ '+esc(replyQuote.nickname||"")+'</span><span class="qt">'+esc(replyQuote.text||"")+'</span><button type="button" class="qx">×</button>';
+      qp.querySelector(".qx").onclick=function(){ replyQuote=null; renderTReplyEditor(); };
+      box.appendChild(qp);
+    }
+    var ta=document.createElement("textarea"); ta.placeholder="写下你的回复…（可搭配图片/文件/语音）"; ta.rows=2;
+    var prev=document.createElement("div");
+    function refresh(){
+      prev.innerHTML=st.atts.map(function(f,i){
+        var nm=f.name||"附件"; if(nm.length>16) nm=nm.slice(0,15)+"…";
+        return '<span class="att-chip">'+esc(nm)+'<button type="button" class="qx" data-i="'+i+'">×</button></span>';
+      }).join("");
+      Array.prototype.forEach.call(prev.querySelectorAll(".qx"),function(x){
+        x.onclick=function(){ st.atts.splice(+x.getAttribute("data-i"),1); refresh(); };
+      });
+    }
+    function addFiles(fl){
+      Array.prototype.forEach.call(fl,function(f){
+        if(st.atts.length>=MAX_ATT){ toast("最多 "+MAX_ATT+" 个附件"); return; }
+        if(f.size>MAX_FILE){ toast("「"+f.name+"」超过 10MB"); return; }
+        st.atts.push(f);
+      });
+      refresh();
+    }
+    var imgIn=document.createElement("input"); imgIn.type="file"; imgIn.accept="image/*"; imgIn.multiple=true; imgIn.hidden=true;
+    var fileIn=document.createElement("input"); fileIn.type="file"; fileIn.multiple=true; fileIn.hidden=true;
+    imgIn.addEventListener("change",function(){ addFiles(this.files); this.value=""; });
+    fileIn.addEventListener("change",function(){ addFiles(this.files); this.value=""; });
     var bar=document.createElement("div"); bar.className="cmt-bar";
+    var mkBtn=function(txt,fn){ var x=document.createElement("button"); x.type="button"; x.className="r-quote"; x.textContent=txt; x.onclick=fn; return x; };
+    bar.appendChild(mkBtn("📷 图片",function(){ imgIn.click(); }));
+    bar.appendChild(mkBtn("📎 文件",function(){ fileIn.click(); }));
+    var recBtn=mkBtn("🎤 语音",function(){
+      if(rec.active){ recStop(false); return; }
+      recBtn.textContent="● 0s 点按结束";
+      recStart(function(s){ recBtn.textContent="● "+s+"s 点按结束"; },
+        function(blob,dur){
+          recBtn.textContent="🎤 语音";
+          if(dur<800){ toast("录音太短"); return; }
+          var f=new File([blob], "voice."+(((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm"), { type:blob.type||"audio/webm" });
+          addFiles([f]);
+        },
+        function(){ recBtn.textContent="🎤 语音"; });
+    });
     var who=document.createElement("span"); who.className="cmt-who";
     who.innerHTML="以 <b>"+esc(sbNick()||"…")+"</b> 发言";
     var out=document.createElement("button"); out.className="cmt-del"; out.textContent="退出";
@@ -2027,19 +2233,33 @@
     var send=document.createElement("button"); send.className="btn primary"; send.textContent="回复";
     send.onclick=function(){
       if(!curThread) return;
-      var v=ta.value.trim(); if(!v){ toast("回复不能为空"); return; }
+      var v=ta.value.trim();
+      if(!v && !st.atts.length){ toast("写点内容或添加附件"); return; }
       if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
-      send.disabled=true;
-      sb.from("posts").insert({ thread_id:curThread.id, user_id:sbUser.id, nickname:sbNick(), body:v })
-        .then(function(r){
-          send.disabled=false;
-          if(r.error){ toast("发送失败："+r.error.message); return; }
-          ta.value="";
-          fetchPosts(curThread.id); renderForum();
+      var q=replyQuote; replyQuote=null;
+      var files=st.atts.slice(); st.atts=[];
+      send.disabled=true; send.textContent=files.length? "上传中 0/"+files.length : "发送中…";
+      var seq=Promise.resolve(), done=[];
+      files.forEach(function(f){
+        seq=seq.then(function(){ return uploadAtt(f); }).then(function(a){
+          done.push(a);
+          send.textContent="上传中 "+done.length+"/"+files.length;
         });
+      });
+      seq.then(function(){
+        return sb.from("posts").insert({ thread_id:curThread.id, user_id:sbUser.id, nickname:sbNick(), body:v, quote:q||null, attachments:done });
+      }).then(function(r){
+        if(r.error){ toast("发送失败："+r.error.message); send.disabled=false; send.textContent="回复"; return; }
+        fetchPosts(curThread.id); renderForum();
+      }).catch(function(e){
+        toast("上传失败："+(e.message||"未知错误"));
+        send.disabled=false; send.textContent="回复";
+        st.atts=files; refresh();
+      });
     };
-    bar.appendChild(who); bar.appendChild(out); bar.appendChild(send);
-    box.appendChild(ta); box.appendChild(bar);
+    bar.appendChild(recBtn); bar.appendChild(who); bar.appendChild(out); bar.appendChild(send);
+    box.appendChild(ta); box.appendChild(prev); box.appendChild(bar);
+    box.appendChild(imgIn); box.appendChild(fileIn);
   }
 
   /* ---------- 启动 ---------- */
