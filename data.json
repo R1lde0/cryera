@@ -11,18 +11,41 @@
       "name": "边界之外",
       "desc": "InternalBeyond 相关设定——两个方向都通往边界之外。",
       "categories": [
-        { "id": "character", "name": "人物", "desc": "角色的生平、关系与动机" },
-        { "id": "place", "name": "地点", "desc": "地理环境与场所设定" },
-        { "id": "event", "name": "事件", "desc": "按纪元编排的关键事件" },
-        { "id": "system", "name": "设定", "desc": "世界运行的规则与法则" },
-        { "id": "fragment", "name": "片段", "desc": "未被归类的记录与残篇" }
+        {
+          "id": "character",
+          "name": "人物",
+          "desc": "角色的生平、关系与动机"
+        },
+        {
+          "id": "place",
+          "name": "地点",
+          "desc": "地理环境与场所设定"
+        },
+        {
+          "id": "event",
+          "name": "事件",
+          "desc": "按纪元编排的关键事件"
+        },
+        {
+          "id": "system",
+          "name": "设定",
+          "desc": "世界运行的规则与法则"
+        },
+        {
+          "id": "fragment",
+          "name": "片段",
+          "desc": "未被归类的记录与残篇"
+        }
       ],
       "entries": [
         {
           "id": "beyond-internal",
           "category": "system",
           "title": "边界之外",
-          "alias": ["Internal", "Infernal"],
+          "alias": [
+            "Internal",
+            "Infernal"
+          ],
           "era": "纪元零",
           "date": "",
           "sortKey": 0,
@@ -33,7 +56,11 @@
             "背景图片以交叉溶解过渡，首页标题淡出重写，雨效果与界面色调同步变化。",
             "这不是两套皮肤，而是两个方向。切换水滴按钮时，房间里的光线、声音与温度会同时改变。"
           ],
-          "tags": ["IB", "主题", "设定"],
+          "tags": [
+            "IB",
+            "主题",
+            "设定"
+          ],
           "links": []
         },
         {
@@ -50,14 +77,20 @@
             "进入房间后可以与 Sui 对话，也可以启动引导游戏（Tour）了解这里的基本规则。",
             "Sui 的形象支持自定义立绘，玩家可在 DIY 模块中替换。"
           ],
-          "tags": ["角色", "Room"],
+          "tags": [
+            "角色",
+            "Room"
+          ],
           "links": []
         },
         {
           "id": "beyond-star",
           "category": "system",
           "title": "星图与记忆脉络",
-          "alias": ["Memory", "AGB"],
+          "alias": [
+            "Memory",
+            "AGB"
+          ],
           "era": "纪元零",
           "date": "",
           "sortKey": 2,
@@ -67,7 +100,11 @@
             "节点之间的脉络连线表达关联强度，支持向量检索与召回规则。",
             "召回的上下文会自动注入 AI 请求，Auto Memory 则允许 AI 自主写入记忆。"
           ],
-          "tags": ["记忆", "Memory", "可视化"],
+          "tags": [
+            "记忆",
+            "Memory",
+            "可视化"
+          ],
           "links": []
         }
       ],
@@ -78,14 +115,35 @@
       "name": "未命名世界",
       "desc": "第二卷的占位示例——把你的设定告诉我，或直接编辑 data.json 替换这一卷。",
       "categories": [
-        { "id": "character", "name": "人物", "desc": "角色的生平、关系与动机" },
-        { "id": "place", "name": "地点", "desc": "地理环境与场所设定" },
-        { "id": "event", "name": "事件", "desc": "按纪元编排的关键事件" },
-        { "id": "system", "name": "设定", "desc": "世界运行的规则与法则" },
-        { "id": "fragment", "name": "片段", "desc": "未被归类的记录与残篇" }
+        {
+          "id": "character",
+          "name": "人物",
+          "desc": "角色的生平、关系与动机"
+        },
+        {
+          "id": "place",
+          "name": "地点",
+          "desc": "地理环境与场所设定"
+        },
+        {
+          "id": "event",
+          "name": "事件",
+          "desc": "按纪元编排的关键事件"
+        },
+        {
+          "id": "system",
+          "name": "设定",
+          "desc": "世界运行的规则与法则"
+        },
+        {
+          "id": "fragment",
+          "name": "片段",
+          "desc": "未被归类的记录与残篇"
+        }
       ],
       "entries": [],
       "timeline": []
     }
-  ]
+  ],
+  "users": []
 }
