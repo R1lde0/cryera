@@ -739,6 +739,7 @@
         <button type="submit" class="btn primary" id="cl-send">发送验证码</button>
         <button type="button" class="btn" data-close="community-login-dlg">取消</button>
       </div>
+      <div class="hint" id="cl-status1" style="margin-top:10px"></div>
     </form>
     <form class="form" id="cl-form2" hidden>
       <div style="font-size:13.5px;color:var(--fg-2)">验证码已发送到 <b id="cl-sentto"></b>，请查收邮件。</div>
@@ -1655,7 +1656,7 @@
     var btn=$("cl-send"); btn.disabled=true; btn.textContent="发送中…";
     sb.auth.signInWithOtp({ email:clEmail, options:{ shouldCreateUser:true } }).then(function(r){
       btn.disabled=false; btn.textContent="发送验证码";
-      if(r.error){ $("cl-status").textContent="发送失败："+r.error.message; return; }
+      if(r.error){ $("cl-status1").textContent="发送失败："+r.error.message+"（稍等一两分钟再试）"; return; }
       $("cl-form1").hidden=true; $("cl-form2").hidden=false;
       $("cl-sentto").textContent=clEmail;
       $("cl-nick").value=sbNick();
