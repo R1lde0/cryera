@@ -492,6 +492,17 @@
   body.forum-open .toolbar, body.thread-open .toolbar{display:none}
   body.forum-open .topright, body.thread-open .topright{display:none}
   body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
+  /* 讨论区 = Discord 式聊天室（嵌入 chat.html，全屏接管） */
+  body.forum-open{overflow:hidden}
+  body.forum-open #view-forum{position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; background:#313338}
+  #forum-topbar{flex:none; display:flex; align-items:center; gap:10px; padding:8px 14px;
+    padding-top:calc(8px + env(safe-area-inset-top)); background:#1e1f22; color:#dbdee1}
+  #forum-topbar b{font-size:15px}
+  #forum-topbar span{font-size:12px; color:#949ba4; margin-left:auto}
+  #forum-back{border:0; background:none; color:#dbdee1; font-size:14px; padding:4px 8px; border-radius:6px}
+  #forum-back:hover{background:#3f4147}
+  #chat-frame{flex:1; width:100%; border:0; display:block; background:#313338}
+  body:not(.forum-open) #view-forum{display:none}
   body.inworld header{padding:14px 0 6px}
   body.inworld .topright{display:none}
   body.inworld .eyebrow,
@@ -537,7 +548,6 @@
   <div class="wrap">
     <button class="btn backbtn" id="back-home" aria-label="返回世界合集">← 合集</button>
     <button class="forum-link" id="forum-entry" aria-label="打开讨论区">↔ 讨论区</button>
-    <a class="forum-link" href="/chat.html" style="text-decoration:none">💬 聊天室</a>
     <div class="world-select">
       <label for="world">世界</label>
       <select id="world" aria-label="切换世界观"></select>
@@ -584,18 +594,12 @@
       </div>
     </section>
     <section class="view" id="view-forum" hidden>
-      <div class="world-head">
-        <h2>讨论区</h2>
-        <span class="desc">朋友们的话题与回帖——设定讨论、闲聊灌水都在这里</span>
-        <span class="count" id="forum-count"></span>
+      <div id="forum-topbar">
+        <button id="forum-back">← 返回</button>
+        <b># 讨论区</b>
+        <span>实时聊天 · Discord 式</span>
       </div>
-      <div class="forum-bar">
-        <button class="btn forum-back-desk" id="forum-back">← 返回</button>
-        <input type="search" id="forum-q" placeholder="搜索话题…" autocomplete="off">
-        <button class="btn primary" id="thread-new">＋ 发帖</button>
-      </div>
-      <div class="tagbar" id="forum-tags"></div>
-      <div id="forum-list"></div>
+      <iframe id="chat-frame" title="讨论区聊天室" src="about:blank"></iframe>
     </section>
     <section class="view" id="view-thread" hidden>
       <div class="ts-head">
@@ -1965,7 +1969,9 @@
     if(state.viewForum==="forum"){ try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){} return; }
     state.viewForum="forum"; state.q="";
     try{ $("q").value=""; $("clear").classList.remove("on"); }catch(e){}
-    syncView(); renderForum();
+    syncView();
+    var fr=$("chat-frame");
+    if(fr && (!fr.src || fr.src==="about:blank")) fr.src="/chat.html?embed=1";
     window.scrollTo(0,0);
     try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){}
   }
@@ -2007,13 +2013,6 @@
     swipeBack();
   },{passive:true});
   $("td-back").onclick=closeThread;
-  $("thread-new").onclick=function(){
-    if(!sbReady){ toast("社区服务暂时不可用"); return; }
-    if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
-    $("thread-form").reset(); $("tf-status").textContent="";
-    tfAtts=[]; tfRefresh();
-    $("thread-new-dlg").showModal();
-  };
   $("thread-form").addEventListener("submit",function(ev){
     ev.preventDefault();
     if(!sbUser){ $("tf-status").textContent="请先登录社区"; return; }
@@ -2079,72 +2078,8 @@
       },
       function(){ b.textContent="🎤 录音"; });
   };
-  var forumCache=[], forumQ="", forumTag="";
-  function renderForum(){
-    if(state.viewForum!=="forum") return;
-    var box=$("forum-list");
-    if(!sbReady){ box.innerHTML='<div class="empty"><strong>社区服务暂时不可用</strong><span>稍后再来看看。</span></div>'; return; }
-    box.innerHTML='<div class="hint">正在加载…</div>';
-    sb.from("threads").select("id,title,body,nickname,created_at,bumped_at,tags,pinned,posts(count)")
-      .order("bumped_at",{ascending:false}).limit(100)
-      .then(function(r){
-        if(state.viewForum!=="forum") return;
-        forumCache=r.data||[];
-        renderForumTags(); renderForumList();
-      });
-  }
-  function renderForumTags(){
-    var bar=$("forum-tags"), set={};
-    forumCache.forEach(function(t){ (t.tags||[]).forEach(function(x){ if(x) set[x]=1; }); });
-    var tags=Object.keys(set).sort();
-    if(!tags.length){ bar.innerHTML=""; forumTag=""; return; }
-    var html='<button type="button" class="tagchip'+(forumTag?"":" on")+'" data-tag="">全部</button>';
-    tags.forEach(function(t){
-      html+='<button type="button" class="tagchip'+(forumTag===t?" on":"")+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>';
-    });
-    bar.innerHTML=html;
-    Array.prototype.forEach.call(bar.querySelectorAll(".tagchip"),function(b){
-      b.onclick=function(){ forumTag=b.getAttribute("data-tag")||""; renderForumTags(); renderForumList(); };
-    });
-  }
-  function forumAvatar(n){
-    var c=(n||"?").trim().charAt(0).toUpperCase()||"?";
-    return '<span class="avatar">'+esc(c)+'</span>';
-  }
-  function renderForumList(){
-    var box=$("forum-list");
-    var q=forumQ.toLowerCase();
-    var list=forumCache.filter(function(t){
-      if(forumTag && !(t.tags||[]).some(function(x){ return x===forumTag; })) return false;
-      if(q){
-        var hay=((t.title||"")+" "+((t.body||[]).join(" "))+" "+(t.nickname||"")).toLowerCase();
-        if(hay.indexOf(q)<0) return false;
-      }
-      return true;
-    });
-    list=list.slice().sort(function(a,b){ return (b.pinned?1:0)-(a.pinned?1:0); });
-    $("forum-count").textContent=forumCache.length+" 个话题"+(list.length<forumCache.length? " · 筛选出 "+list.length:"");
-    box.innerHTML="";
-    if(!forumCache.length){ box.innerHTML='<div class="empty"><strong>还没有话题</strong><span>点上方「发帖」起个头。</span></div>'; return; }
-    if(!list.length){ box.innerHTML='<div class="empty"><strong>没有匹配的话题</strong><span>换个关键词或标签试试。</span></div>'; return; }
-    list.forEach(function(t){
-      var n=(t.posts&&t.posts[0]&&t.posts[0].count)||0;
-      var d=document.createElement("div"); d.className="thread"; d.tabIndex=0;
-      var chips=(t.tags||[]).length? '<div class="t-chips">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</div>' : "";
-      var snippet=(t.body&&t.body.length)? '<div class="snippet">'+esc(t.body[0])+'</div>' : "";
-      d.innerHTML=chips+
-        "<h4>"+(t.pinned?'<span class="pin-flag">📌 </span>':"")+esc(t.title)+"</h4>"+
-        snippet+
-        '<div class="trow">'+forumAvatar(t.nickname)+
-        '<span class="grow">'+esc(t.nickname||"匿名")+" · "+n+" 条回复 · "+esc(when(t.bumped_at))+'</span>'+
-        (t.pinned?'<span class="pin-flag">置顶</span>':"")+
-        '</div>';
-      d.onclick=function(){ openThread(t.id); };
-      d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); openThread(t.id); } };
-      box.appendChild(d);
-    });
-  }
-  $("forum-q").addEventListener("input",function(){ forumQ=this.value.trim(); renderForumList(); });
+  /* 旧论坛列表已由 Discord 式聊天室（嵌入 chat.html）接管 */
+  function renderForum(){ }
   function openThread(id){
     if(!sbReady) return;
     sb.from("threads").select("*").eq("id",id).maybeSingle().then(function(r){
