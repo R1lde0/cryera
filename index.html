@@ -1078,7 +1078,7 @@
   }
 
   function renderCatalog(){
-    if(state.screen==="home") return;
+    if(state.screen==="home" || state.view!=="catalog") return;
     var wrap=$("catalog"); wrap.innerHTML="";
     var w=curWorld();
     var list=(w.entries||[]).filter(match);
