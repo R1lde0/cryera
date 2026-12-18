@@ -234,6 +234,39 @@
   .empty strong{display:block; color:var(--fg-2); font-family:var(--font-serif); font-size:17px; margin-bottom:6px}
   .empty .btn{margin-top:16px}
 
+  /* 主页 · 世界合集 */
+  .home-lede{
+    font-family:var(--font-mono); font-size:11.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--fg-3); margin:0 0 24px;
+  }
+  .home-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:22px}
+  .worldcard{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:26px 26px 22px; cursor:pointer; text-align:left; width:100%;
+    font:inherit; color:inherit; display:flex; flex-direction:column; gap:10px;
+    transition:border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .worldcard:hover, .worldcard:focus-visible{
+    border-color:var(--border-2); transform:translateY(-2px);
+    box-shadow:0 10px 28px rgba(0,0,0,.07); outline:none;
+  }
+  .worldcard h3{font-family:var(--font-serif); font-size:22px; font-weight:500; margin:0; line-height:1.3}
+  .worldcard .wdesc{color:var(--fg-2); font-size:14px; line-height:1.65; margin:0; flex:1}
+  .worldcard .wmeta{
+    font-family:var(--font-mono); font-size:11.5px; color:var(--fg-3);
+    display:flex; gap:14px; flex-wrap:wrap; margin-top:2px;
+  }
+  .worldcard .enter{
+    margin-top:6px; align-self:flex-start; font-size:13px; color:var(--accent);
+    border:1px solid var(--accent-soft); background:var(--accent-soft);
+    padding:6px 15px; border-radius:20px;
+  }
+  .backbtn{display:none; white-space:nowrap}
+  body.inworld .backbtn{display:inline-block}
+  body:not(.inworld) .world-select{display:none}
+  body:not(.inworld) .search{display:none}
+  body:not(.inworld) .tabs{display:none}
+
   mark{background:var(--mark); color:inherit; padding:0 1px; border-radius:2px}
 
   dialog{
@@ -346,6 +379,7 @@
 
 <div class="toolbar">
   <div class="wrap">
+    <button class="btn backbtn" id="back-home" aria-label="返回世界合集">← 合集</button>
     <div class="world-select">
       <label for="world">世界</label>
       <select id="world" aria-label="切换世界观"></select>
@@ -368,6 +402,10 @@
 
 <main>
   <div class="wrap">
+    <section class="view" id="view-home">
+      <p class="home-lede">Archives · 选择一卷世界，进入它的档案</p>
+      <div class="home-grid" id="home-grid"></div>
+    </section>
     <section class="view" id="view-catalog">
       <div class="world-head">
         <h2 id="world-name"></h2>
@@ -611,7 +649,7 @@
   var LS_DATA="cryera-data", LS_WORLD="cryera-world", LS_TOKEN="cryera-token", LS_SESSION="cryera-session";
 
   var META={}, WORLDS=[], USERS=[];
-  var state={ world:0, cat:"all", q:"", view:"catalog", user:null };
+  var state={ world:0, cat:"all", q:"", view:"catalog", screen:"home", user:null };
   var hasDraft=false;
 
   var $=function(id){ return document.getElementById(id); };
@@ -707,7 +745,7 @@
 
   /* ---------- 渲染 ---------- */
   function render(){
-    renderHeader(); renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline(); renderAuth();
+    renderHeader(); renderWorldSelect(); renderTabs(); renderHome(); syncView(); renderCatalog(); renderTimeline(); renderAuth();
   }
   function renderHeader(){
     document.title=(META.siteTitle||"灰色潮汐 Cryera")+(META.siteSubtitle?" · "+META.siteSubtitle:"");
@@ -750,8 +788,11 @@
     mk("","时间轴","timeline");
   }
   function syncView(){
-    $("view-catalog").hidden = state.view!=="catalog";
-    $("view-timeline").hidden = state.view!=="timeline";
+    var home = state.screen==="home";
+    document.body.classList.toggle("inworld", !home);
+    $("view-home").hidden=!home;
+    $("view-catalog").hidden = home || state.view!=="catalog";
+    $("view-timeline").hidden = home || state.view!=="timeline";
     $("view-empty").hidden=true;
     var w=curWorld();
     $("world-name").textContent=w.name||"";
@@ -760,6 +801,53 @@
     $("tl-world").textContent=w.name||"";
     document.body.classList.toggle("editing", canEdit());
     document.body.classList.toggle("canedit", canEdit());
+  }
+
+  /* ---------- 主页：世界合集 ---------- */
+  function renderHome(){
+    var g=$("home-grid"); g.innerHTML="";
+    if(!WORLDS.length){
+      g.innerHTML='<div class="empty"><strong>还没有世界</strong><span>登录后点右上角 ＋ 创建第一卷。</span></div>';
+      return;
+    }
+    WORLDS.forEach(function(w,i){
+      var d=document.createElement("div");
+      d.className="worldcard"; d.setAttribute("role","button"); d.tabIndex=0;
+      d.innerHTML="<h3>"+esc(w.name||"未命名世界")+"</h3>"+
+        '<p class="wdesc">'+esc(w.desc||"进入查看全部条目。")+"</p>"+
+        '<div class="wmeta"><span>'+(w.entries||[]).length+" 条条目</span><span>"+((w.categories||[]).length)+" 个分类</span></div>"+
+        '<span class="enter">进入世界 →</span>';
+      d.onclick=function(){ enterWorld(i); };
+      d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); enterWorld(i); } };
+      g.appendChild(d);
+    });
+  }
+  function enterWorld(i){
+    state.world=i; state.screen="world"; state.cat="all";
+    state.q=""; $("q").value=""; $("clear").classList.remove("on");
+    try{ localStorage.setItem(LS_WORLD,String(i)); }catch(e){}
+    syncView(); renderWorldSelect(); renderTabs(); renderCatalog(); renderTimeline();
+    window.scrollTo(0,0);
+    try{ history.replaceState(null,"","#/"+encodeURIComponent(WORLDS[i].id||String(i))); }catch(e){}
+  }
+  function goHome(){
+    state.screen="home"; state.cat="all";
+    state.q=""; $("q").value=""; $("clear").classList.remove("on");
+    syncView(); renderTabs();
+    window.scrollTo(0,0);
+    try{ history.replaceState(null,"","#/"); }catch(e){}
+  }
+  function openWorldFromHash(){
+    var h=location.hash||"";
+    if(h.slice(0,2)==="#/" && h.length>2){
+      var wid="";
+      try{ wid=decodeURIComponent(h.slice(2)); }catch(e){ wid=h.slice(2); }
+      for(var i=0;i<WORLDS.length;i++){
+        if(WORLDS[i].id===wid){ state.world=i; state.screen="world"; return true; }
+      }
+    }
+    state.screen="home";
+    return false;
   }
 
   /* ---------- 登录 UI ---------- */
@@ -958,6 +1046,7 @@
   }
 
   function renderCatalog(){
+    if(state.screen==="home") return;
     var wrap=$("catalog"); wrap.innerHTML="";
     var w=curWorld();
     var list=(w.entries||[]).filter(match);
@@ -1016,6 +1105,7 @@
   }
 
   function renderTimeline(){
+    if(state.screen==="home") return;
     var box=$("timeline"); box.innerHTML="";
     var w=curWorld();
     var list=(w.timeline&&w.timeline.length)? w.timeline : (w.entries||[]).filter(function(e){return e.era||e.date;});
@@ -1183,7 +1273,7 @@
     if(WORLDS.length<=1){ toast("至少保留一个世界"); return; }
     if(!confirm("删除整个世界「"+curWorld().name+"」及其全部条目？")) return;
     WORLDS.splice(state.world,1);
-    state.world=0; state.cat="all";
+    state.world=0; state.cat="all"; state.screen="home";
     saveDraft(); $("world-dlg").close(); render();
     toast("世界已删除（本地草稿）");
   };
@@ -1204,8 +1294,9 @@
       ],
       entries:[], timeline:[]
     });
-    state.world=WORLDS.length-1; state.cat="all";
+    state.world=WORLDS.length-1; state.cat="all"; state.screen="world";
     saveDraft(); $("newworld-dlg").close(); render();
+    window.scrollTo(0,0);
     toast("世界已创建（本地草稿）");
   });
 
@@ -1306,6 +1397,17 @@
     state.world=parseInt(this.value,10)||0; state.cat="all"; state.q=""; $("q").value=""; $("clear").classList.remove("on");
     renderTabs(); syncView(); renderCatalog(); renderTimeline();
     try{ localStorage.setItem(LS_WORLD,String(state.world)); }catch(e){}
+    try{ history.replaceState(null,"","#/"+encodeURIComponent(curWorld().id||String(state.world))); }catch(e){}
+  });
+  $("back-home").onclick=goHome;
+  window.addEventListener("hashchange",function(){
+    var h=location.hash||"";
+    if(state.screen==="world" && (h===""||h==="#"||h==="#/")){ goHome(); return; }
+    if(state.screen==="home" && h.slice(0,2)==="#/" && h.length>2){
+      var wid="";
+      try{ wid=decodeURIComponent(h.slice(2)); }catch(e){ wid=h.slice(2); }
+      for(var i=0;i<WORLDS.length;i++){ if(WORLDS[i].id===wid){ enterWorld(i); return; } }
+    }
   });
   var qEl=$("q");
   qEl.addEventListener("input",function(){
@@ -1348,6 +1450,7 @@
     });
 
   function afterLoad(){
+    openWorldFromHash();
     render();
     if(!USERS.length){
       /* 首次使用：创建管理员（不可关闭，直到创建） */
