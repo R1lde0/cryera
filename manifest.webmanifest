@@ -1,0 +1,15 @@
+{
+  "name": "灰色潮汐 Cryera",
+  "short_name": "Cryera",
+  "description": "灰色潮汐工作室（Cryera Studio）的世界观档案库",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf9f7",
+  "theme_color": "#6a6866",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
