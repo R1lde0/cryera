@@ -1862,12 +1862,12 @@
   function fitThreadSheet(){
     var d=$("thread-dlg");
     if(!d.open) return;
+    /* iOS 弹键盘会把弹层容器本身滚上去，头栏因此消失；强制归位 */
+    if(d.scrollTop) d.scrollTop=0;
     if(vv){
       /* 顶对齐 + 高度=可视区，键盘弹出时弹层贴在键盘上方，不再居中顶飞 */
       d.style.height=Math.round(vv.height)+"px";
       d.style.marginTop=Math.round(vv.offsetTop||0)+"px";
-      var sc=d.querySelector(".ts-scroll");
-      if(sc) sc.scrollTop=sc.scrollTop;
     }
     else { d.style.height=""; d.style.marginTop=""; }
   }
