@@ -1,70 +1,91 @@
 {
   "meta": {
-    "siteTitle": "cryera",
+    "siteTitle": "灰色潮汐 Cryera",
     "siteSubtitle": "世界观存档",
-    "siteDescription": "一份关于 cryera 世界观的档案集，收录人物、地点、事件与设定条目。",
+    "siteDescription": "一个存放多个世界观档案的地方。每个世界独立成卷，收录人物、地点、事件与设定条目。",
     "updated": "2026-12-18"
   },
-  "categories": [
-    { "id": "character", "name": "人物", "desc": "角色的生平、关系与动机" },
-    { "id": "place", "name": "地点", "desc": "地理环境与场所设定" },
-    { "id": "event", "name": "事件", "desc": "按纪元编排的关键事件" },
-    { "id": "system", "name": "设定", "desc": "世界运行的规则与法则" },
-    { "id": "fragment", "name": "片段", "desc": "未被归类的记录与残篇" }
-  ],
-  "entries": [
+  "worlds": [
     {
-      "id": "sample-internal",
-      "category": "system",
-      "title": "边界之外",
-      "alias": ["Internal", "Infernal"],
-      "era": "纪元零",
-      "date": "",
-      "sortKey": 0,
-      "summary": "两种主题都叫 IB，改变的只是方向——向内，或向深处。两个方向都通往边界之外。",
-      "body": [
-        "IB 存在两套形态：**Internal** 是明亮模式，呈现白昼场景，棱镜彩虹光影、天气效果与浮动光斑交织其中。",
-        "**Infernal** 是暗色模式，呈现夜晚场景，月光、烛火与柔和暖光在其间浮动。",
-        "背景图片以交叉溶解过渡，首页标题淡出重写，雨效果与界面色调同步变化。",
-        "这不是两套皮肤，而是两个方向。切换水滴按钮时，房间里的光线、声音与温度会同时改变。"
+      "id": "beyond",
+      "name": "边界之外",
+      "desc": "InternalBeyond 相关设定——两个方向都通往边界之外。",
+      "categories": [
+        { "id": "character", "name": "人物", "desc": "角色的生平、关系与动机" },
+        { "id": "place", "name": "地点", "desc": "地理环境与场所设定" },
+        { "id": "event", "name": "事件", "desc": "按纪元编排的关键事件" },
+        { "id": "system", "name": "设定", "desc": "世界运行的规则与法则" },
+        { "id": "fragment", "name": "片段", "desc": "未被归类的记录与残篇" }
       ],
-      "tags": ["IB", "主题", "设定"],
-      "links": []
+      "entries": [
+        {
+          "id": "beyond-internal",
+          "category": "system",
+          "title": "边界之外",
+          "alias": ["Internal", "Infernal"],
+          "era": "纪元零",
+          "date": "",
+          "sortKey": 0,
+          "summary": "两种主题都叫 IB，改变的只是方向——向内，或向深处。两个方向都通往边界之外。",
+          "body": [
+            "IB 存在两套形态：**Internal** 是明亮模式，呈现白昼场景，棱镜彩虹光影、天气效果与浮动光斑交织其中。",
+            "**Infernal** 是暗色模式，呈现夜晚场景，月光、烛火与柔和暖光在其间浮动。",
+            "背景图片以交叉溶解过渡，首页标题淡出重写，雨效果与界面色调同步变化。",
+            "这不是两套皮肤，而是两个方向。切换水滴按钮时，房间里的光线、声音与温度会同时改变。"
+          ],
+          "tags": ["IB", "主题", "设定"],
+          "links": []
+        },
+        {
+          "id": "beyond-sui",
+          "category": "character",
+          "title": "Sui",
+          "alias": [],
+          "era": "纪元零",
+          "date": "",
+          "sortKey": 1,
+          "summary": "房间的主人。在像素房间中与你对话，可以启动游戏引导。",
+          "body": [
+            "Sui 驻留在 Room 模块的像素空间中，是这个档案集里最早被记录的存在。",
+            "进入房间后可以与 Sui 对话，也可以启动引导游戏（Tour）了解这里的基本规则。",
+            "Sui 的形象支持自定义立绘，玩家可在 DIY 模块中替换。"
+          ],
+          "tags": ["角色", "Room"],
+          "links": []
+        },
+        {
+          "id": "beyond-star",
+          "category": "system",
+          "title": "星图与记忆脉络",
+          "alias": ["Memory", "AGB"],
+          "era": "纪元零",
+          "date": "",
+          "sortKey": 2,
+          "summary": "长期情感记忆系统，以星图与海岸线可视化，节点之间由脉络连线。",
+          "body": [
+            "AGB 是一套长期记忆系统，记忆以星图形式铺开，辅以海岸线作为边界。",
+            "节点之间的脉络连线表达关联强度，支持向量检索与召回规则。",
+            "召回的上下文会自动注入 AI 请求，Auto Memory 则允许 AI 自主写入记忆。"
+          ],
+          "tags": ["记忆", "Memory", "可视化"],
+          "links": []
+        }
+      ],
+      "timeline": []
     },
     {
-      "id": "sample-sui",
-      "category": "character",
-      "title": "Sui",
-      "alias": [],
-      "era": "纪元零",
-      "date": "",
-      "sortKey": 1,
-      "summary": "房间的主人。在像素房间中与你对话，可以启动游戏引导。",
-      "body": [
-        "Sui 驻留在 Room 模块的像素空间中，是这个档案集里最早被记录的存在。",
-        "进入房间后可以与 Sui 对话，也可以启动引导游戏（Tour）了解这里的基本规则。",
-        "Sui 的形象支持自定义立绘，玩家可在 DIY 模块中替换。"
+      "id": "untitled",
+      "name": "未命名世界",
+      "desc": "第二卷的占位示例——把你的设定告诉我，或直接编辑 data.json 替换这一卷。",
+      "categories": [
+        { "id": "character", "name": "人物", "desc": "角色的生平、关系与动机" },
+        { "id": "place", "name": "地点", "desc": "地理环境与场所设定" },
+        { "id": "event", "name": "事件", "desc": "按纪元编排的关键事件" },
+        { "id": "system", "name": "设定", "desc": "世界运行的规则与法则" },
+        { "id": "fragment", "name": "片段", "desc": "未被归类的记录与残篇" }
       ],
-      "tags": ["角色", "Room"],
-      "links": []
-    },
-    {
-      "id": "sample-star-chart",
-      "category": "system",
-      "title": "星图与记忆脉络",
-      "alias": ["Memory", "AGB"],
-      "era": "纪元零",
-      "date": "",
-      "sortKey": 2,
-      "summary": "长期情感记忆系统，以星图与海岸线可视化，节点之间由脉络连线。",
-      "body": [
-        "AGB 是一套长期记忆系统，记忆以星图形式铺开，辅以海岸线作为边界。",
-        "节点之间的脉络连线表达关联强度，支持向量检索与召回规则。",
-        "召回的上下文会自动注入 AI 请求，Auto Memory 则允许 AI 自主写入记忆。"
-      ],
-      "tags": ["记忆", "Memory", "可视化"],
-      "links": []
+      "entries": [],
+      "timeline": []
     }
-  ],
-  "timeline": []
+  ]
 }
