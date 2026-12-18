@@ -5,14 +5,6 @@
     "siteDescription": "灰色潮汐工作室（Cryera Studio）的世界观档案库。多卷并存：晶蚀纪元、边界之外。收录人物、地点、事件、设定与律法条目，支持全文检索与时间轴浏览。",
     "updated": "2026-12-18"
   },
-  "users": [
-    {
-      "name": "r1lde0",
-      "role": "admin",
-      "salt": "fbb7b92262fae9ea",
-      "hash": "c4de2b7a28a72077a95228ffe0c797374d43b7c764d962381bcd376f7503ae18"
-    }
-  ],
   "worlds": [
     {
       "id": "beyond",
@@ -1639,6 +1631,38 @@
         }
       ],
       "timeline": []
+    }
+  ],
+  "users": [
+    {
+      "name": "r1lde0",
+      "role": "admin",
+      "salt": "fbb7b92262fae9ea",
+      "hash": "c4de2b7a28a72077a95228ffe0c797374d43b7c764d962381bcd376f7503ae18"
+    },
+    {
+      "name": "ashes",
+      "role": "admin",
+      "salt": "7451dd4dc5a1359f",
+      "hash": "2c2c0e195254c7e704c7084123ce84b1ca751116ed29f293d32c758dfcd78229"
+    },
+    {
+      "name": "anoiae",
+      "role": "admin",
+      "salt": "38b71b3ffbe1e21c",
+      "hash": "e3fa78dc04fd266d59150ae7fe2c288dd182e14fb420e1ba992a4f657eee3bf5"
+    },
+    {
+      "name": "zerene",
+      "role": "admin",
+      "salt": "c430dfb046877d21",
+      "hash": "a7c32797fdeed1e813703534bde6535673ecd4f496a27e09fff02518f466b54f"
+    },
+    {
+      "name": "zha0x1",
+      "role": "editor",
+      "salt": "212a90351820fe5a",
+      "hash": "304ac6035f7477612e08bef76a00139b00fd24daade24eef841f2f8db328950c"
     }
   ]
 }
