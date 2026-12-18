@@ -145,5 +145,12 @@
       "timeline": []
     }
   ],
-  "users": []
+  "users": [
+    {
+      "name": "r1lde0",
+      "role": "admin",
+      "salt": "fbb7b92262fae9ea",
+      "hash": "c4de2b7a28a72077a95228ffe0c797374d43b7c764d962381bcd376f7503ae18"
+    }
+  ]
 }
