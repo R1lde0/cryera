@@ -1,11 +1,532 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>cryera</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cryera · 世界观存档</title>
+<meta name="description" content="一份关于 cryera 世界观的档案集，收录人物、地点、事件与设定条目。">
+<meta name="theme-color" content="#faf9f7">
+<link rel="canonical" href="https://cryera.com/">
+<style>
+  :root{
+    --bg:#faf9f7; --surface:#ffffff; --surface-2:#f4f2ee;
+    --fg:#1c1a17; --fg-2:#4a453d; --fg-3:#7d766c;
+    --border:#e3dfd8; --border-2:#cfc9bf;
+    --accent:#8a5a3b; --accent-soft:#f0e6de;
+    --mark:#f5e2b8;
+    --radius:10px;
+    --font-serif:"Iowan Old Style","Palatino Linotype","Songti SC","Source Han Serif SC",Georgia,"Noto Serif SC",serif;
+    --font-sans:"Inter","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+    --font-mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+    --maxw:1080px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#141311; --surface:#1c1b18; --surface-2:#232220;
+      --fg:#ece8e0; --fg-2:#b8b2a7; --fg-3:#8a847a;
+      --border:#2e2c28; --border-2:#3d3a35;
+      --accent:#c99a72; --accent-soft:#2a221c;
+      --mark:#4a3f22;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:var(--font-sans); font-size:15px; line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+
+  header{border-bottom:1px solid var(--border); padding:56px 0 34px}
+  .eyebrow{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--fg-3); margin:0 0 14px;
+  }
+  h1{
+    font-family:var(--font-serif); font-size:clamp(30px,5.4vw,46px);
+    font-weight:500; letter-spacing:-.015em; margin:0 0 12px; line-height:1.15;
+  }
+  .lede{color:var(--fg-2); max-width:62ch; margin:0; font-size:16px}
+  .meta-row{
+    display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:26px;
+    font-size:12.5px; color:var(--fg-3); font-family:var(--font-mono);
+  }
+
+  .toolbar{
+    position:sticky; top:0; z-index:30; background:var(--bg);
+    border-bottom:1px solid var(--border); padding:12px 0;
+  }
+  .toolbar .wrap{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+  .search{flex:1 1 260px; position:relative; min-width:200px}
+  .search input{
+    width:100%; padding:9px 34px 9px 13px; font:inherit; font-size:14px;
+    background:var(--surface); color:var(--fg);
+    border:1px solid var(--border-2); border-radius:var(--radius); outline:none;
+  }
+  .search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .search .clear{
+    position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    border:0; background:transparent; color:var(--fg-3); cursor:pointer;
+    font-size:17px; line-height:1; padding:4px 6px; display:none;
+  }
+  .search .clear.on{display:block}
+  .tabs{display:flex; gap:4px; flex-wrap:wrap}
+  .tab{
+    border:1px solid transparent; background:transparent; color:var(--fg-2);
+    font:inherit; font-size:13.5px; padding:7px 13px; border-radius:var(--radius);
+    cursor:pointer; white-space:nowrap;
+  }
+  .tab:hover{background:var(--surface-2); color:var(--fg)}
+  .tab[aria-selected="true"]{
+    background:var(--surface); border-color:var(--border-2); color:var(--fg); font-weight:500;
+  }
+  .btn{
+    border:1px solid var(--border-2); background:var(--surface); color:var(--fg-2);
+    font:inherit; font-size:13px; padding:7px 12px; border-radius:var(--radius); cursor:pointer;
+  }
+  .btn:hover{color:var(--fg); border-color:var(--accent)}
+
+  main{padding:44px 0 90px}
+  .view[hidden]{display:none}
+
+  .cat-block{margin-bottom:52px}
+  .cat-head{
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+    padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:26px;
+  }
+  .cat-head h2{
+    font-family:var(--font-serif); font-size:23px; font-weight:500; margin:0;
+  }
+  .cat-head .desc{color:var(--fg-3); font-size:13.5px; flex:1 1 200px}
+  .cat-head .count{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:18px}
+  .card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:20px 21px; cursor:pointer;
+    text-align:left; font:inherit; color:inherit; width:100%;
+    transition:border-color .15s, transform .15s;
+  }
+  .card:hover{border-color:var(--border-2); transform:translateY(-1px)}
+  .card h3{
+    font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 8px;
+    display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  }
+  .card .alias{font-family:var(--font-mono); font-size:11.5px; color:var(--fg-3)}
+  .card p{margin:0; color:var(--fg-2); font-size:14px; line-height:1.65}
+  .card .tags{margin-top:13px; display:flex; gap:6px; flex-wrap:wrap}
+  .tag{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.03em;
+    color:var(--fg-3); background:var(--surface-2); border:1px solid var(--border);
+    padding:2px 7px; border-radius:20px;
+  }
+
+  .tl{position:relative; padding-left:26px}
+  .tl::before{
+    content:""; position:absolute; left:5px; top:6px; bottom:6px;
+    width:1px; background:var(--border-2);
+  }
+  .tl-item{position:relative; padding-bottom:30px}
+  .tl-item::before{
+    content:""; position:absolute; left:-25px; top:7px; width:9px; height:9px;
+    border-radius:50%; background:var(--bg); border:1.5px solid var(--accent);
+  }
+  .tl-item .era{
+    font-family:var(--font-mono); font-size:11.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--accent); margin-bottom:3px;
+  }
+  .tl-item h3{font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 6px}
+  .tl-item p{margin:0; color:var(--fg-2); font-size:14px}
+  .tl-item .date{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
+
+  .empty{
+    text-align:center; padding:70px 20px; color:var(--fg-3);
+    border:1px dashed var(--border-2); border-radius:var(--radius);
+  }
+  .empty strong{display:block; color:var(--fg-2); font-family:var(--font-serif); font-size:17px; margin-bottom:6px}
+
+  mark{background:var(--mark); color:inherit; padding:0 1px; border-radius:2px}
+
+  dialog{
+    border:1px solid var(--border-2); border-radius:14px; padding:0;
+    background:var(--surface); color:var(--fg); max-width:760px; width:calc(100% - 32px);
+    max-height:86vh; box-shadow:0 20px 60px rgba(0,0,0,.22);
+  }
+  dialog::backdrop{background:rgba(20,18,14,.5); backdrop-filter:blur(2px)}
+  .dlg-inner{padding:34px 34px 30px}
+  .dlg-top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px}
+  .dlg-top h2{font-family:var(--font-serif); font-size:25px; font-weight:500; margin:0 0 8px; line-height:1.25}
+  .dlg-close{
+    border:0; background:var(--surface-2); color:var(--fg-2); width:30px; height:30px;
+    border-radius:50%; cursor:pointer; font-size:16px; line-height:1; flex:none;
+  }
+  .dlg-close:hover{color:var(--fg)}
+  .dlg-meta{font-family:var(--font-mono); font-size:11.5px; color:var(--fg-3); letter-spacing:.05em; margin-bottom:20px}
+  .dlg-body p{margin:0 0 14px; color:var(--fg-2)}
+  .dlg-body p:last-child{margin-bottom:0}
+  .dlg-body strong{color:var(--fg); font-weight:500}
+  .dlg-tags{margin-top:22px; display:flex; gap:6px; flex-wrap:wrap}
+
+  footer{
+    border-top:1px solid var(--border); padding:26px 0 40px;
+    color:var(--fg-3); font-size:12.5px;
+  }
+  footer .wrap{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap}
+  footer a{color:var(--fg-2)}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(14px);
+    background:var(--fg); color:var(--bg); padding:9px 17px; border-radius:20px;
+    font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60;
+  }
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:600px){
+    header{padding:38px 0 26px}
+    .wrap{padding:0 17px}
+    .grid{grid-template-columns:1fr}
+    .dlg-inner{padding:26px 20px 24px}
+  }
+  @media print{
+    .toolbar, footer, .toast{display:none}
+    .card{break-inside:avoid}
+  }
+</style>
 </head>
 <body>
-<h1>cryera</h1>
-<p>Hello</p>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow" id="eyebrow">Archive</p>
+    <h1 id="site-title">cryera</h1>
+    <p class="lede" id="site-desc"></p>
+    <div class="meta-row" id="meta-row"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="search">
+      <input type="search" id="q" placeholder="搜索条目、别名、标签、正文…" autocomplete="off">
+      <button class="clear" id="clear" aria-label="清除搜索">×</button>
+    </div>
+    <button class="btn" id="export">导出</button>
+    <button class="btn" id="import">导入</button>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+    <section class="view" id="view-catalog">
+      <div id="catalog"></div>
+    </section>
+    <section class="view" id="view-timeline" hidden>
+      <div class="cat-head">
+        <h2>时间轴</h2>
+        <span class="desc">按纪元与年代排列的关键事件</span>
+        <span class="count" id="tl-count"></span>
+      </div>
+      <div class="tl" id="timeline"></div>
+    </section>
+    <section class="view" id="view-empty" hidden>
+      <div class="empty">
+        <strong>没有匹配的条目</strong>
+        <span>换个关键词，或者切换分类看看。</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="foot-left">cryera</span>
+    <span>
+      <a href="https://github.com/R1lde0/cryera" target="_blank" rel="noopener">GitHub</a>
+      · <a href="/data.json">data.json</a>
+    </span>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div>
+        <h2 id="dlg-title"></h2>
+      </div>
+      <button class="dlg-close" id="dlg-close" aria-label="关闭">×</button>
+    </div>
+    <div class="dlg-meta" id="dlg-meta"></div>
+    <div class="dlg-body" id="dlg-body"></div>
+    <div class="dlg-tags" id="dlg-tags"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+  "use strict";
+  var DATA = { meta:{}, categories:[], entries:[], timeline:[] };
+  var state = { cat:"all", q:"", view:"catalog" };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  };
+
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("on");
+    clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },1900);
+  }
+
+  function catName(id){
+    for(var i=0;i<DATA.categories.length;i++){
+      if(DATA.categories[i].id===id) return DATA.categories[i].name;
+    }
+    return id||"未分类";
+  }
+
+  function load(data){
+    DATA = {
+      meta: data.meta||{},
+      categories: data.categories||[],
+      entries: data.entries||[],
+      timeline: data.timeline||[]
+    };
+    render();
+  }
+
+  function render(){
+    renderHeader();
+    renderTabs();
+    renderCatalog();
+    renderTimeline();
+  }
+
+  function renderHeader(){
+    var m=DATA.meta||{};
+    $("site-title").textContent = m.siteTitle||"cryera";
+    $("site-subtitle") && ($("site-subtitle").textContent = m.siteSubtitle||"");
+    document.title = (m.siteTitle||"cryera") + (m.siteSubtitle?" · "+m.siteSubtitle:"");
+    $("site-desc").textContent = m.siteDescription||"";
+    $("eyebrow").textContent = m.siteSubtitle||"Archive";
+    var n=DATA.entries.length, cats=DATA.categories.length;
+    $("meta-row").innerHTML =
+      "<span>条目 "+n+"</span><span>分类 "+cats+"</span>" +
+      (m.updated?"<span>更新于 "+esc(m.updated)+"</span>":"");
+    $("foot-left").textContent = (m.siteTitle||"cryera")+" · 世界观存档";
+  }
+
+  function renderTabs(){
+    var tabs=$("tabs"); tabs.innerHTML="";
+    function mk(id,label){
+      var b=document.createElement("button");
+      b.className="tab"; b.setAttribute("role","tab");
+      b.textContent=label;
+      b.setAttribute("aria-selected", state.cat===id ? "true":"false");
+      b.onclick=function(){ state.cat=id; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); };
+      tabs.appendChild(b);
+    }
+    mk("all","全部");
+    for(var i=0;i<DATA.categories.length;i++) mk(DATA.categories[i].id, DATA.categories[i].name);
+    var tl=document.createElement("button");
+    tl.className="tab"; tl.setAttribute("role","tab");
+    tl.textContent="时间轴";
+    tl.setAttribute("aria-selected", state.view==="timeline"?"true":"false");
+    tl.onclick=function(){ state.view="timeline"; syncView(); renderTabs(); };
+    tabs.appendChild(tl);
+  }
+
+  function syncView(){
+    $("view-catalog").hidden = state.view!=="catalog";
+    $("view-timeline").hidden = state.view!=="timeline";
+    $("view-empty").hidden = true;
+  }
+
+  function match(e){
+    if(state.cat!=="all" && e.category!==state.cat) return false;
+    var q=state.q.trim().toLowerCase();
+    if(!q) return true;
+    var hay=[e.title, e.summary||"", (e.alias||[]).join(" "), (e.tags||[]).join(" "), (e.body||[]).join(" "), e.era||""]
+      .join(" ").toLowerCase();
+    return hay.indexOf(q)>-1;
+  }
+
+  function hl(text, q){
+    var s=esc(text); if(!q) return s;
+    var safe=esc(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    try{ return s.replace(new RegExp(safe,"gi"),function(m){ return "<mark>"+m+"</mark>"; }); }
+    catch(e){ return s; }
+  }
+
+  function renderCatalog(){
+    var wrap=$("catalog"); wrap.innerHTML="";
+    var list=DATA.entries.filter(match);
+    if(!list.length){
+      $("view-catalog").hidden=true; $("view-empty").hidden=false; return;
+    }
+    $("view-catalog").hidden=false; $("view-empty").hidden=true;
+
+    var groups=[];
+    var order = state.cat==="all" ? DATA.categories.map(function(c){return c.id;}) : [state.cat];
+    for(var i=0;i<order.length;i++){
+      var cid=order[i];
+      var items=list.filter(function(e){ return e.category===cid; });
+      if(!items.length) continue;
+      var cat=null;
+      for(var j=0;j<DATA.categories.length;j++) if(DATA.categories[j].id===cid) cat=DATA.categories[j];
+      groups.push({cat:cat, items:items});
+    }
+    // 未分类兜底
+    var orphan=list.filter(function(e){
+      var known=false;
+      for(var j=0;j<DATA.categories.length;j++) if(DATA.categories[j].id===e.category) known=true;
+      return !known;
+    });
+    if(orphan.length) groups.push({cat:{id:"",name:"未分类",desc:"未归入任何分类的条目"}, items:orphan});
+
+    var q=state.q.trim();
+    groups.forEach(function(g){
+      var sec=document.createElement("section");
+      sec.className="cat-block";
+      var head='<div class="cat-head"><h2>'+esc(g.cat?g.cat.name:"未分类")+"</h2>"+
+        '<span class="desc">'+esc(g.cat&&g.cat.desc?g.cat.desc:"")+"</span>"+
+        '<span class="count">'+g.items.length+" 条</span></div>";
+      var grid='<div class="grid">';
+      g.items.forEach(function(e){
+        var alias = (e.alias&&e.alias.length) ? '<span class="alias">'+hl(e.alias.join(" · "),q)+"</span>" : "";
+        var tags = (e.tags&&e.tags.length) ? '<div class="tags">'+e.tags.map(function(t){
+          return '<span class="tag">'+hl(t,q)+"</span>";
+        }).join("")+"</div>" : "";
+        grid += '<button class="card" data-id="'+esc(e.id)+'">'+
+          "<h3>"+hl(e.title,q)+alias+"</h3>"+
+          "<p>"+hl(e.summary||"",q)+"</p>"+tags+"</button>";
+      });
+      grid+="</div>";
+      sec.innerHTML=head+grid;
+      wrap.appendChild(sec);
+    });
+  }
+
+  function renderTimeline(){
+    var box=$("timeline"); box.innerHTML="";
+    var list=DATA.timeline && DATA.timeline.length ? DATA.timeline : DATA.entries.filter(function(e){return e.era||e.date;});
+    var sorted=list.slice().sort(function(a,b){
+      var ka=(a.sortKey!=null?a.sortKey:a.era||"")+"";
+      var kb=(b.sortKey!=null?b.sortKey:b.era||"")+"";
+      return ka<kb?-1:ka>kb?1:0;
+    });
+    $("tl-count").textContent = sorted.length+" 条";
+    if(!sorted.length){
+      box.innerHTML='<div class="empty"><strong>时间轴还是空的</strong><span>给条目填上纪元或年代，这里就会自动排列。</span></div>';
+      return;
+    }
+    sorted.forEach(function(e){
+      var d=document.createElement("div");
+      d.className="tl-item";
+      var era=e.era||"";
+      var date=e.date?('<span class="date">'+esc(e.date)+"</span> "):"";
+      d.innerHTML='<div class="era">'+esc(era)+"</div>"+
+        "<h3>"+esc(e.title)+"</h3>"+date+"<p>"+esc(e.summary||"")+"</p>";
+      d.style.cursor="pointer";
+      d.onclick=function(){ openEntry(e.id); };
+      box.appendChild(d);
+    });
+  }
+
+  function openEntry(id){
+    var e=null;
+    for(var i=0;i<DATA.entries.length;i++) if(DATA.entries[i].id===id) e=DATA.entries[i];
+    if(!e) return;
+    $("dlg-title").innerHTML = esc(e.title) +
+      ((e.alias&&e.alias.length)?' <span class="alias" style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3)">'+esc(e.alias.join(" · "))+"</span>":"");
+    var meta=[catName(e.category)];
+    if(e.era) meta.push(e.era);
+    if(e.date) meta.push(e.date);
+    $("dlg-meta").textContent = meta.join("  ·  ");
+    $("dlg-body").innerHTML = (e.body&&e.body.length)
+      ? e.body.map(function(p){
+          var s=esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+          return "<p>"+s+"</p>";
+        }).join("")
+      : "<p>"+esc(e.summary||"（暂无正文）")+"</p>";
+    $("dlg-tags").innerHTML = (e.tags&&e.tags.length)
+      ? e.tags.map(function(t){ return '<span class="tag">'+esc(t)+"</span>"; }).join("") : "";
+    $("dlg").showModal();
+  }
+
+  // ---- 事件绑定 ----
+  document.addEventListener("click", function(ev){
+    var c=ev.target.closest ? ev.target.closest(".card") : null;
+    if(c) openEntry(c.getAttribute("data-id"));
+  });
+  $("dlg-close").onclick=function(){ $("dlg").close(); };
+  $("dlg").addEventListener("click", function(ev){
+    if(ev.target===$("dlg")) $("dlg").close();
+  });
+
+  var qEl=$("q");
+  qEl.addEventListener("input", function(){
+    state.q=qEl.value;
+    $("clear").classList.toggle("on", !!state.q);
+    state.view="catalog";
+    syncView(); renderTabs(); renderCatalog();
+  });
+  $("clear").onclick=function(){
+    qEl.value=""; state.q=""; $("clear").classList.remove("on");
+    renderTabs(); renderCatalog(); qEl.focus();
+  };
+
+  $("export").onclick=function(){
+    var blob=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="cryera-worldview.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+    toast("已导出 JSON");
+  };
+
+  $("import").onclick=function(){ $("file").click(); };
+  $("file").onchange=function(ev){
+    var f=ev.target.files&&ev.target.files[0];
+    if(!f) return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var obj=JSON.parse(fr.result);
+        load(obj);
+        toast("已导入 "+DATA.entries.length+" 条条目");
+      }catch(err){ toast("导入失败：JSON 格式有误"); }
+    };
+    fr.readAsText(f);
+    ev.target.value="";
+  };
+
+  document.addEventListener("keydown", function(ev){
+    if(ev.key==="Escape"){ /* dialog 自带关闭 */ }
+    if(ev.key==="/" && document.activeElement!==qEl){
+      ev.preventDefault(); qEl.focus(); qEl.select();
+    }
+  });
+
+  // ---- 初始加载 ----
+  fetch("data.json?t="+Date.now())
+    .then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    })
+    .then(load)
+    .catch(function(){
+      load({ meta:{siteTitle:"cryera",siteSubtitle:"世界观存档"}, categories:[], entries:[], timeline:[] });
+      toast("未能加载 data.json，页面为空");
+    });
+})();
+</script>
 </body>
 </html>
