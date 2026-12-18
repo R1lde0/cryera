@@ -1684,11 +1684,25 @@
     if(!sbReady) return;
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
+      syncNickFromProfile();
       renderCmtEditor(); renderTReplyEditor();
     });
     sb.auth.onAuthStateChange(function(ev,sess){
       sbUser=(sess&&sess.user)? sess.user:null;
       if(ev==="SIGNED_OUT"){ try{ localStorage.removeItem(LS_NICK); }catch(e){} }
+      if(ev==="SIGNED_IN"){ syncNickFromProfile(); }
+      renderCmtEditor(); renderTReplyEditor();
+    });
+  }
+  /* 昵称云端同步：同一邮箱换设备登录时，自动取回上次用的昵称 */
+  function syncNickFromProfile(){
+    if(!sbUser) return;
+    var hasLocal=false;
+    try{ hasLocal=!!localStorage.getItem(LS_NICK); }catch(e){}
+    if(hasLocal) return; /* 本地手动设过就以本地为准 */
+    sb.from("profiles").select("nickname").eq("id",sbUser.id).maybeSingle().then(function(r){
+      if(r.error || !r.data || !r.data.nickname) return;
+      setNick(r.data.nickname);
       renderCmtEditor(); renderTReplyEditor();
     });
   }
@@ -1726,7 +1740,7 @@
     sb.auth.verifyOtp({ email:clEmail, token:code, type:"email" }).then(function(r){
       if(r.error){ st.textContent="验证失败："+r.error.message; return; }
       sbUser=r.data.user;
-      if(nick) setNick(nick);
+      if(nick) setNick(nick); else syncNickFromProfile();
       $("community-login-dlg").close();
       renderCmtEditor(); renderTReplyEditor();
       toast("社区登录成功，"+(sbNick()||"朋友"));
