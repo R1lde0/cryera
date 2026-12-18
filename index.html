@@ -1806,6 +1806,19 @@
     try{ if(location.hash==="#/forum") history.replaceState(null,"","#/"); }catch(e){}
   }
   $("forum-entry").onclick=openForum;
+  /* iOS 键盘弹出时把全屏帖子弹层校准到可视区域高度，键盘收起后自动复原 */
+  var vv=(window.visualViewport||null);
+  function fitThreadSheet(){
+    var d=$("thread-dlg");
+    if(!d.open) return;
+    if(vv){ d.style.height=Math.round(vv.height)+"px"; }
+    else { d.style.height=""; }
+  }
+  if(vv){
+    vv.addEventListener("resize",fitThreadSheet);
+    vv.addEventListener("scroll",fitThreadSheet);
+  }
+  $("thread-dlg").addEventListener("close",function(){ $("thread-dlg").style.height=""; });
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
@@ -1863,7 +1876,7 @@
       $("td-body").innerHTML=(t.body&&t.body.length)? t.body.map(function(p){ return "<p>"+esc(p)+"</p>"; }).join("") : "";
       $("td-count").textContent="…";
       $("td-list").innerHTML="";
-      $("thread-dlg").showModal();
+      $("thread-dlg").showModal(); fitThreadSheet();
       fetchPosts(t.id);
     });
   }
