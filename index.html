@@ -411,6 +411,27 @@
   .cmt-del:hover{color:var(--danger)}
   .cmt-body{font-size:13.5px; line-height:1.7; margin-top:3px; white-space:pre-wrap; word-break:break-word}
   .cmt-editor{margin-top:12px}
+  /* 帖子详情：全屏页面式弹层（手机全屏、桌面居中卡片） */
+  #thread-dlg{width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border-radius:0;
+    border:0; overflow:hidden; background:var(--bg)}
+  #thread-dlg::backdrop{background:var(--bg)}
+  #thread-dlg .dlg-inner{display:flex; flex-direction:column; height:100%; padding:0; overflow:hidden}
+  .ts-head{flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); border-bottom:1px solid var(--border)}
+  .ts-back{padding:7px 12px; font-size:13px; flex:none}
+  .ts-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:24px 20px 34px}
+  .ts-scroll h2{font-family:var(--font-serif); font-size:25px; font-weight:500; margin:0 0 6px; line-height:1.25}
+  .ts-scroll .dlg-meta{margin-bottom:16px}
+  .ts-cmt{border-top:0; margin-top:0; padding-top:4px}
+  .ts-editor{flex:none; border-top:1px solid var(--border); background:var(--surface);
+    padding:10px 14px; padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .ts-editor .cmt-editor{margin-top:0}
+  @media (min-width:681px){
+    #thread-dlg{height:min(88vh,860px); max-width:680px; width:calc(100% - 32px); border-radius:14px;
+      border:1px solid var(--border-2); background:var(--surface)}
+    #thread-dlg::backdrop{background:rgba(20,18,14,.5); backdrop-filter:blur(2px)}
+    .ts-head{padding-top:10px}
+  }
   .cmt-editor textarea{width:100%; background:var(--surface-2); color:var(--fg); border:1px solid var(--border-2);
     border-radius:var(--radius); padding:9px 11px; font-family:var(--font-sans); font-size:13.5px; line-height:1.6;
     resize:vertical; min-height:60px; outline:none}
@@ -769,18 +790,21 @@
 </dialog>
 
 <dialog id="thread-dlg">
-  <div class="dlg-inner">
-    <div class="dlg-top">
-      <div><h2 id="td-title">话题</h2></div>
+  <div class="dlg-inner ts-inner">
+    <div class="ts-head">
+      <button class="btn ts-back" data-close="thread-dlg">← 讨论区</button>
       <button class="dlg-close" data-close="thread-dlg" aria-label="关闭">×</button>
     </div>
-    <div class="dlg-meta" id="td-meta"></div>
-    <div class="dlg-body" id="td-body"></div>
-    <div class="cmt-sec">
-      <div class="cmt-head">回复 · <span id="td-count">0</span></div>
-      <div id="td-list"></div>
-      <div class="cmt-editor" id="td-editor"></div>
+    <div class="ts-scroll">
+      <h2 id="td-title">话题</h2>
+      <div class="dlg-meta" id="td-meta"></div>
+      <div class="dlg-body" id="td-body"></div>
+      <div class="cmt-sec ts-cmt">
+        <div class="cmt-head">回复 · <span id="td-count">0</span></div>
+        <div id="td-list"></div>
+      </div>
     </div>
+    <div class="ts-editor"><div class="cmt-editor" id="td-editor"></div></div>
   </div>
 </dialog>
 
