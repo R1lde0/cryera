@@ -1646,7 +1646,11 @@
     }
   }catch(e){ sbReady=false; }
 
-  function sbNick(){ try{ return localStorage.getItem(LS_NICK)||""; }catch(e){ return ""; } }
+  function sbNick(){
+    try{ var n=localStorage.getItem(LS_NICK); if(n) return n; }catch(e){}
+    /* 轻同步：右上角编辑者登录后，社区自动沿用同一昵称 */
+    return state.user? state.user.name : "";
+  }
   function setNick(n){
     try{ localStorage.setItem(LS_NICK,n); }catch(e){}
     if(sbUser) sb.from("profiles").upsert({ id:sbUser.id, nickname:n });
