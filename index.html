@@ -438,7 +438,9 @@
   .cmt-editor textarea:focus{border-color:var(--accent)}
   .cmt-bar{display:flex; gap:10px; align-items:center; margin-top:8px}
   .cmt-who{font-size:12px; color:var(--fg-3); margin-right:auto}
-  .forum-bar{display:flex; justify-content:flex-end; margin:0 0 14px}
+  .forum-bar{display:flex; justify-content:space-between; margin:0 0 14px}
+  .forum-back-desk{display:none}
+  @media (min-width:681px){ .forum-back-desk{display:inline-block} }
   .thread{padding:14px 16px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin-bottom:10px; cursor:pointer}
   .thread:hover, .thread:focus-visible{border-color:var(--border-2); background:var(--surface-2)}
   .thread h4{margin:0; font-size:15px; font-weight:600; color:var(--fg); line-height:1.4}
@@ -538,6 +540,7 @@
         <span class="count" id="forum-count"></span>
       </div>
       <div class="forum-bar">
+        <button class="btn forum-back-desk" id="forum-back">← 返回</button>
         <button class="btn primary" id="thread-new">＋ 发新话题</button>
       </div>
       <div id="forum-list"></div>
@@ -1806,6 +1809,7 @@
     try{ if(location.hash==="#/forum") history.replaceState(null,"","#/"); }catch(e){}
   }
   $("forum-entry").onclick=openForum;
+  $("forum-back").onclick=closeForum;
   /* iOS 键盘弹出时把全屏帖子弹层校准到可视区域高度，键盘收起后自动复原 */
   var vv=(window.visualViewport||null);
   function fitThreadSheet(){
