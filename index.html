@@ -411,27 +411,18 @@
   .cmt-del:hover{color:var(--danger)}
   .cmt-body{font-size:13.5px; line-height:1.7; margin-top:3px; white-space:pre-wrap; word-break:break-word}
   .cmt-editor{margin-top:12px}
-  /* 帖子详情：全屏页面式弹层（手机全屏、桌面居中卡片） */
-  #thread-dlg{width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border-radius:0;
-    border:0; overflow:hidden; background:var(--bg)}
-  #thread-dlg::backdrop{background:var(--bg)}
-  #thread-dlg .dlg-inner{display:flex; flex-direction:column; height:100%; padding:0; overflow:hidden}
-  .ts-head{flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); border-bottom:1px solid var(--border)}
+  /* 帖子详情：独立页面（跟讨论区同级） */
+  #view-thread{display:flex; flex-direction:column; min-height:66vh}
+  .ts-head{position:sticky; top:env(safe-area-inset-top); z-index:25; display:flex; align-items:center; gap:12px;
+    padding:10px 0; margin:0 0 20px; background:var(--bg); border-bottom:1px solid var(--border)}
   .ts-back{padding:7px 12px; font-size:13px; flex:none}
-  .ts-scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:24px 20px 34px}
-  .ts-scroll h2{font-family:var(--font-serif); font-size:25px; font-weight:500; margin:0 0 6px; line-height:1.25}
-  .ts-scroll .dlg-meta{margin-bottom:16px}
+  .ts-page{flex:1}
+  .ts-page h2{font-family:var(--font-serif); font-size:25px; font-weight:500; margin:0 0 6px; line-height:1.25}
+  .ts-page .dlg-meta{margin-bottom:16px}
   .ts-cmt{border-top:0; margin-top:0; padding-top:4px}
-  .ts-editor{flex:none; border-top:1px solid var(--border); background:var(--surface);
-    padding:10px 14px; padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .ts-editor{position:sticky; bottom:0; margin-top:auto; background:var(--bg); border-top:1px solid var(--border);
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom)); z-index:5}
   .ts-editor .cmt-editor{margin-top:0}
-  @media (min-width:681px){
-    #thread-dlg{height:min(88vh,860px); max-width:680px; width:calc(100% - 32px); border-radius:14px;
-      border:1px solid var(--border-2); background:var(--surface)}
-    #thread-dlg::backdrop{background:rgba(20,18,14,.5); backdrop-filter:blur(2px)}
-    .ts-head{padding-top:10px}
-  }
   .cmt-editor textarea{width:100%; background:var(--surface-2); color:var(--fg); border:1px solid var(--border-2);
     border-radius:var(--radius); padding:9px 11px; font-family:var(--font-sans); font-size:13.5px; line-height:1.6;
     resize:vertical; min-height:60px; outline:none}
@@ -451,20 +442,26 @@
     letter-spacing:.08em; cursor:pointer; padding:8px 6px; text-transform:uppercase; white-space:nowrap}
   .forum-link:hover{color:var(--accent); text-decoration:underline}
   #forum-entry{display:none; margin-left:auto}
-  body:not(.inworld):not(.forum-open) #forum-entry{display:inline-block}
-  body.forum-open .toolbar{display:none}
-  body.forum-open .topright{display:none}
+  body:not(.inworld):not(.forum-open):not(.thread-open) #forum-entry{display:inline-block}
+  body.forum-open .toolbar, body.thread-open .toolbar{display:none}
+  body.forum-open .topright, body.thread-open .topright{display:none}
+  body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
   body.inworld header{padding:14px 0 6px}
   body.inworld .topright{display:none}
   body.inworld .eyebrow,
   body.inworld #site-title,
   body.inworld .lede,
   body.inworld .meta-row{display:none}
-  body.forum-open header{padding:14px 0 6px}
-  body.forum-open .eyebrow,
-  body.forum-open #site-title,
-  body.forum-open .lede,
-  body.forum-open .meta-row{display:none}
+  body.thread-open header{padding:14px 0 6px}
+  body.thread-open .eyebrow,
+  body.thread-open #site-title,
+  body.thread-open .lede,
+  body.thread-open .meta-row{display:none}
+  body.forum-open header, body.thread-open header{padding:14px 0 6px}
+  body.forum-open .eyebrow, body.thread-open .eyebrow,
+  body.forum-open #site-title, body.thread-open #site-title,
+  body.forum-open .lede, body.thread-open .lede,
+  body.forum-open .meta-row, body.thread-open .meta-row{display:none}
 </style>
 </head>
 <body>
@@ -550,6 +547,21 @@
         <button class="btn primary" id="thread-new">＋ 发新话题</button>
       </div>
       <div id="forum-list"></div>
+    </section>
+    <section class="view" id="view-thread" hidden>
+      <div class="ts-head">
+        <button class="btn ts-back" id="td-back">← 讨论区</button>
+      </div>
+      <div class="ts-page">
+        <h2 id="td-title">话题</h2>
+        <div class="dlg-meta" id="td-meta"></div>
+        <div class="dlg-body" id="td-body"></div>
+        <div class="cmt-sec ts-cmt">
+          <div class="cmt-head">回复 · <span id="td-count">0</span></div>
+          <div id="td-list"></div>
+        </div>
+      </div>
+      <div class="ts-editor"><div class="cmt-editor" id="td-editor"></div></div>
     </section>
   </div>
 </main>
@@ -799,25 +811,6 @@
   </div>
 </dialog>
 
-<dialog id="thread-dlg">
-  <div class="dlg-inner ts-inner">
-    <div class="ts-head">
-      <button class="btn ts-back" data-close="thread-dlg">← 讨论区</button>
-      <button class="dlg-close" data-close="thread-dlg" aria-label="关闭">×</button>
-    </div>
-    <div class="ts-scroll">
-      <h2 id="td-title">话题</h2>
-      <div class="dlg-meta" id="td-meta"></div>
-      <div class="dlg-body" id="td-body"></div>
-      <div class="cmt-sec ts-cmt">
-        <div class="cmt-head">回复 · <span id="td-count">0</span></div>
-        <div id="td-list"></div>
-      </div>
-    </div>
-    <div class="ts-editor"><div class="cmt-editor" id="td-editor"></div></div>
-  </div>
-</dialog>
-
 <dialog id="thread-new-dlg">
   <div class="dlg-inner">
     <div class="dlg-top">
@@ -848,7 +841,8 @@
   var LS_DATA="cryera-data", LS_WORLD="cryera-world", LS_TOKEN="cryera-token", LS_SESSION="cryera-session";
 
   var META={}, WORLDS=[], USERS=[];
-  var state={ world:0, cat:"all", q:"", view:"catalog", screen:"home", user:null, viewForum:null };
+  var state={ world:0, cat:"all", q:"", view:"catalog", screen:"home", user:null, viewForum:null, viewThread:null };
+  var pendingThreadId=null;
   var hasDraft=false;
 
   var $=function(id){ return document.getElementById(id); };
@@ -988,10 +982,13 @@
   function syncView(){
     var home = state.screen==="home";
     var forum = home && state.viewForum==="forum";
+    var thread = home && state.viewThread==="thread";
     document.body.classList.toggle("inworld", !home);
     document.body.classList.toggle("forum-open", forum);
-    $("view-home").hidden=!home || forum;
-    $("view-forum").hidden=!forum;
+    document.body.classList.toggle("thread-open", thread);
+    $("view-home").hidden=!home || forum || thread;
+    $("view-forum").hidden=!forum || thread;
+    $("view-thread").hidden=!thread;
     $("view-catalog").hidden = home || state.view!=="catalog";
     $("view-timeline").hidden = home || state.view!=="timeline";
     $("view-empty").hidden=true;
@@ -1024,7 +1021,7 @@
     });
   }
   function enterWorld(i){
-    state.world=i; state.screen="world"; state.cat="all";
+    state.world=i; state.screen="world"; state.cat="all"; state.viewThread=null;
     state.q=""; $("q").value=""; $("clear").classList.remove("on");
     try{ localStorage.setItem(LS_WORLD,String(i)); }catch(e){}
     syncView(); renderWorldSelect(); renderTabs(); renderCatalog(); renderTimeline();
@@ -1036,7 +1033,7 @@
   }
   function goHome(){
     if(state.screen==="home" && !state.viewForum){ try{ history.replaceState(null,"","#/"); }catch(e){} return; }
-    state.screen="home"; state.cat="all"; state.viewForum=null;
+    state.screen="home"; state.cat="all"; state.viewForum=null; state.viewThread=null;
     state.q=""; $("q").value=""; $("clear").classList.remove("on");
     syncView(); renderTabs();
     window.scrollTo(0,0);
@@ -1049,6 +1046,8 @@
   function openWorldFromHash(){
     var h=location.hash||"";
     state.viewForum=null;
+    if(h.indexOf("#/forum/")===0){ state.viewThread="thread"; pendingThreadId=h.slice(8); return false; }
+    state.viewThread=null;
     if(h==="#/forum"){ state.viewForum="forum"; return false; }
     if(h.slice(0,2)==="#/" && h.length>2){
       var wid="";
@@ -1619,7 +1618,12 @@
   $("back-home").onclick=goHome;
   window.addEventListener("hashchange",function(){
     var h=location.hash||"";
-    if(state.screen==="world" && (h===""||h==="#"||h==="#/"||h==="#/forum")){ goHome(); return; }
+    if(state.screen==="world" && (h===""||h==="#"||h==="#/"||h.indexOf("#/forum")===0)){ goHome(); return; }
+    if(state.viewThread==="thread" && h.indexOf("#/forum/")!==0){ closeThread(); return; }
+    if(state.screen==="home" && h.indexOf("#/forum/")===0){
+      if(state.viewThread==="thread" && curThread && "#/forum/"+curThread.id===h) return;
+      openThread(h.slice(8)); return;
+    }
     if(state.viewForum==="forum" && (h===""||h==="#"||h==="#/")){ closeForum(); return; }
     if(state.screen==="home" && h==="#/forum"){ openForum(); return; }
     if(state.screen==="home" && h.slice(0,2)==="#/" && h.length>2){
@@ -1845,6 +1849,7 @@
   /* 应用内手势退出：从屏幕左边缘向右滑，逐层返回 */
   var swX=0, swY=0, swT=0;
   function swipeBack(){
+    if(state.viewThread==="thread"){ closeThread(); return true; }
     var openD=document.querySelectorAll("dialog[open]");
     for(var k=openD.length-1;k>=0;k--){
       if(openD[k].id==="init-dlg") continue;
@@ -1871,35 +1876,7 @@
     if(swX>48 || dx<70 || Math.abs(dy)>60 || Date.now()-swT>700) return;
     swipeBack();
   },{passive:true});
-  /* iOS 键盘弹出时把全屏帖子弹层校准到可视区域高度，键盘收起后自动复原 */
-  var vv=(window.visualViewport||null);
-  function fitThreadSheet(){
-    var d=$("thread-dlg");
-    if(!d.open) return;
-    /* iOS 弹键盘会把弹层容器本身滚上去，头栏因此消失；强制归位 */
-    if(d.scrollTop) d.scrollTop=0;
-    if(vv){
-      /* 顶对齐 + 高度=可视区，键盘弹出时弹层贴在键盘上方，不再居中顶飞 */
-      d.style.height=Math.round(vv.height)+"px";
-      d.style.marginTop=Math.round(vv.offsetTop||0)+"px";
-    }
-    else { d.style.height=""; d.style.marginTop=""; }
-  }
-  if(vv){
-    vv.addEventListener("resize",fitThreadSheet);
-    vv.addEventListener("scroll",fitThreadSheet);
-  }
-  window.addEventListener("resize",fitThreadSheet);
-  /* iOS 键盘收起有时不触发 resize：焦点离开/进入弹层后延时再校准两次 */
-  function refitIfThread(ev){
-    var el=ev.target;
-    if(el && el.closest && el.closest("#thread-dlg")){
-      setTimeout(fitThreadSheet,250); setTimeout(fitThreadSheet,600);
-    }
-  }
-  document.addEventListener("focusin",refitIfThread);
-  document.addEventListener("focusout",refitIfThread);
-  $("thread-dlg").addEventListener("close",function(){ $("thread-dlg").style.height=""; $("thread-dlg").style.marginTop=""; });
+  $("td-back").onclick=closeThread;
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
@@ -1957,9 +1934,21 @@
       $("td-body").innerHTML=(t.body&&t.body.length)? t.body.map(function(p){ return "<p>"+esc(p)+"</p>"; }).join("") : "";
       $("td-count").textContent="…";
       $("td-list").innerHTML="";
-      $("thread-dlg").showModal(); fitThreadSheet();
+      state.viewThread="thread"; syncView();
+      window.scrollTo(0,0);
+      try{
+        var nh="#/forum/"+t.id;
+        if(location.hash!==nh) location.hash=nh; else history.replaceState(null,"",nh);
+      }catch(e){}
       fetchPosts(t.id);
     });
+  }
+  function closeThread(){
+    state.viewThread=null; state.viewForum="forum";
+    curThread=null;
+    syncView(); renderForum();
+    window.scrollTo(0,0);
+    try{ if(location.hash!=="#/forum") history.replaceState(null,"","#/forum"); }catch(e){}
   }
   function fetchPosts(id){
     $("td-list").innerHTML='<div class="hint">正在加载回复…</div>';
@@ -1989,7 +1978,7 @@
   function renderTReplyEditor(){
     var box=$("td-editor"); if(!box) return;
     box.innerHTML="";
-    if(!sbReady || !$("thread-dlg").open || !curThread) return;
+    if(!sbReady || state.viewThread!=="thread" || !curThread) return;
     if(!sbUser){
       var b=document.createElement("button"); b.className="btn"; b.textContent="登录后参与回复";
       b.onclick=openCommunityLogin;
@@ -2045,6 +2034,7 @@
     render();
     sbInitSession();
     if(state.viewForum==="forum") renderForum();
+    if(pendingThreadId){ openThread(pendingThreadId); pendingThreadId=null; }
     if(!USERS.length){
       /* 首次使用：创建管理员（不可关闭，直到创建） */
       $("init-dlg").showModal();
