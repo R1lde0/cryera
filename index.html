@@ -59,13 +59,15 @@
 
   .draftbar{
     display:none; background:var(--mark); color:var(--fg);
-    font-size:12.5px; padding:8px 0;
+    font-size:12px; padding:6px 0;
   }
   .draftbar.on{display:block}
-  .draftbar .wrap{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+  .draftbar .wrap{display:flex; gap:10px; align-items:center; flex-wrap:nowrap}
+  .draftbar span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0}
   .draftbar button{
     border:1px solid var(--border-2); background:var(--surface); color:var(--fg-2);
-    font:inherit; font-size:12px; padding:4px 10px; border-radius:8px; cursor:pointer;
+    font:inherit; font-size:12px; padding:3px 10px; border-radius:8px; cursor:pointer;
+    white-space:nowrap; flex:none;
   }
 
   .toolbar{
@@ -345,12 +347,29 @@
     .wrap{padding:0 17px}
     .grid{grid-template-columns:1fr}
     .dlg-inner{padding:26px 20px 24px}
-    .world-select{order:-2; flex:1 1 100%; max-width:none}
-    .search{order:-1; flex:1 1 auto}
-    .topright{margin-left:0}
-    .tabs{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+    /* 第一行：返回 + 搜索 + 用户/加号；第二行：世界选择；第三行：分类标签 */
+    .backbtn{order:0; flex:none}
+    .search{order:1; flex:1 1 90px; min-width:0}
+    .topright{order:2; margin-left:0; flex:none; gap:6px}
+    .world-select{order:3; flex:1 1 100%; max-width:none}
+    .world-select label{display:none}
+    .world-select{padding:0 10px}
+    .world-select select{font-size:13.5px; padding:8px 0}
+    .tabs{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-top:8px}
     .tabs::-webkit-scrollbar{display:none}
-    .userchip{padding:7px 9px}
+    .userchip{padding:7px 9px; max-width:104px}
+    /* 加号改为右下角悬浮，弹出菜单向上展开 */
+    .fabwrap{position:fixed; right:15px; bottom:22px; z-index:70}
+    .fab{
+      width:52px; height:52px; font-size:26px;
+      box-shadow:0 8px 22px rgba(0,0,0,.24);
+    }
+    .fabwrap .popmenu{
+      position:fixed; right:15px; bottom:84px; top:auto;
+      box-shadow:0 14px 40px rgba(0,0,0,.28);
+      max-height:60vh; overflow-y:auto;
+    }
+    main{padding-bottom:110px}
   }
   @media print{
     .toolbar, footer, .toast, .draftbar{display:none}
@@ -371,9 +390,9 @@
 
 <div class="draftbar" id="draftbar">
   <div class="wrap">
-    <span id="draft-text">有本地草稿（尚未发布）——改动保存在这台浏览器里。</span>
-    <button id="revert">还原线上版本</button>
-    <button id="pub-open" class="pubnow" style="display:none">发布到 GitHub</button>
+    <span id="draft-text">未发布草稿</span>
+    <button id="revert">还原</button>
+    <button id="pub-open" class="pubnow" style="display:none">发布</button>
   </div>
 </div>
 
@@ -726,8 +745,7 @@
   }
   function showDraftbar(){
     $("draftbar").classList.toggle("on", hasDraft && canEdit());
-    $("draft-text").textContent="有本地草稿（尚未发布）——改动保存在这台浏览器里，共 "+
-      WORLDS.length+" 个世界。"+(isAdmin()? "":"只有管理员能发布。");
+    $("draft-text").textContent="未发布草稿 · "+WORLDS.length+" 个世界"+(isAdmin()? "":" · 仅管理员可发布");
     $("pub-open").style.display = isAdmin()? "inline-block":"none";
   }
   function restoreSession(){
@@ -779,7 +797,7 @@
       b.onclick=function(){
         if(view){ state.view=view; }
         else{ state.cat=id; state.view="catalog"; }
-        syncView(); renderTabs(); renderCatalog();
+        syncView(); renderTabs(); renderCatalog(); renderTimeline();
       };
       tabs.appendChild(b);
     }
@@ -1123,15 +1141,17 @@
       var d=document.createElement("div"); d.className="tl-item"; d.style.cursor="pointer";
       d.innerHTML='<div class="era">'+esc(e.era||"")+"</div><h4>"+esc(e.title)+"</h4>"+
         (e.date?'<span class="date">'+esc(e.date)+"</span> ":"")+"<p>"+esc(e.summary||"")+"</p>";
-      d.onclick=function(){ openEntryView(e.id); };
+      d.onclick=function(){ openEntryView(e.id, e); };
       box.appendChild(d);
     });
   }
 
-  function openEntryView(id){
+  function openEntryView(id, fallback){
     var w=curWorld(), e=null;
     (w.entries||[]).forEach(function(x){ if(x.id===id) e=x; });
+    if(!e && fallback) e=fallback;
     if(!e) return;
+    var readOnly = !(w.entries||[]).some(function(x){ return x.id===(e.id||""); }) || !canEdit();
     $("dlg-title").innerHTML=esc(e.title)+
       ((e.alias&&e.alias.length)?' <span style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3)">'+esc(e.alias.join(" · "))+"</span>":"");
     var meta=[catName(e.category)];
@@ -1142,7 +1162,7 @@
       ? e.body.map(function(p){ return "<p>"+esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")+"</p>"; }).join("")
       : "<p>"+esc(e.summary||"（暂无正文）")+"</p>";
     $("dlg-tags").innerHTML=(e.tags&&e.tags.length)? e.tags.map(function(t){ return '<span class="tag">'+esc(t)+"</span>"; }).join(""):"";
-    $("dlg-foot").style.display = canEdit()? "flex":"none";
+    $("dlg-foot").style.display = readOnly? "none":"flex";
     $("dlg-edit").onclick=function(){ $("dlg").close(); openEntryForm(id); };
     $("dlg-del").onclick=function(){ $("dlg").close(); deleteEntry(id); };
     $("dlg").showModal();
@@ -1340,8 +1360,11 @@
     if(g2.status===200||g2.status===201){
       if($("pub-remember").checked){ try{ localStorage.setItem(LS_TOKEN,tok); }catch(e){} }
       else{ try{ localStorage.removeItem(LS_TOKEN); }catch(e){} }
-      st.textContent="✅ 发布成功！约 1-2 分钟后线上生效。建议去 GitHub 吊销这个 token。";
-      toast("已发布");
+      /* 关键：发布成功后清空本地草稿，避免旧草稿下次覆盖线上 */
+      try{ localStorage.removeItem(LS_DATA); }catch(e){}
+      hasDraft=false; showDraftbar();
+      st.textContent="✅ 发布成功！草稿已清空，约 1-2 分钟后线上生效。建议去 GitHub 吊销这个 token。";
+      toast("已发布，草稿已同步");
     }else{
       var msg=""; try{ msg=JSON.parse(g2.text).message; }catch(e){}
       st.textContent="发布失败：HTTP "+g2.status+" "+(msg||"");
