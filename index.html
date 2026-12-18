@@ -14,6 +14,7 @@
     --border:#e3dfd8; --border-2:#cfc9bf;
     --accent:#8a5a3b; --accent-soft:#f0e6de;
     --mark:#f5e2b8;
+    --danger:#a4402e; --danger-soft:#f7e6e2;
     --radius:10px;
     --font-serif:"Iowan Old Style","Palatino Linotype","Songti SC","Source Han Serif SC",Georgia,"Noto Serif SC",serif;
     --font-sans:"Inter","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
@@ -27,6 +28,7 @@
       --border:#2e2c28; --border-2:#3d3a35;
       --accent:#c99a72; --accent-soft:#2a221c;
       --mark:#4a3f22;
+      --danger:#d97b64; --danger-soft:#3a241f;
     }
   }
   *{box-sizing:border-box}
@@ -48,14 +50,22 @@
     font-weight:500; letter-spacing:-.015em; margin:0 0 12px; line-height:1.15;
     color:var(--fg-3);
   }
-  h1 .latin{
-    font-family:var(--font-serif); font-style:italic;
-    letter-spacing:.01em;
-  }
+  h1 .latin{font-family:var(--font-serif); font-style:italic; letter-spacing:.01em}
   .lede{color:var(--fg-2); max-width:62ch; margin:0; font-size:16px}
   .meta-row{
     display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:26px;
     font-size:12.5px; color:var(--fg-3); font-family:var(--font-mono);
+  }
+
+  .draftbar{
+    display:none; background:var(--mark); color:var(--fg);
+    font-size:12.5px; padding:8px 0;
+  }
+  .draftbar.on{display:block}
+  .draftbar .wrap{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+  .draftbar button{
+    border:1px solid var(--border-2); background:var(--surface); color:var(--fg-2);
+    font:inherit; font-size:12px; padding:4px 10px; border-radius:8px; cursor:pointer;
   }
 
   .toolbar{
@@ -66,7 +76,7 @@
   .world-select{
     display:flex; align-items:center; gap:8px;
     background:var(--surface); border:1px solid var(--border-2);
-    border-radius:var(--radius); padding:0 12px; min-width:170px;
+    border-radius:var(--radius); padding:0 12px; min-width:160px;
   }
   .world-select label{
     font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em;
@@ -77,10 +87,15 @@
     color:var(--fg); font:inherit; font-size:14px; padding:9px 0; width:100%;
     cursor:pointer; outline:none;
   }
-  .world-select::after{
-    content:"▾"; color:var(--fg-3); font-size:11px; margin-left:-6px;
+  .world-select::after{content:"▾"; color:var(--fg-3); font-size:11px; margin-left:-6px}
+  .mini{
+    border:1px solid var(--border-2); background:var(--surface); color:var(--fg-2);
+    width:34px; height:36px; border-radius:var(--radius); cursor:pointer;
+    font-size:17px; line-height:1; flex:none; display:none;
   }
-  .search{flex:1 1 220px; position:relative; min-width:180px}
+  body.editing .mini{display:block}
+  .mini:hover{color:var(--accent); border-color:var(--accent)}
+  .search{flex:1 1 200px; position:relative; min-width:170px}
   .search input{
     width:100%; padding:9px 34px 9px 13px; font:inherit; font-size:14px;
     background:var(--surface); color:var(--fg);
@@ -108,6 +123,11 @@
     font:inherit; font-size:13px; padding:7px 12px; border-radius:var(--radius); cursor:pointer;
   }
   .btn:hover{color:var(--fg); border-color:var(--accent)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.primary:hover{opacity:.92; color:#fff}
+  .btn.danger{color:var(--danger); border-color:var(--danger)}
+  .btn.danger:hover{background:var(--danger-soft); color:var(--danger)}
+  #edit-toggle.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
 
   main{padding:44px 0 90px}
   .view[hidden]{display:none}
@@ -116,9 +136,7 @@
     display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
     margin-bottom:34px; padding-bottom:16px; border-bottom:1px solid var(--border);
   }
-  .world-head h2{
-    font-family:var(--font-serif); font-size:26px; font-weight:500; margin:0;
-  }
+  .world-head h2{font-family:var(--font-serif); font-size:26px; font-weight:500; margin:0}
   .world-head .desc{color:var(--fg-3); font-size:13.5px; flex:1 1 220px}
   .world-head .count{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
 
@@ -127,17 +145,17 @@
     display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
     padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:26px;
   }
-  .cat-head h3{
-    font-family:var(--font-serif); font-size:21px; font-weight:500; margin:0;
-  }
+  .cat-head h3{font-family:var(--font-serif); font-size:21px; font-weight:500; margin:0}
   .cat-head .desc{color:var(--fg-3); font-size:13.5px; flex:1 1 200px}
   .cat-head .count{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
+  .cat-add{display:none; border:0; background:transparent; color:var(--accent); cursor:pointer; font:inherit; font-size:13px; padding:0}
+  body.editing .cat-add{display:inline}
 
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:18px}
   .card{
     background:var(--surface); border:1px solid var(--border);
     border-radius:var(--radius); padding:20px 21px; cursor:pointer;
-    text-align:left; font:inherit; color:inherit; width:100%;
+    font:inherit; color:inherit; width:100%; text-align:left; display:block;
     transition:border-color .15s, transform .15s;
   }
   .card:hover{border-color:var(--border-2); transform:translateY(-1px)}
@@ -153,6 +171,15 @@
     color:var(--fg-3); background:var(--surface-2); border:1px solid var(--border);
     padding:2px 7px; border-radius:20px;
   }
+  .card-actions{display:none; gap:8px; margin-top:14px}
+  body.editing .card-actions{display:flex}
+  .card-actions button{
+    border:1px solid var(--border-2); background:var(--surface-2); color:var(--fg-2);
+    font:inherit; font-size:12px; padding:4px 10px; border-radius:8px; cursor:pointer;
+  }
+  .card-actions button:hover{color:var(--fg)}
+  .card-actions .del{color:var(--danger)}
+  .card-actions .del:hover{border-color:var(--danger)}
 
   .tl{position:relative; padding-left:26px}
   .tl::before{
@@ -177,13 +204,14 @@
     border:1px dashed var(--border-2); border-radius:var(--radius);
   }
   .empty strong{display:block; color:var(--fg-2); font-family:var(--font-serif); font-size:17px; margin-bottom:6px}
+  .empty .btn{margin-top:16px}
 
   mark{background:var(--mark); color:inherit; padding:0 1px; border-radius:2px}
 
   dialog{
     border:1px solid var(--border-2); border-radius:14px; padding:0;
     background:var(--surface); color:var(--fg); max-width:760px; width:calc(100% - 32px);
-    max-height:86vh; box-shadow:0 20px 60px rgba(0,0,0,.22);
+    max-height:88vh; box-shadow:0 20px 60px rgba(0,0,0,.22);
   }
   dialog::backdrop{background:rgba(20,18,14,.5); backdrop-filter:blur(2px)}
   .dlg-inner{padding:34px 34px 30px}
@@ -199,6 +227,32 @@
   .dlg-body p:last-child{margin-bottom:0}
   .dlg-body strong{color:var(--fg); font-weight:500}
   .dlg-tags{margin-top:22px; display:flex; gap:6px; flex-wrap:wrap}
+  .dlg-foot{display:flex; gap:10px; margin-top:26px; flex-wrap:wrap}
+
+  .form label{
+    display:block; font-family:var(--font-mono); font-size:10.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--fg-3); margin:16px 0 6px;
+  }
+  .form label:first-child{margin-top:0}
+  .form input[type=text],.form input[type=password],.form select,.form textarea{
+    width:100%; font:inherit; font-size:14px; color:var(--fg);
+    background:var(--surface-2); border:1px solid var(--border-2);
+    border-radius:8px; padding:9px 12px; outline:none;
+  }
+  .form input:focus,.form textarea:focus,.form select:focus{
+    border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface);
+  }
+  .form textarea{resize:vertical; line-height:1.7}
+  .form .hint{font-size:12px; color:var(--fg-3); margin-top:5px}
+  .form-row{display:flex; gap:12px}
+  .form-row>div{flex:1}
+
+  .catline{display:flex; gap:8px; align-items:center; margin-bottom:8px}
+  .catline input{flex:1}
+  .catline .rm{
+    border:1px solid var(--border-2); background:var(--surface-2); color:var(--danger);
+    width:30px; height:34px; border-radius:8px; cursor:pointer; flex:none; font-size:14px;
+  }
 
   footer{
     border-top:1px solid var(--border); padding:26px 0 40px;
@@ -222,7 +276,7 @@
     .world-select{order:-1; flex:1 1 100%}
   }
   @media print{
-    .toolbar, footer, .toast{display:none}
+    .toolbar, footer, .toast, .draftbar{display:none}
     .card{break-inside:avoid}
   }
 </style>
@@ -238,19 +292,31 @@
   </div>
 </header>
 
+<div class="draftbar" id="draftbar">
+  <div class="wrap">
+    <span id="draft-text">有本地草稿（尚未发布）——改动保存在这台浏览器里。</span>
+    <button id="revert">还原线上版本</button>
+    <button id="pub-open" class="pubnow">发布到 GitHub</button>
+  </div>
+</div>
+
 <div class="toolbar">
   <div class="wrap">
     <div class="world-select">
       <label for="world">世界</label>
       <select id="world" aria-label="切换世界观"></select>
     </div>
+    <button class="mini" id="world-add" title="新建世界" aria-label="新建世界">＋</button>
+    <button class="mini" id="world-manage" title="管理当前世界（名称/描述/分类）" aria-label="管理当前世界">⚙</button>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="search">
       <input type="search" id="q" placeholder="搜索条目、别名、标签、正文…" autocomplete="off">
       <button class="clear" id="clear" aria-label="清除搜索">×</button>
     </div>
+    <button class="btn" id="edit-toggle">编辑</button>
     <button class="btn" id="export">导出</button>
     <button class="btn" id="import">导入</button>
+    <button class="btn" id="pub-open2">发布</button>
   </div>
 </div>
 
@@ -276,6 +342,7 @@
       <div class="empty">
         <strong id="empty-title">没有匹配的条目</strong>
         <span id="empty-hint">换个关键词，或者切换分类看看。</span>
+        <div><button class="btn" id="empty-add" style="display:none">＋ 新建条目</button></div>
       </div>
     </section>
   </div>
@@ -294,14 +361,129 @@
 <dialog id="dlg">
   <div class="dlg-inner">
     <div class="dlg-top">
-      <div>
-        <h2 id="dlg-title"></h2>
-      </div>
+      <div><h2 id="dlg-title"></h2></div>
       <button class="dlg-close" id="dlg-close" aria-label="关闭">×</button>
     </div>
     <div class="dlg-meta" id="dlg-meta"></div>
     <div class="dlg-body" id="dlg-body"></div>
     <div class="dlg-tags" id="dlg-tags"></div>
+    <div class="dlg-foot" id="dlg-foot" style="display:none">
+      <button class="btn" id="dlg-edit">编辑</button>
+      <button class="btn danger" id="dlg-del">删除</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="entry-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2 id="entry-dlg-title">条目</h2></div>
+      <button class="dlg-close" data-close="entry-dlg" aria-label="关闭">×</button>
+    </div>
+    <form class="form" id="entry-form">
+      <input type="hidden" id="f-id">
+      <label>标题 *</label>
+      <input type="text" id="f-title" required>
+      <label>分类</label>
+      <select id="f-cat"></select>
+      <div class="form-row">
+        <div>
+          <label>别名（逗号分隔）</label>
+          <input type="text" id="f-alias" placeholder="Internal, Infernal">
+        </div>
+        <div>
+          <label>标签（逗号分隔）</label>
+          <input type="text" id="f-tags" placeholder="角色, Room">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>纪元</label>
+          <input type="text" id="f-era" placeholder="纪元零 / 第二纪元 …">
+        </div>
+        <div>
+          <label>日期</label>
+          <input type="text" id="f-date" placeholder="YYYY-MM-DD 或任意写法">
+        </div>
+      </div>
+      <label>排序权重（数字，越小越靠前，时间轴用）</label>
+      <input type="text" id="f-sort" inputmode="numeric" placeholder="留空按纪元排">
+      <label>摘要（卡片上显示的一句话）</label>
+      <textarea id="f-summary" rows="2"></textarea>
+      <label>正文</label>
+      <textarea id="f-body" rows="9" placeholder="每行一段。用 **文字** 表示粗体。"></textarea>
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary">保存</button>
+        <button type="button" class="btn" data-close="entry-dlg">取消</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="world-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2>管理世界</h2></div>
+      <button class="dlg-close" data-close="world-dlg" aria-label="关闭">×</button>
+    </div>
+    <form class="form" id="world-form">
+      <label>世界名称 *</label>
+      <input type="text" id="w-name" required>
+      <label>一句话描述</label>
+      <textarea id="w-desc" rows="2"></textarea>
+      <label>分类（名称 / 描述）</label>
+      <div id="w-cats"></div>
+      <div><button type="button" class="btn" id="w-cat-add" style="margin-top:8px">＋ 添加分类</button></div>
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary">保存</button>
+        <button type="button" class="btn" data-close="world-dlg">取消</button>
+        <button type="button" class="btn danger" id="w-del">删除这个世界</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="newworld-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2>新建世界</h2></div>
+      <button class="dlg-close" data-close="newworld-dlg" aria-label="关闭">×</button>
+    </div>
+    <form class="form" id="newworld-form">
+      <label>世界名称 *</label>
+      <input type="text" id="nw-name" required placeholder="例如：潮汐之下">
+      <label>一句话描述</label>
+      <textarea id="nw-desc" rows="2"></textarea>
+      <div class="hint" style="margin-top:10px">将创建默认分类：人物 / 地点 / 事件 / 设定 / 片段，之后可在「⚙ 管理」里增删。</div>
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary">创建</button>
+        <button type="button" class="btn" data-close="newworld-dlg">取消</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="pub-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2>发布到 GitHub</h2></div>
+      <button class="dlg-close" data-close="pub-dlg" aria-label="关闭">×</button>
+    </div>
+    <form class="form" id="pub-form">
+      <div style="font-size:13.5px;color:var(--fg-2);margin-bottom:6px">
+        将把当前数据（<b id="pub-count"></b>）覆盖写入 <code>R1lde0/cryera</code> 的 <code>data.json</code>，
+        约 1-2 分钟后 cryera.com 生效。
+      </div>
+      <label>GitHub Token（需要 repo 权限）</label>
+      <input type="password" id="pub-token" placeholder="ghp_…" autocomplete="off">
+      <div class="hint">在 github.com/settings/tokens 生成，仅勾选 repo 即可。<b>发布完成后请去吊销它。</b></div>
+      <div style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-size:13px;color:var(--fg-2)"><input type="checkbox" id="pub-remember" style="width:auto"> 记住 token（保存在本浏览器，下次免输入）</label></div>
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary" id="pub-go">发布</button>
+        <button type="button" class="btn" data-close="pub-dlg">取消</button>
+      </div>
+      <div class="hint" id="pub-status" style="margin-top:12px"></div>
+    </form>
   </div>
 </dialog>
 
@@ -311,140 +493,132 @@
 <script>
 (function(){
   "use strict";
-  var META = {};
-  var WORLDS = [];
-  var state = { world:0, cat:"all", q:"", view:"catalog" };
+  var REPO="R1lde0/cryera", BRANCH="main", DATAFILE="data.json";
+  var LS_DATA="cryera-data", LS_WORLD="cryera-world", LS_TOKEN="cryera-token";
 
-  var $ = function(id){ return document.getElementById(id); };
-  var esc = function(s){
+  var META={}, WORLDS=[];
+  var state={ world:0, cat:"all", q:"", view:"catalog", editing:false };
+  var hasDraft=false;
+
+  var $=function(id){ return document.getElementById(id); };
+  function esc(s){
     return String(s==null?"":s).replace(/[&<>"']/g,function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
     });
-  };
-
+  }
   function toast(msg){
     var t=$("toast"); t.textContent=msg; t.classList.add("on");
-    clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },1900);
+    clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },2200);
+  }
+  function uid(){ return "e-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6); }
+  function slug(name){
+    var s=name.trim().toLowerCase().replace(/\s+/g,"-");
+    return s? s.replace(/[^a-z0-9\u4e00-\u9fa5-]/g,"") : "cat-"+Math.random().toString(36).slice(2,6);
   }
 
-  function curWorld(){ return WORLDS[state.world] || {entries:[],categories:[],timeline:[],name:"",desc:""}; }
-
+  function curWorld(){ return WORLDS[state.world] || {name:"",desc:"",entries:[],categories:[],timeline:[]}; }
   function catName(id){
     var w=curWorld();
-    for(var i=0;i<(w.categories||[]).length;i++){
-      if(w.categories[i].id===id) return w.categories[i].name;
-    }
+    for(var i=0;i<(w.categories||[]).length;i++) if(w.categories[i].id===id) return w.categories[i].name;
     return id||"未分类";
   }
 
-  /* 兼容两种数据格式：新版 {worlds:[...]}，旧版单世界 {entries:[...]} */
+  /* ---------- 数据 ---------- */
   function normalize(data){
-    var m = data.meta||{};
-    var worlds;
-    if(Array.isArray(data.worlds) && data.worlds.length){
-      worlds = data.worlds.map(function(w,i){
-        return {
-          id: w.id || ("world-"+i),
-          name: w.name || ("世界 "+(i+1)),
-          desc: w.desc || "",
-          categories: w.categories||[],
-          entries: w.entries||[],
-          timeline: w.timeline||[]
-        };
+    var m=data.meta||{}, worlds;
+    if(Array.isArray(data.worlds)&&data.worlds.length){
+      worlds=data.worlds.map(function(w,i){
+        return { id:w.id||("world-"+i), name:w.name||("世界 "+(i+1)), desc:w.desc||"",
+                 categories:w.categories||[], entries:w.entries||[], timeline:w.timeline||[] };
       });
     }else{
-      worlds = [{
-        id:"default", name: m.siteTitle || "默认世界", desc: m.siteDescription||"",
-        categories: data.categories||[],
-        entries: data.entries||[],
-        timeline: data.timeline||[]
-      }];
+      worlds=[{ id:"default", name:m.siteTitle||"默认世界", desc:m.siteDescription||"",
+                categories:data.categories||[], entries:data.entries||[], timeline:data.timeline||[] }];
     }
     return { meta:m, worlds:worlds };
   }
-
-  function load(data){
-    var n = normalize(data);
-    META = n.meta; WORLDS = n.worlds;
-    state.world = 0; state.cat="all"; state.q=""; $("q").value="";
-    render();
+  function setData(d){
+    var n=normalize(d); META=n.meta; WORLDS=n.worlds;
+    if(state.world>=WORLDS.length) state.world=0;
+    state.cat="all"; state.q=""; $("q").value=""; $("clear").classList.remove("on");
+  }
+  function saveDraft(){
+    try{
+      localStorage.setItem(LS_DATA, JSON.stringify({meta:META,worlds:WORLDS}));
+      hasDraft=true; showDraftbar(); renderMeta();
+    }catch(e){ toast("本地保存失败（存储空间不足？）"); }
+  }
+  function showDraftbar(){
+    $("draftbar").classList.toggle("on", hasDraft);
+    $("draft-text").textContent="有本地草稿（尚未发布）——改动保存在这台浏览器里，共 "+
+      WORLDS.length+" 个世界。";
   }
 
+  /* ---------- 渲染 ---------- */
   function render(){
-    renderHeader();
-    renderWorldSelect();
-    renderTabs();
-    syncView();
-    renderCatalog();
-    renderTimeline();
+    renderHeader(); renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
   }
-
   function renderHeader(){
-    document.title = (META.siteTitle||"灰色潮汐 Cryera") + (META.siteSubtitle?" · "+META.siteSubtitle:"");
-    $("site-desc").textContent = META.siteDescription||"";
-    $("eyebrow").textContent = META.siteSubtitle||"世界观存档";
-    $("foot-left").textContent = (META.siteTitle||"灰色潮汐 Cryera")+" · "+(META.siteSubtitle||"");
-    var total=0;
-    WORLDS.forEach(function(w){ total+=w.entries.length; });
-    $("meta-row").innerHTML =
-      "<span>"+WORLDS.length+" 个世界</span><span>共 "+total+" 条条目</span>" +
+    document.title=(META.siteTitle||"灰色潮汐 Cryera")+(META.siteSubtitle?" · "+META.siteSubtitle:"");
+    $("site-desc").textContent=META.siteDescription||"";
+    $("eyebrow").textContent=META.siteSubtitle||"世界观存档";
+    $("foot-left").textContent=(META.siteTitle||"灰色潮汐 Cryera")+" · "+(META.siteSubtitle||"");
+    renderMeta();
+  }
+  function renderMeta(){
+    var total=0; WORLDS.forEach(function(w){ total+=w.entries.length; });
+    $("meta-row").innerHTML="<span>"+WORLDS.length+" 个世界</span><span>共 "+total+" 条条目</span>"+
       (META.updated?"<span>更新于 "+esc(META.updated)+"</span>":"");
   }
-
   function renderWorldSelect(){
-    var sel=$("world");
-    sel.innerHTML="";
+    var sel=$("world"); sel.innerHTML="";
     WORLDS.forEach(function(w,i){
-      var o=document.createElement("option");
-      o.value=i;
-      o.textContent = w.name + "（"+w.entries.length+"）";
+      var o=document.createElement("option"); o.value=i;
+      o.textContent=w.name+"（"+w.entries.length+"）";
       sel.appendChild(o);
     });
-    sel.value = state.world;
+    sel.value=state.world;
   }
-
   function renderTabs(){
     var tabs=$("tabs"); tabs.innerHTML="";
     var w=curWorld();
-    function mk(id,label){
+    function mk(id,label,view){
       var b=document.createElement("button");
-      b.className="tab"; b.setAttribute("role","tab");
-      b.textContent=label;
-      b.setAttribute("aria-selected", (state.view==="catalog" && state.cat===id)?"true":"false");
-      b.onclick=function(){ state.cat=id; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); };
+      b.className="tab"; b.setAttribute("role","tab"); b.textContent=label;
+      var active = view? (state.view===view) : (state.view==="catalog"&&state.cat===id);
+      b.setAttribute("aria-selected", active?"true":"false");
+      b.onclick=function(){
+        if(view){ state.view=view; }
+        else{ state.cat=id; state.view="catalog"; }
+        syncView(); renderTabs(); renderCatalog();
+      };
       tabs.appendChild(b);
     }
-    mk("all","全部");
-    (w.categories||[]).forEach(function(c){ mk(c.id, c.name); });
-    var tl=document.createElement("button");
-    tl.className="tab"; tl.setAttribute("role","tab");
-    tl.textContent="时间轴";
-    tl.setAttribute("aria-selected", state.view==="timeline"?"true":"false");
-    tl.onclick=function(){ state.view="timeline"; syncView(); renderTabs(); };
-    tabs.appendChild(tl);
+    mk("all","全部",null);
+    (w.categories||[]).forEach(function(c){ mk(c.id,c.name,null); });
+    mk("","时间轴","timeline");
   }
-
   function syncView(){
     $("view-catalog").hidden = state.view!=="catalog";
     $("view-timeline").hidden = state.view!=="timeline";
-    $("view-empty").hidden = true;
+    $("view-empty").hidden=true;
     var w=curWorld();
-    $("world-name").textContent = w.name||"";
-    $("world-desc").textContent = w.desc||"";
-    $("world-count").textContent = (w.entries||[]).length+" 条";
-    $("tl-world").textContent = w.name||"";
+    $("world-name").textContent=w.name||"";
+    $("world-desc").textContent=w.desc||"";
+    $("world-count").textContent=(w.entries||[]).length+" 条";
+    $("tl-world").textContent=w.name||"";
+    document.body.classList.toggle("editing", state.editing);
+    $("edit-toggle").textContent = state.editing? "完成":"编辑";
+    $("edit-toggle").classList.toggle("on", state.editing);
   }
 
   function match(e){
     if(state.cat!=="all" && e.category!==state.cat) return false;
-    var q=state.q.trim().toLowerCase();
-    if(!q) return true;
-    var hay=[e.title, e.summary||"", (e.alias||[]).join(" "), (e.tags||[]).join(" "), (e.body||[]).join(" "), e.era||""]
-      .join(" ").toLowerCase();
+    var q=state.q.trim().toLowerCase(); if(!q) return true;
+    var hay=[e.title,e.summary||"",(e.alias||[]).join(" "),(e.tags||[]).join(" "),(e.body||[]).join(" "),e.era||""].join(" ").toLowerCase();
     return hay.indexOf(q)>-1;
   }
-
-  function hl(text, q){
+  function hl(text,q){
     var s=esc(text); if(!q) return s;
     var safe=esc(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
     try{ return s.replace(new RegExp(safe,"gi"),function(m){ return "<mark>"+m+"</mark>"; }); }
@@ -457,11 +631,14 @@
     var list=(w.entries||[]).filter(match);
     if(!list.length){
       $("view-catalog").hidden=true;
-      var isEmptyWorld = !(w.entries||[]).length;
-      $("empty-title").textContent = isEmptyWorld ? "这一卷还是空的" : "没有匹配的条目";
-      $("empty-hint").textContent = isEmptyWorld
-        ? "把这一卷的设定告诉我，或者编辑 data.json 填进 entries。"
-        : "换个关键词，或者切换分类看看。";
+      var isEmpty=!(w.entries||[]).length;
+      $("empty-title").textContent = state.q? "没有匹配的条目" : (isEmpty? "这一卷还是空的":"这个分类还没有条目");
+      $("empty-hint").textContent = state.q? "换个关键词试试。"
+        : (isEmpty? "点击下面的按钮写下第一条设定，它会保存在本地草稿里。"
+                  : "切换到「全部」看看其他分类，或者新建一条。");
+      var add=$("empty-add");
+      add.style.display = (state.editing)? "inline-block":"none";
+      add.onclick=function(){ openEntryForm(null, state.cat==="all"? (w.categories[0]||{}).id : state.cat); };
       $("view-empty").hidden=false; return;
     }
     $("view-catalog").hidden=false; $("view-empty").hidden=true;
@@ -471,33 +648,34 @@
     order.forEach(function(cid){
       var items=list.filter(function(e){ return e.category===cid; });
       if(!items.length) return;
-      var cat=null;
-      (w.categories||[]).forEach(function(c){ if(c.id===cid) cat=c; });
+      var cat=null; (w.categories||[]).forEach(function(c){ if(c.id===cid) cat=c; });
       groups.push({cat:cat, items:items});
     });
     var orphan=list.filter(function(e){
-      var known=false;
-      (w.categories||[]).forEach(function(c){ if(c.id===e.category) known=true; });
+      var known=false; (w.categories||[]).forEach(function(c){ if(c.id===e.category) known=true; });
       return !known;
     });
     if(orphan.length) groups.push({cat:{id:"",name:"未分类",desc:"未归入任何分类的条目"}, items:orphan});
 
     var q=state.q.trim();
     groups.forEach(function(g){
-      var sec=document.createElement("section");
-      sec.className="cat-block";
+      var sec=document.createElement("section"); sec.className="cat-block";
+      var addBtn = state.editing && g.cat? '<button class="cat-add" data-cat="'+esc(g.cat.id)+'">＋ 新建条目</button>':"";
       var head='<div class="cat-head"><h3>'+esc(g.cat?g.cat.name:"未分类")+"</h3>"+
         '<span class="desc">'+esc(g.cat&&g.cat.desc?g.cat.desc:"")+"</span>"+
+        addBtn+
         '<span class="count">'+g.items.length+" 条</span></div>";
       var grid='<div class="grid">';
       g.items.forEach(function(e){
-        var alias = (e.alias&&e.alias.length) ? '<span class="alias">'+hl(e.alias.join(" · "),q)+"</span>" : "";
-        var tags = (e.tags&&e.tags.length) ? '<div class="tags">'+e.tags.map(function(t){
-          return '<span class="tag">'+hl(t,q)+"</span>";
-        }).join("")+"</div>" : "";
-        grid += '<button class="card" data-id="'+esc(e.id)+'">'+
+        var alias=(e.alias&&e.alias.length)? '<span class="alias">'+hl(e.alias.join(" · "),q)+"</span>":"";
+        var tags=(e.tags&&e.tags.length)? '<div class="tags">'+e.tags.map(function(t){ return '<span class="tag">'+hl(t,q)+"</span>"; }).join("")+"</div>":"";
+        grid+='<div class="card" data-id="'+esc(e.id)+'">'+
           "<h4>"+hl(e.title,q)+alias+"</h4>"+
-          "<p>"+hl(e.summary||"",q)+"</p>"+tags+"</button>";
+          "<p>"+hl(e.summary||"",q)+"</p>"+tags+
+          '<div class="card-actions">'+
+            '<button class="ed" data-act="edit" data-id="'+esc(e.id)+'">编辑</button>'+
+            '<button class="del" data-act="del" data-id="'+esc(e.id)+'">删除</button>'+
+          "</div></div>";
       });
       grid+="</div>";
       sec.innerHTML=head+grid;
@@ -508,130 +686,318 @@
   function renderTimeline(){
     var box=$("timeline"); box.innerHTML="";
     var w=curWorld();
-    var list=(w.timeline && w.timeline.length) ? w.timeline : (w.entries||[]).filter(function(e){return e.era||e.date;});
+    var list=(w.timeline&&w.timeline.length)? w.timeline : (w.entries||[]).filter(function(e){return e.era||e.date;});
     var sorted=list.slice().sort(function(a,b){
       var ka=(a.sortKey!=null?a.sortKey:a.era||"")+"";
       var kb=(b.sortKey!=null?b.sortKey:b.era||"")+"";
       return ka<kb?-1:ka>kb?1:0;
     });
-    $("tl-count").textContent = sorted.length+" 条";
+    $("tl-count").textContent=sorted.length+" 条";
     if(!sorted.length){
-      box.innerHTML='<div class="empty"><strong>这一卷的时间轴还是空的</strong><span>给条目填上纪元或年代，这里就会自动排列。</span></div>';
+      box.innerHTML='<div class="empty"><strong>这一卷的时间轴还是空的</strong><span>给条目填上纪元或日期，这里就会自动排列。</span></div>';
       return;
     }
     sorted.forEach(function(e){
-      var d=document.createElement("div");
-      d.className="tl-item";
-      d.innerHTML='<div class="era">'+esc(e.era||"")+"</div>"+
-        "<h4>"+esc(e.title)+"</h4>"+
-        (e.date?'<span class="date">'+esc(e.date)+"</span> ":"")+
-        "<p>"+esc(e.summary||"")+"</p>";
-      d.style.cursor="pointer";
-      d.onclick=function(){ openEntry(e.id); };
+      var d=document.createElement("div"); d.className="tl-item"; d.style.cursor="pointer";
+      d.innerHTML='<div class="era">'+esc(e.era||"")+"</div><h4>"+esc(e.title)+"</h4>"+
+        (e.date?'<span class="date">'+esc(e.date)+"</span> ":"")+"<p>"+esc(e.summary||"")+"</p>";
+      d.onclick=function(){ openEntryView(e.id); };
       box.appendChild(d);
     });
   }
 
-  function openEntry(id){
+  function openEntryView(id){
     var w=curWorld(), e=null;
     (w.entries||[]).forEach(function(x){ if(x.id===id) e=x; });
     if(!e) return;
-    $("dlg-title").innerHTML = esc(e.title) +
+    $("dlg-title").innerHTML=esc(e.title)+
       ((e.alias&&e.alias.length)?' <span style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3)">'+esc(e.alias.join(" · "))+"</span>":"");
     var meta=[catName(e.category)];
     if(e.era) meta.push(e.era);
     if(e.date) meta.push(e.date);
-    $("dlg-meta").textContent = meta.join("  ·  ");
-    $("dlg-body").innerHTML = (e.body&&e.body.length)
-      ? e.body.map(function(p){
-          var s=esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
-          return "<p>"+s+"</p>";
-        }).join("")
+    $("dlg-meta").textContent=meta.join("  ·  ");
+    $("dlg-body").innerHTML=(e.body&&e.body.length)
+      ? e.body.map(function(p){ return "<p>"+esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")+"</p>"; }).join("")
       : "<p>"+esc(e.summary||"（暂无正文）")+"</p>";
-    $("dlg-tags").innerHTML = (e.tags&&e.tags.length)
-      ? e.tags.map(function(t){ return '<span class="tag">'+esc(t)+"</span>"; }).join("") : "";
+    $("dlg-tags").innerHTML=(e.tags&&e.tags.length)? e.tags.map(function(t){ return '<span class="tag">'+esc(t)+"</span>"; }).join(""):"";
+    $("dlg-foot").style.display = state.editing? "flex":"none";
+    $("dlg-edit").onclick=function(){ $("dlg").close(); openEntryForm(id); };
+    $("dlg-del").onclick=function(){ $("dlg").close(); deleteEntry(id); };
     $("dlg").showModal();
   }
 
-  /* ---- 事件 ---- */
-  document.addEventListener("click", function(ev){
-    var c=ev.target.closest ? ev.target.closest(".card") : null;
-    if(c) openEntry(c.getAttribute("data-id"));
+  /* ---------- 条目编辑 ---------- */
+  function fillCatSelect(sel, worldIdx, picked){
+    var w=WORLDS[worldIdx];
+    sel.innerHTML="";
+    ((w&&w.categories)||[]).forEach(function(c){
+      var o=document.createElement("option"); o.value=c.id; o.textContent=c.name;
+      sel.appendChild(o);
+    });
+    if(picked){ sel.value=picked; }
+  }
+  function openEntryForm(id, presetCat){
+    var w=curWorld();
+    var e=null;
+    if(id) (w.entries||[]).forEach(function(x){ if(x.id===id) e=x; });
+    $("entry-dlg-title").textContent = e? "编辑条目":"新建条目";
+    $("f-id").value = e? e.id : "";
+    $("f-title").value = e? e.title : "";
+    fillCatSelect($("f-cat"), state.world, e? e.category : (presetCat||""));
+    $("f-alias").value = e&&e.alias? e.alias.join(", "):"";
+    $("f-tags").value = e&&e.tags? e.tags.join(", "):"";
+    $("f-era").value = e? (e.era||""):"";
+    $("f-date").value = e? (e.date||""):"";
+    $("f-sort").value = (e&&e.sortKey!=null)? e.sortKey:"";
+    $("f-summary").value = e? (e.summary||""):"";
+    $("f-body").value = e&&e.body? e.body.join("\n"):"";
+    $("entry-dlg").showModal();
+    setTimeout(function(){ $("f-title").focus(); },50);
+  }
+  $("entry-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var w=curWorld();
+    var id=$("f-id").value;
+    var title=$("f-title").value.trim();
+    if(!title){ toast("标题不能为空"); return; }
+    var bodyRaw=$("f-body").value;
+    var body=bodyRaw? bodyRaw.split("\n").map(function(s){return s.trim();}).filter(function(s){return s;}) : [];
+    var arr=function(s){ return s.trim()? s.split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean):[]; };
+    var sortRaw=$("f-sort").value.trim();
+    var entry={
+      id: id||uid(),
+      category: $("f-cat").value || "",
+      title: title,
+      alias: arr($("f-alias").value),
+      era: $("f-era").value.trim(),
+      date: $("f-date").value.trim(),
+      sortKey: sortRaw!=="" && !isNaN(Number(sortRaw))? Number(sortRaw): null,
+      summary: $("f-summary").value.trim(),
+      body: body,
+      tags: arr($("f-tags").value),
+      links: (function(){
+        var old=null; (w.entries||[]).forEach(function(x){ if(x.id===id) old=x; });
+        return old&&old.links? old.links:[];
+      })()
+    };
+    if(id){
+      for(var i=0;i<w.entries.length;i++){ if(w.entries[i].id===id){ w.entries[i]=entry; break; } }
+    }else{
+      (w.entries=w.entries||[]).push(entry);
+    }
+    saveDraft();
+    $("entry-dlg").close();
+    renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
+    toast(id? "已保存（本地草稿）":"已新建（本地草稿）");
   });
-  $("dlg-close").onclick=function(){ $("dlg").close(); };
-  $("dlg").addEventListener("click", function(ev){
-    if(ev.target===$("dlg")) $("dlg").close();
-  });
+  function deleteEntry(id){
+    if(!confirm("确定删除这条条目？此操作仅影响本地草稿，发布后才会生效到线上。")) return;
+    var w=curWorld();
+    w.entries=(w.entries||[]).filter(function(x){ return x.id!==id; });
+    saveDraft();
+    renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
+    toast("已删除（本地草稿）");
+  }
 
-  $("world").addEventListener("change", function(){
-    state.world = parseInt(this.value,10)||0;
-    state.cat="all"; state.q=""; $("q").value=""; $("clear").classList.remove("on");
-    renderTabs(); syncView(); renderCatalog(); renderTimeline();
-    try{ localStorage.setItem("cryera-world", String(state.world)); }catch(e){}
+  /* ---------- 世界管理 ---------- */
+  function openWorldForm(){
+    var w=curWorld();
+    $("w-name").value=w.name||"";
+    $("w-desc").value=w.desc||"";
+    var box=$("w-cats"); box.innerHTML="";
+    function line(cat){
+      var d=document.createElement("div"); d.className="catline";
+      d.innerHTML='<input type="text" placeholder="分类名" value="'+esc(cat.name||"")+'" data-f="name">'+
+        '<input type="text" placeholder="描述（可选）" value="'+esc(cat.desc||"")+'" data-f="desc">'+
+        '<button type="button" class="rm" title="删除分类">×</button>';
+      d.querySelector(".rm").onclick=function(){ d.remove(); };
+      box.appendChild(d);
+    }
+    (w.categories||[]).forEach(function(c){ line(c); });
+    $("w-cat-add").onclick=function(){ line({id:"",name:"",desc:""}); };
+    $("w-del").style.display = WORLDS.length>1? "inline-block":"none";
+    $("world-dlg").showModal();
+  }
+  $("world-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var w=curWorld();
+    w.name=$("w-name").value.trim()||w.name;
+    w.desc=$("w-desc").value.trim();
+    var cats=[];
+    Array.prototype.forEach.call($("w-cats").children,function(d){
+      var name=d.querySelector('[data-f="name"]').value.trim();
+      if(!name) return;
+      var desc=d.querySelector('[data-f="desc"]').value.trim();
+      var old=null; (w.categories||[]).forEach(function(c){ if(c.name===name) old=c; });
+      cats.push({ id: old? old.id : slug(name), name:name, desc:desc });
+    });
+    w.categories=cats;
+    saveDraft(); $("world-dlg").close();
+    renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
+    toast("世界已更新（本地草稿）");
   });
-
-  var qEl=$("q");
-  qEl.addEventListener("input", function(){
-    state.q=qEl.value;
-    $("clear").classList.toggle("on", !!state.q);
-    state.view="catalog";
-    syncView(); renderTabs(); renderCatalog();
-  });
-  $("clear").onclick=function(){
-    qEl.value=""; state.q=""; $("clear").classList.remove("on");
-    renderTabs(); renderCatalog(); qEl.focus();
+  $("w-del").onclick=function(){
+    if(WORLDS.length<=1){ toast("至少保留一个世界"); return; }
+    if(!confirm("删除整个世界「"+curWorld().name+"」及其全部条目？")) return;
+    WORLDS.splice(state.world,1);
+    state.world=0; state.cat="all";
+    saveDraft(); $("world-dlg").close(); render();
+    toast("世界已删除（本地草稿）");
   };
+  $("world-add").onclick=function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); };
+  $("newworld-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var name=$("nw-name").value.trim();
+    if(!name) return;
+    WORLDS.push({
+      id:"world-"+Date.now().toString(36),
+      name:name, desc:$("nw-desc").value.trim(),
+      categories:[
+        {id:"character",name:"人物",desc:"角色的生平、关系与动机"},
+        {id:"place",name:"地点",desc:"地理环境与场所设定"},
+        {id:"event",name:"事件",desc:"按纪元编排的关键事件"},
+        {id:"system",name:"设定",desc:"世界运行的规则与法则"},
+        {id:"fragment",name:"片段",desc:"未被归类的记录与残篇"}
+      ],
+      entries:[], timeline:[]
+    });
+    state.world=WORLDS.length-1; state.cat="all";
+    saveDraft(); $("newworld-dlg").close(); render();
+    toast("世界已创建（本地草稿）");
+  });
 
+  /* ---------- 发布 ---------- */
+  function openPub(){
+    $("pub-count").textContent=WORLDS.length+" 个世界、"+
+      WORLDS.reduce(function(a,w){ return a+w.entries.length; },0)+" 条条目";
+    var tk=""; try{ tk=localStorage.getItem(LS_TOKEN)||""; }catch(e){}
+    $("pub-token").value=tk;
+    $("pub-remember").checked=!!tk;
+    $("pub-status").textContent="";
+    $("pub-dlg").showModal();
+  }
+  function gh(path,method,data,tok){
+    var r=new XMLHttpRequest();
+    r.open(method,"https://api.github.com"+path,false);
+    r.setRequestHeader("Authorization","Bearer "+tok);
+    r.setRequestHeader("Accept","application/vnd.github+json");
+    if(data) r.setRequestHeader("Content-Type","application/json");
+    r.send(data? JSON.stringify(data):null);
+    return { status:r.status, text:r.responseText };
+  }
+  $("pub-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var tok=$("pub-token").value.trim();
+    if(!tok){ $("pub-status").textContent="请填写 token"; return; }
+    var st=$("pub-status"); st.textContent="正在推送…";
+    var json=JSON.stringify({meta:META,worlds:WORLDS},null,2);
+    var g1=gh("/repos/"+REPO+"/contents/"+DATAFILE+"?ref="+BRANCH,"GET",null,tok);
+    if(g1.status===401){ st.textContent="token 无效（401）。请检查或重新生成。"; return; }
+    if(g1.status!==200 && g1.status!==404){ st.textContent="读取仓库失败：HTTP "+g1.status; return; }
+    var sha=null;
+    try{ sha=JSON.parse(g1.text).sha; }catch(e){}
+    var payload={ message:"Update data.json from web editor ("+new Date().toISOString().slice(0,16).replace("T"," ")+")",
+                  content:btoa(unescape(encodeURIComponent(json))), branch:BRANCH };
+    if(sha) payload.sha=sha;
+    var g2=gh("/repos/"+REPO+"/contents/"+DATAFILE,"PUT",payload,tok);
+    if(g2.status===200||g2.status===201){
+      if($("pub-remember").checked){ try{ localStorage.setItem(LS_TOKEN,tok); }catch(e){} }
+      else{ try{ localStorage.removeItem(LS_TOKEN); }catch(e){} }
+      st.textContent="✅ 发布成功！约 1-2 分钟后线上生效。建议去 GitHub 吊销这个 token。";
+      toast("已发布");
+    }else{
+      var msg=""; try{ msg=JSON.parse(g2.text).message; }catch(e){}
+      st.textContent="发布失败：HTTP "+g2.status+" "+(msg||"");
+    }
+  });
+
+  /* ---------- 导入导出 ---------- */
   $("export").onclick=function(){
-    var blob=new Blob([JSON.stringify({meta:META, worlds:WORLDS},null,2)],{type:"application/json"});
+    var blob=new Blob([JSON.stringify({meta:META,worlds:WORLDS},null,2)],{type:"application/json"});
     var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="cryera-worlds.json";
+    a.href=URL.createObjectURL(blob); a.download="cryera-worlds.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
     toast("已导出全部世界");
   };
-
   $("import").onclick=function(){ $("file").click(); };
   $("file").onchange=function(ev){
-    var f=ev.target.files&&ev.target.files[0];
-    if(!f) return;
+    var f=ev.target.files&&ev.target.files[0]; if(!f) return;
     var fr=new FileReader();
     fr.onload=function(){
       try{
-        var obj=JSON.parse(fr.result);
-        load(obj);
-        toast("已导入 "+WORLDS.length+" 个世界");
+        setData(JSON.parse(fr.result));
+        hasDraft=true; showDraftbar(); saveDraft(); render();
+        toast("已导入 "+WORLDS.length+" 个世界（成为本地草稿）");
       }catch(err){ toast("导入失败：JSON 格式有误"); }
     };
-    fr.readAsText(f);
-    ev.target.value="";
+    fr.readAsText(f); ev.target.value="";
   };
 
-  document.addEventListener("keydown", function(ev){
-    if(ev.key==="/" && document.activeElement!==qEl){
-      ev.preventDefault(); qEl.focus(); qEl.select();
+  /* ---------- 事件 ---------- */
+  document.addEventListener("click", function(ev){
+    var t=ev.target;
+    var actBtn=t.closest? t.closest("[data-act]") : null;
+    if(actBtn){
+      ev.stopPropagation();
+      if(actBtn.getAttribute("data-act")==="edit") openEntryForm(actBtn.getAttribute("data-id"));
+      else deleteEntry(actBtn.getAttribute("data-id"));
+      return;
     }
+    var addBtn=t.closest? t.closest(".cat-add") : null;
+    if(addBtn){ openEntryForm(null, addBtn.getAttribute("data-cat")); return; }
+    var card=t.closest? t.closest(".card") : null;
+    if(card) openEntryView(card.getAttribute("data-id"));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){
+    b.onclick=function(){ var d=$(b.getAttribute("data-close")); d.close(); };
+  });
+  $("dlg-close").onclick=function(){ $("dlg").close(); };
+  $("dlg").addEventListener("click",function(ev){ if(ev.target===$("dlg")) $("dlg").close(); });
+
+  $("edit-toggle").onclick=function(){ state.editing=!state.editing; syncView(); renderCatalog(); };
+  $("world").addEventListener("change",function(){
+    state.world=parseInt(this.value,10)||0; state.cat="all"; state.q=""; $("q").value=""; $("clear").classList.remove("on");
+    renderTabs(); syncView(); renderCatalog(); renderTimeline();
+    try{ localStorage.setItem(LS_WORLD,String(state.world)); }catch(e){}
+  });
+  var qEl=$("q");
+  qEl.addEventListener("input",function(){
+    state.q=qEl.value; $("clear").classList.toggle("on",!!state.q);
+    state.view="catalog"; syncView(); renderTabs(); renderCatalog();
+  });
+  $("clear").onclick=function(){
+    qEl.value=""; state.q=""; $("clear").classList.remove("on"); renderTabs(); renderCatalog(); qEl.focus();
+  };
+  $("revert").onclick=function(){
+    if(!confirm("放弃本地草稿，恢复为线上 data.json 的内容？")) return;
+    try{ localStorage.removeItem(LS_DATA); }catch(e){}
+    location.reload();
+  };
+  $("pub-open").onclick=openPub;
+  $("pub-open2").onclick=openPub;
+
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="/" && document.activeElement!==qEl && !qEl.closest("dialog")){ ev.preventDefault(); qEl.focus(); qEl.select(); }
   });
 
-  /* ---- 初始加载 ---- */
+  /* ---------- 启动 ---------- */
   var saved=null;
-  try{ saved=localStorage.getItem("cryera-world"); }catch(e){}
-  fetch("data.json?t="+Date.now())
-    .then(function(r){
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      return r.json();
-    })
-    .then(function(data){
-      load(data);
-      if(saved!=null && WORLDS[parseInt(saved,10)]){
-        state.world=parseInt(saved,10);
-        renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
-      }
-    })
+  try{ saved=localStorage.getItem(LS_DATA); }catch(e){}
+  if(saved){
+    try{
+      setData(JSON.parse(saved));
+      hasDraft=true; showDraftbar(); render();
+      try{ var sw=localStorage.getItem(LS_WORLD); if(sw!=null&&WORLDS[parseInt(sw,10)]){ state.world=parseInt(sw,10); render(); } }catch(e){}
+      return;
+    }catch(e){ /* 草稿损坏则走线上 */ }
+  }
+  fetch(DATAFILE+"?t="+Date.now())
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(d){ setData(d); render(); })
     .catch(function(){
-      load({ meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"}, worlds:[] });
-      toast("未能加载 data.json，页面为空");
+      setData({meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"},worlds:[]});
+      render(); toast("未能加载 data.json，页面为空");
     });
 })();
 </script>
