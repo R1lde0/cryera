@@ -275,6 +275,8 @@
   }
   .backbtn{display:none; white-space:nowrap}
   body.inworld .backbtn{display:inline-block}
+  body.forum-open .backbtn{display:inline-block}
+  body.forum-open .fabwrap{display:none !important}
   body:not(.inworld) .world-select{display:none}
   body:not(.inworld) .search{display:none}
   body:not(.inworld) .tabs{display:none}
@@ -423,6 +425,10 @@
   .thread .tmeta{margin-top:4px; font-size:12px; color:var(--fg-3)}
   .reply{padding:10px 0; border-bottom:1px dashed var(--border)}
   .reply:last-child{border-bottom:0}
+  .forum-entry-row{text-align:center; margin-top:8px}
+  .forum-link{background:none; border:0; color:var(--fg-3); font-family:var(--font-mono); font-size:12px;
+    letter-spacing:.08em; cursor:pointer; padding:8px 6px; text-transform:uppercase}
+  .forum-link:hover{color:var(--accent); text-decoration:underline}
 </style>
 </head>
 <body>
@@ -472,6 +478,7 @@
     <section class="view" id="view-home">
       <p class="home-lede">Archives · 选择一卷世界，进入它的档案</p>
       <div class="home-grid" id="home-grid"></div>
+      <div class="forum-entry-row"><button class="forum-link" id="forum-entry">↔ 讨论区 · 朋友们的话题 →</button></div>
     </section>
     <section class="view" id="view-catalog">
       <div class="world-head">
@@ -943,6 +950,7 @@
     var home = state.screen==="home";
     var forum = home && state.viewForum==="forum";
     document.body.classList.toggle("inworld", !home);
+    document.body.classList.toggle("forum-open", forum);
     $("view-home").hidden=!home || forum;
     $("view-forum").hidden=!forum;
     $("view-catalog").hidden = home || state.view!=="catalog";
@@ -975,15 +983,6 @@
       d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); enterWorld(i); } };
       g.appendChild(d);
     });
-    var f=document.createElement("div");
-    f.className="worldcard"; f.setAttribute("role","button"); f.tabIndex=0;
-    f.innerHTML='<h3>讨论区 <span style="font-family:var(--font-serif);font-size:15px;color:var(--fg-3)">Forum</span></h3>'+
-      '<p class="wdesc">朋友们的话题与回帖——设定讨论、闲聊灌水都在这里。</p>'+
-      '<div class="wmeta"><span>一起聊聊</span></div>'+
-      '<span class="enter">进入讨论区 →</span>';
-    f.onclick=openForum;
-    f.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); openForum(); } };
-    g.appendChild(f);
   }
   function enterWorld(i){
     state.world=i; state.screen="world"; state.cat="all";
@@ -1643,11 +1642,12 @@
   }
 
   /* ----- 社区登录（邮箱验证码） ----- */
-  var clEmail="";
+  var clEmail="", communityIntent=null;
   function openCommunityLogin(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     $("cl-form1").hidden=false; $("cl-form2").hidden=true;
-    $("cl-status").textContent=""; $("cl-email").value=""; $("cl-code").value=""; $("cl-nick").value="";
+    $("cl-status").textContent=""; $("cl-status1").textContent="";
+    $("cl-email").value=""; $("cl-code").value=""; $("cl-nick").value="";
     $("community-login-dlg").showModal();
   }
   $("cl-form1").addEventListener("submit",function(ev){
@@ -1678,6 +1678,11 @@
       $("community-login-dlg").close();
       renderCmtEditor(); renderTReplyEditor();
       toast("社区登录成功，"+(sbNick()||"朋友"));
+      if(communityIntent==="thread"){
+        communityIntent=null;
+        $("thread-form").reset(); $("tf-status").textContent="";
+        $("thread-new-dlg").showModal();
+      }
     });
   });
   function communityLogout(){
@@ -1739,6 +1744,7 @@
     out.onclick=communityLogout;
     var send=document.createElement("button"); send.className="btn primary"; send.textContent="发送";
     send.onclick=function(){
+    if(!sbUser){ toast("评论前请先登录社区"); return; }
       if(!curCmt) return;
       var v=ta.value.trim(); if(!v){ toast("评论不能为空"); return; }
       if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
@@ -1768,14 +1774,16 @@
     try{ history.replaceState(null,"","#/"); }catch(e){}
   }
   $("forum-back").onclick=closeForum;
+  $("forum-entry").onclick=openForum;
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
-    if(!sbUser){ openCommunityLogin(); return; }
+    if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
     $("thread-form").reset(); $("tf-status").textContent="";
     $("thread-new-dlg").showModal();
   };
   $("thread-form").addEventListener("submit",function(ev){
     ev.preventDefault();
+    if(!sbUser){ $("tf-status").textContent="请先登录社区"; return; }
     var title=$("tf-title").value.trim();
     if(!title){ $("tf-status").textContent="标题不能为空"; return; }
     if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
@@ -1783,7 +1791,7 @@
     $("tf-status").textContent="正在发布…";
     sb.from("threads").insert({ title:title, body:body, user_id:sbUser.id, nickname:sbNick() })
       .then(function(r){
-        if(r.error){ $("tf-status").textContent="发布失败："+r.error.message; return; }
+        if(r.error){ $("tf-status").textContent="发布失败："+r.error.message; toast("发布失败："+r.error.message); return; }
         $("thread-new-dlg").close();
         renderForum();
         toast("话题已发布");
