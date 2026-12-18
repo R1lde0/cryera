@@ -177,6 +177,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   #rail{width:56px}
   .rail-btn{width:40px; height:40px}
 }
+/* ---- 嵌入模式（作为 index.html 讨论区 iframe） ---- */
+html.embedded #rail{display:none}
+html.embedded #sidebar{left:0}
 </style>
 </head>
 <body>
@@ -261,6 +264,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <script>
 /* =============== 基础 =============== */
+/* 嵌入模式：被 index.html 讨论区 iframe 加载时隐藏服务器栏 */
+try{
+  if(window.self!==window.top || location.search.indexOf("embed")>=0)
+    document.documentElement.classList.add("embedded");
+}catch(e){ document.documentElement.classList.add("embedded"); }
 var SB_URL="https://eqhhloschlnluhsmacyd.supabase.co";
 var SB_KEY="sb_publishable_qEkMSpyum4VwRHCMY0MSkQ_6SJcDhxh";
 var sb=null, sbUser=null, sbReady=false, sbIsAdmin=false, myNick="";
