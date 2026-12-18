@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cryera · 世界观存档</title>
-<meta name="description" content="一份关于 cryera 世界观的档案集，收录人物、地点、事件与设定条目。">
+<title>灰色潮汐 Cryera · 世界观存档</title>
+<meta name="description" content="一个存放多个世界观档案的地方。每个世界独立成卷，收录人物、地点、事件与设定条目。">
 <meta name="theme-color" content="#faf9f7">
 <link rel="canonical" href="https://cryera.com/">
 <style>
@@ -46,6 +46,11 @@
   h1{
     font-family:var(--font-serif); font-size:clamp(30px,5.4vw,46px);
     font-weight:500; letter-spacing:-.015em; margin:0 0 12px; line-height:1.15;
+    color:var(--fg-3);
+  }
+  h1 .latin{
+    font-family:var(--font-serif); font-style:italic;
+    letter-spacing:.01em;
   }
   .lede{color:var(--fg-2); max-width:62ch; margin:0; font-size:16px}
   .meta-row{
@@ -58,7 +63,24 @@
     border-bottom:1px solid var(--border); padding:12px 0;
   }
   .toolbar .wrap{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
-  .search{flex:1 1 260px; position:relative; min-width:200px}
+  .world-select{
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--border-2);
+    border-radius:var(--radius); padding:0 12px; min-width:170px;
+  }
+  .world-select label{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--fg-3); white-space:nowrap;
+  }
+  .world-select select{
+    appearance:none; -webkit-appearance:none; border:0; background:transparent;
+    color:var(--fg); font:inherit; font-size:14px; padding:9px 0; width:100%;
+    cursor:pointer; outline:none;
+  }
+  .world-select::after{
+    content:"▾"; color:var(--fg-3); font-size:11px; margin-left:-6px;
+  }
+  .search{flex:1 1 220px; position:relative; min-width:180px}
   .search input{
     width:100%; padding:9px 34px 9px 13px; font:inherit; font-size:14px;
     background:var(--surface); color:var(--fg);
@@ -90,13 +112,23 @@
   main{padding:44px 0 90px}
   .view[hidden]{display:none}
 
+  .world-head{
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+    margin-bottom:34px; padding-bottom:16px; border-bottom:1px solid var(--border);
+  }
+  .world-head h2{
+    font-family:var(--font-serif); font-size:26px; font-weight:500; margin:0;
+  }
+  .world-head .desc{color:var(--fg-3); font-size:13.5px; flex:1 1 220px}
+  .world-head .count{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
+
   .cat-block{margin-bottom:52px}
   .cat-head{
     display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
     padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:26px;
   }
-  .cat-head h2{
-    font-family:var(--font-serif); font-size:23px; font-weight:500; margin:0;
+  .cat-head h3{
+    font-family:var(--font-serif); font-size:21px; font-weight:500; margin:0;
   }
   .cat-head .desc{color:var(--fg-3); font-size:13.5px; flex:1 1 200px}
   .cat-head .count{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
@@ -109,7 +141,7 @@
     transition:border-color .15s, transform .15s;
   }
   .card:hover{border-color:var(--border-2); transform:translateY(-1px)}
-  .card h3{
+  .card h4{
     font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 8px;
     display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
   }
@@ -136,7 +168,7 @@
     font-family:var(--font-mono); font-size:11.5px; letter-spacing:.1em;
     text-transform:uppercase; color:var(--accent); margin-bottom:3px;
   }
-  .tl-item h3{font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 6px}
+  .tl-item h4{font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 6px}
   .tl-item p{margin:0; color:var(--fg-2); font-size:14px}
   .tl-item .date{font-family:var(--font-mono); font-size:12px; color:var(--fg-3)}
 
@@ -182,11 +214,12 @@
   }
   .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
 
-  @media (max-width:600px){
+  @media (max-width:680px){
     header{padding:38px 0 26px}
     .wrap{padding:0 17px}
     .grid{grid-template-columns:1fr}
     .dlg-inner{padding:26px 20px 24px}
+    .world-select{order:-1; flex:1 1 100%}
   }
   @media print{
     .toolbar, footer, .toast{display:none}
@@ -198,8 +231,8 @@
 
 <header>
   <div class="wrap">
-    <p class="eyebrow" id="eyebrow">Archive</p>
-    <h1 id="site-title">cryera</h1>
+    <p class="eyebrow" id="eyebrow">世界观存档</p>
+    <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
     <p class="lede" id="site-desc"></p>
     <div class="meta-row" id="meta-row"></div>
   </div>
@@ -207,6 +240,10 @@
 
 <div class="toolbar">
   <div class="wrap">
+    <div class="world-select">
+      <label for="world">世界</label>
+      <select id="world" aria-label="切换世界观"></select>
+    </div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="search">
       <input type="search" id="q" placeholder="搜索条目、别名、标签、正文…" autocomplete="off">
@@ -220,11 +257,16 @@
 <main>
   <div class="wrap">
     <section class="view" id="view-catalog">
+      <div class="world-head">
+        <h2 id="world-name"></h2>
+        <span class="desc" id="world-desc"></span>
+        <span class="count" id="world-count"></span>
+      </div>
       <div id="catalog"></div>
     </section>
     <section class="view" id="view-timeline" hidden>
-      <div class="cat-head">
-        <h2>时间轴</h2>
+      <div class="world-head">
+        <h2>时间轴 · <span id="tl-world"></span></h2>
         <span class="desc">按纪元与年代排列的关键事件</span>
         <span class="count" id="tl-count"></span>
       </div>
@@ -232,8 +274,8 @@
     </section>
     <section class="view" id="view-empty" hidden>
       <div class="empty">
-        <strong>没有匹配的条目</strong>
-        <span>换个关键词，或者切换分类看看。</span>
+        <strong id="empty-title">没有匹配的条目</strong>
+        <span id="empty-hint">换个关键词，或者切换分类看看。</span>
       </div>
     </section>
   </div>
@@ -241,7 +283,7 @@
 
 <footer>
   <div class="wrap">
-    <span id="foot-left">cryera</span>
+    <span id="foot-left">灰色潮汐 Cryera · 世界观存档</span>
     <span>
       <a href="https://github.com/R1lde0/cryera" target="_blank" rel="noopener">GitHub</a>
       · <a href="/data.json">data.json</a>
@@ -269,8 +311,9 @@
 <script>
 (function(){
   "use strict";
-  var DATA = { meta:{}, categories:[], entries:[], timeline:[] };
-  var state = { cat:"all", q:"", view:"catalog" };
+  var META = {};
+  var WORLDS = [];
+  var state = { world:0, cat:"all", q:"", view:"catalog" };
 
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){
@@ -284,56 +327,95 @@
     clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },1900);
   }
 
+  function curWorld(){ return WORLDS[state.world] || {entries:[],categories:[],timeline:[],name:"",desc:""}; }
+
   function catName(id){
-    for(var i=0;i<DATA.categories.length;i++){
-      if(DATA.categories[i].id===id) return DATA.categories[i].name;
+    var w=curWorld();
+    for(var i=0;i<(w.categories||[]).length;i++){
+      if(w.categories[i].id===id) return w.categories[i].name;
     }
     return id||"未分类";
   }
 
+  /* 兼容两种数据格式：新版 {worlds:[...]}，旧版单世界 {entries:[...]} */
+  function normalize(data){
+    var m = data.meta||{};
+    var worlds;
+    if(Array.isArray(data.worlds) && data.worlds.length){
+      worlds = data.worlds.map(function(w,i){
+        return {
+          id: w.id || ("world-"+i),
+          name: w.name || ("世界 "+(i+1)),
+          desc: w.desc || "",
+          categories: w.categories||[],
+          entries: w.entries||[],
+          timeline: w.timeline||[]
+        };
+      });
+    }else{
+      worlds = [{
+        id:"default", name: m.siteTitle || "默认世界", desc: m.siteDescription||"",
+        categories: data.categories||[],
+        entries: data.entries||[],
+        timeline: data.timeline||[]
+      }];
+    }
+    return { meta:m, worlds:worlds };
+  }
+
   function load(data){
-    DATA = {
-      meta: data.meta||{},
-      categories: data.categories||[],
-      entries: data.entries||[],
-      timeline: data.timeline||[]
-    };
+    var n = normalize(data);
+    META = n.meta; WORLDS = n.worlds;
+    state.world = 0; state.cat="all"; state.q=""; $("q").value="";
     render();
   }
 
   function render(){
     renderHeader();
+    renderWorldSelect();
     renderTabs();
+    syncView();
     renderCatalog();
     renderTimeline();
   }
 
   function renderHeader(){
-    var m=DATA.meta||{};
-    $("site-title").textContent = m.siteTitle||"cryera";
-    $("site-subtitle") && ($("site-subtitle").textContent = m.siteSubtitle||"");
-    document.title = (m.siteTitle||"cryera") + (m.siteSubtitle?" · "+m.siteSubtitle:"");
-    $("site-desc").textContent = m.siteDescription||"";
-    $("eyebrow").textContent = m.siteSubtitle||"Archive";
-    var n=DATA.entries.length, cats=DATA.categories.length;
+    document.title = (META.siteTitle||"灰色潮汐 Cryera") + (META.siteSubtitle?" · "+META.siteSubtitle:"");
+    $("site-desc").textContent = META.siteDescription||"";
+    $("eyebrow").textContent = META.siteSubtitle||"世界观存档";
+    $("foot-left").textContent = (META.siteTitle||"灰色潮汐 Cryera")+" · "+(META.siteSubtitle||"");
+    var total=0;
+    WORLDS.forEach(function(w){ total+=w.entries.length; });
     $("meta-row").innerHTML =
-      "<span>条目 "+n+"</span><span>分类 "+cats+"</span>" +
-      (m.updated?"<span>更新于 "+esc(m.updated)+"</span>":"");
-    $("foot-left").textContent = (m.siteTitle||"cryera")+" · 世界观存档";
+      "<span>"+WORLDS.length+" 个世界</span><span>共 "+total+" 条条目</span>" +
+      (META.updated?"<span>更新于 "+esc(META.updated)+"</span>":"");
+  }
+
+  function renderWorldSelect(){
+    var sel=$("world");
+    sel.innerHTML="";
+    WORLDS.forEach(function(w,i){
+      var o=document.createElement("option");
+      o.value=i;
+      o.textContent = w.name + "（"+w.entries.length+"）";
+      sel.appendChild(o);
+    });
+    sel.value = state.world;
   }
 
   function renderTabs(){
     var tabs=$("tabs"); tabs.innerHTML="";
+    var w=curWorld();
     function mk(id,label){
       var b=document.createElement("button");
       b.className="tab"; b.setAttribute("role","tab");
       b.textContent=label;
-      b.setAttribute("aria-selected", state.cat===id ? "true":"false");
+      b.setAttribute("aria-selected", (state.view==="catalog" && state.cat===id)?"true":"false");
       b.onclick=function(){ state.cat=id; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); };
       tabs.appendChild(b);
     }
     mk("all","全部");
-    for(var i=0;i<DATA.categories.length;i++) mk(DATA.categories[i].id, DATA.categories[i].name);
+    (w.categories||[]).forEach(function(c){ mk(c.id, c.name); });
     var tl=document.createElement("button");
     tl.className="tab"; tl.setAttribute("role","tab");
     tl.textContent="时间轴";
@@ -346,6 +428,11 @@
     $("view-catalog").hidden = state.view!=="catalog";
     $("view-timeline").hidden = state.view!=="timeline";
     $("view-empty").hidden = true;
+    var w=curWorld();
+    $("world-name").textContent = w.name||"";
+    $("world-desc").textContent = w.desc||"";
+    $("world-count").textContent = (w.entries||[]).length+" 条";
+    $("tl-world").textContent = w.name||"";
   }
 
   function match(e){
@@ -366,26 +453,31 @@
 
   function renderCatalog(){
     var wrap=$("catalog"); wrap.innerHTML="";
-    var list=DATA.entries.filter(match);
+    var w=curWorld();
+    var list=(w.entries||[]).filter(match);
     if(!list.length){
-      $("view-catalog").hidden=true; $("view-empty").hidden=false; return;
+      $("view-catalog").hidden=true;
+      var isEmptyWorld = !(w.entries||[]).length;
+      $("empty-title").textContent = isEmptyWorld ? "这一卷还是空的" : "没有匹配的条目";
+      $("empty-hint").textContent = isEmptyWorld
+        ? "把这一卷的设定告诉我，或者编辑 data.json 填进 entries。"
+        : "换个关键词，或者切换分类看看。";
+      $("view-empty").hidden=false; return;
     }
     $("view-catalog").hidden=false; $("view-empty").hidden=true;
 
     var groups=[];
-    var order = state.cat==="all" ? DATA.categories.map(function(c){return c.id;}) : [state.cat];
-    for(var i=0;i<order.length;i++){
-      var cid=order[i];
+    var order = state.cat==="all" ? (w.categories||[]).map(function(c){return c.id;}) : [state.cat];
+    order.forEach(function(cid){
       var items=list.filter(function(e){ return e.category===cid; });
-      if(!items.length) continue;
+      if(!items.length) return;
       var cat=null;
-      for(var j=0;j<DATA.categories.length;j++) if(DATA.categories[j].id===cid) cat=DATA.categories[j];
+      (w.categories||[]).forEach(function(c){ if(c.id===cid) cat=c; });
       groups.push({cat:cat, items:items});
-    }
-    // 未分类兜底
+    });
     var orphan=list.filter(function(e){
       var known=false;
-      for(var j=0;j<DATA.categories.length;j++) if(DATA.categories[j].id===e.category) known=true;
+      (w.categories||[]).forEach(function(c){ if(c.id===e.category) known=true; });
       return !known;
     });
     if(orphan.length) groups.push({cat:{id:"",name:"未分类",desc:"未归入任何分类的条目"}, items:orphan});
@@ -394,7 +486,7 @@
     groups.forEach(function(g){
       var sec=document.createElement("section");
       sec.className="cat-block";
-      var head='<div class="cat-head"><h2>'+esc(g.cat?g.cat.name:"未分类")+"</h2>"+
+      var head='<div class="cat-head"><h3>'+esc(g.cat?g.cat.name:"未分类")+"</h3>"+
         '<span class="desc">'+esc(g.cat&&g.cat.desc?g.cat.desc:"")+"</span>"+
         '<span class="count">'+g.items.length+" 条</span></div>";
       var grid='<div class="grid">';
@@ -404,7 +496,7 @@
           return '<span class="tag">'+hl(t,q)+"</span>";
         }).join("")+"</div>" : "";
         grid += '<button class="card" data-id="'+esc(e.id)+'">'+
-          "<h3>"+hl(e.title,q)+alias+"</h3>"+
+          "<h4>"+hl(e.title,q)+alias+"</h4>"+
           "<p>"+hl(e.summary||"",q)+"</p>"+tags+"</button>";
       });
       grid+="</div>";
@@ -415,7 +507,8 @@
 
   function renderTimeline(){
     var box=$("timeline"); box.innerHTML="";
-    var list=DATA.timeline && DATA.timeline.length ? DATA.timeline : DATA.entries.filter(function(e){return e.era||e.date;});
+    var w=curWorld();
+    var list=(w.timeline && w.timeline.length) ? w.timeline : (w.entries||[]).filter(function(e){return e.era||e.date;});
     var sorted=list.slice().sort(function(a,b){
       var ka=(a.sortKey!=null?a.sortKey:a.era||"")+"";
       var kb=(b.sortKey!=null?b.sortKey:b.era||"")+"";
@@ -423,16 +516,16 @@
     });
     $("tl-count").textContent = sorted.length+" 条";
     if(!sorted.length){
-      box.innerHTML='<div class="empty"><strong>时间轴还是空的</strong><span>给条目填上纪元或年代，这里就会自动排列。</span></div>';
+      box.innerHTML='<div class="empty"><strong>这一卷的时间轴还是空的</strong><span>给条目填上纪元或年代，这里就会自动排列。</span></div>';
       return;
     }
     sorted.forEach(function(e){
       var d=document.createElement("div");
       d.className="tl-item";
-      var era=e.era||"";
-      var date=e.date?('<span class="date">'+esc(e.date)+"</span> "):"";
-      d.innerHTML='<div class="era">'+esc(era)+"</div>"+
-        "<h3>"+esc(e.title)+"</h3>"+date+"<p>"+esc(e.summary||"")+"</p>";
+      d.innerHTML='<div class="era">'+esc(e.era||"")+"</div>"+
+        "<h4>"+esc(e.title)+"</h4>"+
+        (e.date?'<span class="date">'+esc(e.date)+"</span> ":"")+
+        "<p>"+esc(e.summary||"")+"</p>";
       d.style.cursor="pointer";
       d.onclick=function(){ openEntry(e.id); };
       box.appendChild(d);
@@ -440,11 +533,11 @@
   }
 
   function openEntry(id){
-    var e=null;
-    for(var i=0;i<DATA.entries.length;i++) if(DATA.entries[i].id===id) e=DATA.entries[i];
+    var w=curWorld(), e=null;
+    (w.entries||[]).forEach(function(x){ if(x.id===id) e=x; });
     if(!e) return;
     $("dlg-title").innerHTML = esc(e.title) +
-      ((e.alias&&e.alias.length)?' <span class="alias" style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3)">'+esc(e.alias.join(" · "))+"</span>":"");
+      ((e.alias&&e.alias.length)?' <span style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3)">'+esc(e.alias.join(" · "))+"</span>":"");
     var meta=[catName(e.category)];
     if(e.era) meta.push(e.era);
     if(e.date) meta.push(e.date);
@@ -460,7 +553,7 @@
     $("dlg").showModal();
   }
 
-  // ---- 事件绑定 ----
+  /* ---- 事件 ---- */
   document.addEventListener("click", function(ev){
     var c=ev.target.closest ? ev.target.closest(".card") : null;
     if(c) openEntry(c.getAttribute("data-id"));
@@ -468,6 +561,13 @@
   $("dlg-close").onclick=function(){ $("dlg").close(); };
   $("dlg").addEventListener("click", function(ev){
     if(ev.target===$("dlg")) $("dlg").close();
+  });
+
+  $("world").addEventListener("change", function(){
+    state.world = parseInt(this.value,10)||0;
+    state.cat="all"; state.q=""; $("q").value=""; $("clear").classList.remove("on");
+    renderTabs(); syncView(); renderCatalog(); renderTimeline();
+    try{ localStorage.setItem("cryera-world", String(state.world)); }catch(e){}
   });
 
   var qEl=$("q");
@@ -483,13 +583,13 @@
   };
 
   $("export").onclick=function(){
-    var blob=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+    var blob=new Blob([JSON.stringify({meta:META, worlds:WORLDS},null,2)],{type:"application/json"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="cryera-worldview.json";
+    a.download="cryera-worlds.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
-    toast("已导出 JSON");
+    toast("已导出全部世界");
   };
 
   $("import").onclick=function(){ $("file").click(); };
@@ -501,7 +601,7 @@
       try{
         var obj=JSON.parse(fr.result);
         load(obj);
-        toast("已导入 "+DATA.entries.length+" 条条目");
+        toast("已导入 "+WORLDS.length+" 个世界");
       }catch(err){ toast("导入失败：JSON 格式有误"); }
     };
     fr.readAsText(f);
@@ -509,21 +609,28 @@
   };
 
   document.addEventListener("keydown", function(ev){
-    if(ev.key==="Escape"){ /* dialog 自带关闭 */ }
     if(ev.key==="/" && document.activeElement!==qEl){
       ev.preventDefault(); qEl.focus(); qEl.select();
     }
   });
 
-  // ---- 初始加载 ----
+  /* ---- 初始加载 ---- */
+  var saved=null;
+  try{ saved=localStorage.getItem("cryera-world"); }catch(e){}
   fetch("data.json?t="+Date.now())
     .then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
     })
-    .then(load)
+    .then(function(data){
+      load(data);
+      if(saved!=null && WORLDS[parseInt(saved,10)]){
+        state.world=parseInt(saved,10);
+        renderWorldSelect(); renderTabs(); syncView(); renderCatalog(); renderTimeline();
+      }
+    })
     .catch(function(){
-      load({ meta:{siteTitle:"cryera",siteSubtitle:"世界观存档"}, categories:[], entries:[], timeline:[] });
+      load({ meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"}, worlds:[] });
       toast("未能加载 data.json，页面为空");
     });
 })();
