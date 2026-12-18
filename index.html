@@ -455,6 +455,7 @@
   body.forum-open .toolbar{display:none}
   body.forum-open .topright{display:none}
   body.inworld header{padding:14px 0 6px}
+  body.inworld .topright{display:none}
   body.inworld .eyebrow,
   body.inworld #site-title,
   body.inworld .lede,
@@ -1861,8 +1862,14 @@
   function fitThreadSheet(){
     var d=$("thread-dlg");
     if(!d.open) return;
-    if(vv){ d.style.height=Math.round(vv.height)+"px"; }
-    else { d.style.height=""; }
+    if(vv){
+      /* 顶对齐 + 高度=可视区，键盘弹出时弹层贴在键盘上方，不再居中顶飞 */
+      d.style.height=Math.round(vv.height)+"px";
+      d.style.marginTop=Math.round(vv.offsetTop||0)+"px";
+      var sc=d.querySelector(".ts-scroll");
+      if(sc) sc.scrollTop=sc.scrollTop;
+    }
+    else { d.style.height=""; d.style.marginTop=""; }
   }
   if(vv){
     vv.addEventListener("resize",fitThreadSheet);
@@ -1878,7 +1885,7 @@
   }
   document.addEventListener("focusin",refitIfThread);
   document.addEventListener("focusout",refitIfThread);
-  $("thread-dlg").addEventListener("close",function(){ $("thread-dlg").style.height=""; });
+  $("thread-dlg").addEventListener("close",function(){ $("thread-dlg").style.height=""; $("thread-dlg").style.marginTop=""; });
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
