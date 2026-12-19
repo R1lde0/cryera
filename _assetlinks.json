@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.r1lde0.cryera",
+        "sha256_cert_fingerprints": ["F1:5E:E1:06:D8:F5:8F:9C:90:28:AD:37:9F:CB:67:25:1B:41:DB:AC:94:4F:6C:AE:25:49:D9:A3:72:13:C7:59"]
+      }
+    }]
