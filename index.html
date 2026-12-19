@@ -346,10 +346,10 @@
     .rail{display:flex; top:12px; bottom:12px; left:12px; width:56px;
       border:0.5px solid var(--border); border-radius:16px}
     body{padding-left:0}
-    body>.ts-editor{left:80px; right:14px}
+    .frame .ts-editor{left:80px; right:14px}
     #td-editor{max-width:none; padding:0; margin:0}
     /* 回复输入框固定在话题详情右栏底部（左列表之外），不横跨全窗 */
-    body.thread-open>.ts-editor{left:480px; right:44px}
+    .thread-open .frame .ts-editor{left:480px; right:44px}
     /* 应用框：整个站点装进一张圆角大卡（body> 提升优先级，压过后面的 display:contents 基础规则） */
     body>.frame{display:flex; flex-direction:column; margin:12px 14px 12px 80px;
       background:var(--surface); border:0.5px solid var(--border); border-radius:18px;
