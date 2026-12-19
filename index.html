@@ -545,6 +545,7 @@
     <button class="btn backbtn" id="back-home" aria-label="返回世界合集">← 合集</button>
     <button class="forum-link" id="forum-entry" aria-label="打开讨论区">↔ 讨论区</button>
     <button class="forum-link" id="toc-btn" aria-label="打开目录">☰ 目录</button>
+    <button class="forum-link" id="online-badge" aria-label="在线成员" hidden>● <span id="online-n">0</span> 在线</button>
     <div class="world-select">
       <label for="world">世界</label>
       <select id="world" aria-label="切换世界观"></select>
@@ -595,6 +596,7 @@
         <h2>讨论区</h2>
         <span class="desc">朋友们的话题与回帖——设定讨论、闲聊灌水都在这里</span>
         <span class="count" id="forum-count"></span>
+        <span class="desc" id="forum-online" style="font-family:var(--font-mono);font-size:12px;color:var(--accent)"></span>
       </div>
       <div class="forum-bar">
         <button class="btn forum-back-desk" id="forum-back">← 返回</button>
@@ -891,6 +893,15 @@
   </div>
 </dialog>
 
+<dialog id="online-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2>在线成员 · <span id="online-n2">0</span></h2></div>
+      <button class="dlg-close" data-close="online-dlg" aria-label="关闭">×</button>
+    </div>
+    <div id="online-list"></div>
+  </div>
+</dialog>
 <dialog id="toc-dlg">
   <div class="dlg-inner">
     <div class="dlg-top">
@@ -1343,6 +1354,10 @@
   });
 
   /* ---------- 目录 ---------- */
+  $("online-badge").addEventListener("click", function(){
+    onlineRender();
+    $("online-dlg").showModal();
+  });
   $("toc-btn").addEventListener("click", function(){
     var box=$("toc-list"); box.innerHTML="";
     if(state.screen==="home"){
@@ -1848,6 +1863,8 @@
   function setNick(n){
     try{ localStorage.setItem(LS_NICK,n); }catch(e){}
     if(sbUser) sb.from("profiles").upsert({ id:sbUser.id, nickname:n });
+    if(presenceChannel) presenceChannel.track({nickname:n});
+    if(presenceChannel) onlineRender();
   }
   function when(d){
     if(!d) return "";
@@ -1866,14 +1883,68 @@
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
       syncNickFromProfile();
       renderCmtEditor(); renderTReplyEditor();
+      if(sbUser) presenceStart(); else presenceStop();
     });
     sb.auth.onAuthStateChange(function(ev,sess){
       sbUser=(sess&&sess.user)? sess.user:null;
       if(!sbUser) sbIsAdmin=false;
-      if(ev==="SIGNED_OUT"){ try{ localStorage.removeItem(LS_NICK); }catch(e){} }
-      if(ev==="SIGNED_IN"){ syncNickFromProfile(); }
+      if(ev==="SIGNED_OUT"){ try{ localStorage.removeItem(LS_NICK); }catch(e){} presenceStop(); }
+      if(ev==="SIGNED_IN"){ syncNickFromProfile(); presenceStart(); }
       renderCmtEditor(); renderTReplyEditor();
     });
+  }
+
+  /* ---------- 在线成员（Realtime Presence）+ 讨论区实时更新 ---------- */
+  var presenceChannel=null, forumChannel=null;
+  function onlineRender(){
+    var names=[];
+    if(presenceChannel){
+      var st=presenceChannel.presenceState();
+      Object.keys(st).forEach(function(k){
+        var a=st[k];
+        if(a&&a[0]&&a[0].nickname) names.push(a[0].nickname);
+      });
+    }
+    names.sort();
+    $("online-badge").hidden=!presenceChannel;
+    $("online-n").textContent=names.length;
+    $("online-n2").textContent=names.length+" 人";
+    $("online-list").innerHTML=names.length?
+      names.map(function(x){ return '<div class="toc-entry">'+esc(x)+"</div>"; }).join(""):
+      '<div class="empty"><strong>此刻没有成员在线</strong><span>页面开着才会出现在这里。</span></div>';
+    $("forum-online").textContent=names.length? "在线 · "+names.join(" / "):"";
+  }
+  function presenceStart(){
+    if(!sbReady||!sbUser||presenceChannel) return;
+    presenceChannel=sb.channel("site-presence",{config:{presence:{key:sbUser.id}}});
+    presenceChannel
+      .on("presence",{event:"sync"},onlineRender)
+      .on("presence",{event:"join"},onlineRender)
+      .on("presence",{event:"leave"},onlineRender)
+      .subscribe(function(st){
+        if(st==="SUBSCRIBED"){
+          presenceChannel.track({nickname:sbNick()||"朋友"});
+          onlineRender();
+        }
+      });
+    forumLiveStart();
+  }
+  function presenceStop(){
+    if(presenceChannel){ sb.removeChannel(presenceChannel); presenceChannel=null; onlineRender(); }
+  }
+  function forumLiveStart(){
+    if(!sbReady||forumChannel) return;
+    forumChannel=sb.channel("forum-live")
+      .on("postgres_changes",{event:"*",schema:"public",table:"posts"},function(p){
+        if(state.viewThread==="thread"&&curThread) fetchPosts(curThread.id);
+        if(state.viewForum==="forum") renderForum();
+      })
+      .on("postgres_changes",{event:"*",schema:"public",table:"threads"},function(){
+        if(state.viewForum==="forum") renderForum();
+      })
+      .subscribe(function(st){
+        if(st==="SUBSCRIBED"&&state.viewForum==="forum") renderForum();
+      });
   }
   /* 云端资料同步：取回昵称（本地没设过时）+ 管理员标记（决定能否删别人的帖子） */
   function syncNickFromProfile(){
@@ -1883,6 +1954,7 @@
     return sb.from("profiles").select("nickname,is_admin").eq("id",sbUser.id).maybeSingle().then(function(r){
       if(r.error || !r.data){ return; }
       sbIsAdmin=!!r.data.is_admin;
+      if(presenceChannel && r.data.nickname){ presenceChannel.track({nickname:r.data.nickname}); onlineRender(); }
       if(!hasLocal && r.data.nickname){
         setNick(r.data.nickname);
         renderCmtEditor(); renderTReplyEditor();
