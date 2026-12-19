@@ -707,11 +707,13 @@
     }
     body.thread-open .frame header{display:none}
   }
-  /* 手机端修正：呼吸灯让位右上角账号芯片；主页＋菜单在屏内向上弹出；新建世界回到按钮排 */
+  /* 手机端修正：主页＋菜单在屏内向上弹出；呼吸灯紧贴标题右侧（只留点+数字，避开账号芯片） */
   @media(max-width:1099px){
-    .home-online{display:none}
     .home-fabwrap .popmenu{position:absolute; right:0; top:auto; bottom:calc(100% + 10px); left:auto;
       max-height:60vh; overflow-y:auto}
+    .home-online{display:inline-flex; margin-left:0}
+    .home-online .ol-label{display:none}
+    .title-row{gap:10px}
   }
 </style>
 </head>
@@ -741,7 +743,7 @@
     </div>
     <div class="title-row">
       <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
-      <span class="home-online" id="home-online" hidden><i class="dot"></i><span id="home-online-n">0</span> 在线</span>
+      <span class="home-online" id="home-online" hidden><i class="dot"></i><span id="home-online-n">0</span><span class="ol-label"> 在线</span></span>
       <span class="home-count" id="home-count"></span>
     </div>
     <p class="eyebrow" id="eyebrow">世界观存档</p>
