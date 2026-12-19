@@ -680,6 +680,9 @@
   body.forum-open .meta-row, body.thread-open .meta-row{display:none}
   /* 讨论区右栏：照搬左栏已验证的方案——自身 sticky + 内部滚动，顶栏在容器内吸顶 */
   @media(min-width:1100px){
+    /* 话题页：main 的 44/90px 幻影 padding 会把页面撑出滚动量导致双栏错位——清零并锁框高 */
+    body.thread-open .frame{min-height:0; height:calc(100vh - 24px)}
+    body.thread-open main{padding:0}
     body.thread-open .frame #view-thread{
       position:sticky; top:12px; align-self:start;
       max-height:calc(100vh - 24px); overflow-y:auto;
