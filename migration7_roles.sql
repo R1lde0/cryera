@@ -103,7 +103,10 @@ create policy "posts insert" on public.posts for insert to authenticated
   );
 
 -- 9. ⬇️ 把你自己设为站长（用上面第 0 段的邮箱）
+--    注意：临时禁用防提权触发器——因为此刻站长还不存在，没有权限来源
+alter table public.profiles disable trigger profiles_guard_role;
 update public.profiles set role='owner'
   where id = (select id from auth.users where lower(email) = lower(owner_email));
+alter table public.profiles enable trigger profiles_guard_role;
 
 end $mig$;
