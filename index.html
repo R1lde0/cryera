@@ -546,6 +546,27 @@
   .cmt-top b{color:var(--fg); font-weight:500; font-size:13.5px}
   .cmt-top .when{font-size:11px}
   .cmt-del{margin-left:auto; border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:13px; padding:0 2px; line-height:1}
+  /* 长按/右键消息的操作菜单 */
+  .lp-menu{position:fixed; z-index:70; display:none; min-width:150px;
+    background:var(--surface); border:0.5px solid var(--border-2); border-radius:14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.2); padding:6px}
+  .lp-menu.on{display:block}
+  .lp-menu button{display:block; width:100%; text-align:left; font:inherit; font-size:13.5px;
+    padding:9px 14px; border:0; background:transparent; color:var(--fg);
+    border-radius:9px; cursor:pointer; white-space:nowrap}
+  .lp-menu button:hover{background:var(--surface-2)}
+  .lp-menu button.danger{color:var(--danger)}
+  .reply.lp-hold{background:var(--surface-2)}
+  /* 触屏：长按弹出菜单时禁用系统自带的呼出/选择，避免和菜单打架 */
+  @media(pointer:coarse){
+    .reply{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+  }
+  /* 消息内联编辑 */
+  .lp-edit textarea{width:100%; font:inherit; font-size:13.5px; color:var(--fg);
+    background:var(--surface-2); border:0.5px solid var(--border-2); border-radius:10px;
+    padding:8px 10px; resize:vertical; min-height:64px; -webkit-appearance:none; appearance:none}
+  .lp-edit textarea:focus{outline:none; border-color:var(--accent)}
+  .lp-edit-bar{display:flex; gap:8px; justify-content:flex-end; margin-top:6px}
   .cmt-del:hover{color:var(--danger)}
   .td-del{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px; margin-left:6px}
   .td-del:hover{color:var(--danger); text-decoration:underline}
@@ -741,6 +762,7 @@
   <div class="spacer"></div>
 </nav>
 <div class="fabwrap home-fabwrap"><button class="home-fab" id="home-fab" title="操作菜单" aria-label="操作菜单">＋</button><div class="popmenu" id="home-fab-menu"></div></div>
+<div class="lp-menu" id="lp-menu"></div>
 
 <div class="frame">
 
@@ -1523,6 +1545,7 @@
     $("fab-menu").classList.remove("on");
     $("user-menu").classList.remove("on");
     $("home-fab-menu").classList.remove("on");
+    $("lp-menu").classList.remove("on");
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
@@ -3017,26 +3040,109 @@
   function buildPostNode(p,id){
     var d=document.createElement("div"); d.className="reply";
     d.setAttribute("data-pid",p.id||"");
-    /* 能否在此话题回复：需登录，且（非仅查看 或 自己是管理员级 或 自己是话题作者） */
-    var canReply = !!sbUser && !(curThread && curThread.view_only && !sbIsMod() && curThread.uid!==sbUser.id);
-    var delBtn=(sbUser&&(p.user_id===sbUser.id || sbIsMod()))? '<button class="cmt-del" title="删除">×</button>':"";
     var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
-    d.innerHTML='<div class="cmt-top">'+avaHTML(p.user_id,p.nickname)+'<b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
-      (canReply? '<button class="r-quote" title="引用回复">引用</button>':"")+delBtn+"</div>"+
+    d.innerHTML='<div class="cmt-top">'+avaHTML(p.user_id,p.nickname)+'<b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span></div>"+
       quoteBar+
       '<div class="cmt-body">'+esc(p.body)+"</div>"+renderAtts(p.attachments);
-    if(delBtn){
-      d.querySelector(".cmt-del").onclick=function(){
-        if(!confirm("删除这条回复？")) return;
-        sb.from("posts").delete().eq("id",p.id).then(function(){ fetchPosts(id); renderForum(); });
-      };
+    /* 长按（触屏）/ 右键（电脑）消息 → 操作菜单：复制/引用/编辑/删除 */
+    var lpTimer=null, lpFired=false;
+    d.addEventListener("contextmenu",function(ev){
+      ev.preventDefault();
+      if(lpFired && Date.now()-lpFired<1200) return; /* 长按已弹过，系统 contextmenu 不重复开 */
+      openMsgMenu(ev,p,d);
+    });
+    d.addEventListener("touchstart",function(ev){
+      if(ev.touches.length!==1) return;
+      var x=ev.touches[0].clientX, y=ev.touches[0].clientY;
+      clearTimeout(lpTimer);
+      lpTimer=setTimeout(function(){
+        lpFired=Date.now(); d.classList.add("lp-hold");
+        openMsgMenu({clientX:x,clientY:y,touch:true},p,d);
+      },480);
+    },{passive:true});
+    d.addEventListener("touchmove",function(){ clearTimeout(lpTimer); },{passive:true});
+    d.addEventListener("touchcancel",function(){ clearTimeout(lpTimer); },{passive:true});
+    d.addEventListener("touchend",function(ev){
+      clearTimeout(lpTimer);
+      if(lpFired){ ev.preventDefault(); } /* 阻止长按后的合成 click 把菜单瞬间关掉 */
+      d.classList.remove("lp-hold");
+    },{passive:false});
+    return d;
+  }
+  /* 消息操作菜单：复制文字 / 引用回复 / 编辑消息 / 删除消息（按权限显隐） */
+  function openMsgMenu(ev,p,node){
+    var m=$("lp-menu"); if(!m) return;
+    m.innerHTML="";
+    function item(label,fn,cls){
+      var b=document.createElement("button"); if(cls) b.className=cls;
+      b.textContent=label;
+      b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
+      m.appendChild(b);
     }
-    var qBtn=d.querySelector(".r-quote");
-    if(qBtn) qBtn.onclick=function(){
+    var canReply = !!sbUser && !(curThread && curThread.view_only && !sbIsMod() && curThread.uid!==sbUser.id);
+    var mine = sbUser && p.user_id===sbUser.id;
+    item("复制文字", function(){ copyText(p.body||""); });
+    if(canReply) item("引用回复", function(){
       replyQuote={ nickname:p.nickname||"", text:(p.body||"").slice(0,120) };
       renderTReplyEditor();
+      try{ $("td-editor").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+    });
+    if(mine) item("编辑消息", function(){ startMsgEdit(p,node); });
+    if(mine || (sbUser&&sbIsMod())) item("删除消息", function(){
+      if(!confirm("删除这条回复？")) return;
+      sb.from("posts").delete().eq("id",p.id).then(function(){ fetchPosts(curThread.id); renderForum(); });
+    }, "danger");
+    /* 跟手/跟光标定位，越界自动翻转 */
+    m.classList.add("on");
+    var r=m.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight;
+    var x=ev.clientX||0, y=ev.clientY||0;
+    var left=Math.min(Math.max(10,x), W-r.width-10);
+    var top=y+8; if(top+r.height>H-10) top=Math.max(10,y-r.height-8);
+    m.style.left=left+"px"; m.style.top=top+"px";
+  }
+  function copyText(t){
+    function ok(){ toast("已复制"); }
+    function fb(){
+      var ta=document.createElement("textarea"); ta.value=t;
+      ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try{ document.execCommand("copy"); ok(); }catch(e){ toast("复制失败"); }
+      ta.remove();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,fb); }
+    else fb();
+  }
+  /* 内联编辑消息：原位替换正文为输入框，保存/取消都不重建列表 */
+  function startMsgEdit(p,node){
+    var body=node.querySelector(".cmt-body"); if(!body) return;
+    var orig=p.body||"";
+    var box=document.createElement("div"); box.className="lp-edit";
+    var ta=document.createElement("textarea");
+    ta.value=orig; ta.rows=Math.min(10,Math.max(3,orig.split("\n").length+1));
+    var bar=document.createElement("div"); bar.className="lp-edit-bar";
+    var cancel=document.createElement("button"); cancel.className="btn"; cancel.textContent="取消";
+    var save=document.createElement("button"); save.className="btn primary"; save.textContent="保存";
+    bar.appendChild(cancel); bar.appendChild(save);
+    box.appendChild(ta); box.appendChild(bar);
+    body.replaceWith(box);
+    ta.focus();
+    cancel.onclick=function(){
+      var nb=document.createElement("div"); nb.className="cmt-body"; nb.textContent=orig;
+      box.replaceWith(nb);
     };
-    return d;
+    save.onclick=function(){
+      var v=ta.value.trim();
+      if(!v){ toast("内容不能为空"); return; }
+      save.disabled=true;
+      sb.from("posts").update({body:v}).eq("id",p.id).then(function(r){
+        save.disabled=false;
+        if(r.error){ toast("保存失败："+r.error.message); return; }
+        p.body=v;
+        var nb=document.createElement("div"); nb.className="cmt-body"; nb.textContent=v;
+        box.replaceWith(nb);
+        toast("已保存");
+      });
+    };
   }
   /* 追加一条回复（发送成功后用，避免重建列表/输入框导致 iOS 跳顶） */
   function appendPost(p){
