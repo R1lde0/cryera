@@ -260,7 +260,7 @@
     font-family:var(--font-mono); font-size:11.5px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--fg-3); margin:0 0 24px;
   }
-  .home-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px}
+  .home-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
   .worldcard{
     background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius-lg);
     padding:16px 20px 14px; cursor:pointer; text-align:left; width:100%;
@@ -292,7 +292,7 @@
   .wc-tile .k{font-size:10.5px; color:var(--fg-3)}
   .wc-tile .v{font-size:16px; font-weight:500; margin-top:1px}
   .wc-tile .v.mono{font-family:var(--font-mono); font-size:13px; font-weight:500}
-  .wc-foot{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px}
+  .wc-foot{display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:6px}
   .wc-code{font-size:11px; color:var(--fg-3)}
   .wc-code .mono{font-family:var(--font-mono); color:var(--fg)}
   .worldcard .enter{
@@ -319,11 +319,17 @@
   .rail .rl-logo{cursor:pointer; margin-bottom:6px; color:var(--accent)}
   .rail .spacer{flex:1}
   @media(min-width:1100px){
-    .rail{display:flex}
-    body{padding-left:56px}
-    .ts-editor{left:56px}
+    /* 浮动图标栏：圆角小面板，与应用框并排 */
+    .rail{display:flex; top:12px; bottom:12px; left:12px; width:56px;
+      border:0.5px solid var(--border); border-radius:16px}
+    body{padding-left:0}
+    .ts-editor{left:80px}
+    /* 应用框：整个站点装进一张圆角大卡 */
+    .frame{display:flex; flex-direction:column; margin:12px 14px 12px 80px;
+      background:var(--surface); border:0.5px solid var(--border); border-radius:18px;
+      min-height:calc(100vh - 24px)}
     /* 登录/账号芯片固定到图标栏左下角（P1），右上角不再显示（P2） */
-    .topright{position:fixed; top:auto; right:auto; bottom:14px; left:0; width:56px;
+    .topright{position:fixed; top:auto; right:auto; bottom:22px; left:12px; width:56px;
       display:flex; justify-content:center}
     .topright .userchip{width:40px; height:40px; padding:0; border-radius:50%;
       display:flex; align-items:center; justify-content:center; overflow:hidden;
@@ -331,7 +337,34 @@
     .topright .popmenu{right:auto; left:58px; top:auto; bottom:0}
     /* 账号芯片在桌面端任何页面都在图标栏左下角 */
     body.inworld .topright, body.forum-open .topright, body.thread-open .topright{display:flex}
+    /* 主页标题行：只留 标题 + 世界收藏 · N 卷 */
+    body:not(.inworld):not(.forum-open):not(.thread-open) header .eyebrow,
+    body:not(.inworld):not(.forum-open):not(.thread-open) header .lede,
+    body:not(.inworld):not(.forum-open):not(.thread-open) header .meta-row{display:none}
+    /* 卷内：分类树侧栏替代 tabs/目录按钮/世界下拉/返回按钮 */
+    body.inworld .tabs, body.inworld .backbtn, body.inworld #toc-btn,
+    body.inworld .world-select{display:none}
+    body.inworld main .wrap{display:grid; grid-template-columns:250px minmax(0,1fr); gap:30px; align-items:start}
+    body.inworld #view-catalog .world-head h2{display:none}
   }
+  .title-row{display:flex; align-items:baseline; justify-content:space-between; gap:16px}
+  .home-count{font-family:var(--font-mono); font-size:12px; letter-spacing:.06em; color:var(--fg-3); white-space:nowrap}
+  @media(max-width:1099px){.home-count{display:none}}
+  body.inworld .home-count, body.forum-open .home-count, body.thread-open .home-count{display:none}
+  /* 卷内树形目录侧栏 */
+  #wside{font-size:13.5px}
+  @media(max-width:1099px){#wside{display:none !important}}
+  .ws-name{font-family:var(--font-sans); font-size:17px; font-weight:500; margin:0 0 4px}
+  .ws-code{font-family:var(--font-mono); font-size:11px; color:var(--fg-3); margin:0 0 12px}
+  .ws-sec{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--fg-3); margin:16px 0 6px}
+  .ws-item{display:block; width:100%; text-align:left; border:0; background:transparent;
+    font:inherit; font-size:13.5px; color:var(--fg-2); padding:7px 13px;
+    border-radius:999px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ws-item:hover{background:var(--surface-2); color:var(--fg)}
+  .ws-item.on{background:var(--accent-soft); color:var(--accent); font-weight:500}
+  #wside{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; align-self:start;
+    padding:4px 2px 12px}
   body:not(.inworld):not(.forum-open):not(.thread-open) .rl-home{background:var(--accent-soft); color:var(--accent)}
   body.forum-open .rl-forum, body.thread-open .rl-forum{background:var(--accent-soft); color:var(--accent)}
 
@@ -558,6 +591,7 @@
   }
   /* 页脚贴住窗口底部：内容不足一屏时也在底边 */
   body{min-height:100vh; display:flex; flex-direction:column}
+  .frame{display:contents}
   header,.draftbar,.toolbar{flex:none}
   main{flex:1}
   footer{margin-top:auto}
@@ -637,13 +671,18 @@
 </nav>
 <button class="home-fab" id="home-fab" title="新建世界" aria-label="新建世界">＋</button>
 
+<div class="frame">
+
 <header>
   <div class="wrap">
     <div class="topright">
       <button class="userchip" id="userchip">登录</button>
       <div class="popmenu" id="user-menu"></div>
     </div>
-    <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
+    <div class="title-row">
+      <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
+      <span class="home-count" id="home-count"></span>
+    </div>
     <p class="eyebrow" id="eyebrow">世界观存档</p>
     <p class="lede" id="site-desc"></p>
     <div class="meta-row" id="meta-row"></div>
@@ -682,12 +721,12 @@
 
 <main>
   <div class="wrap">
+    <aside id="wside" hidden></aside>
     <section class="view" id="view-home">
       <div class="home-actions">
         <button class="btn" id="home-forum-btn">↔ 讨论区</button>
         <button class="btn primary" id="home-new-btn">＋ 新建世界</button>
       </div>
-      <p class="home-lede">Archives · 选择一卷世界，进入它的档案</p>
       <div class="home-grid" id="home-grid"></div>
     </section>
     <section class="view" id="view-catalog">
@@ -761,6 +800,8 @@
     <span id="foot-left">灰色潮汐 Cryera · 世界观存档</span>
   </div>
 </footer>
+
+</div><!-- /frame -->
 
 <dialog id="dlg">
   <div class="dlg-inner">
@@ -1185,6 +1226,7 @@
     var total=0; WORLDS.forEach(function(w){ total+=w.entries.length; });
     $("meta-row").innerHTML="<span>"+WORLDS.length+" 个世界</span><span>共 "+total+" 条条目</span>"+
       (META.updated?"<span>更新于 "+esc(META.updated)+"</span>":"");
+    $("home-count").textContent="世界收藏 · "+WORLDS.length+" 卷";
   }
   function renderWorldSelect(){
     var sel=$("world"); sel.innerHTML="";
@@ -1214,6 +1256,46 @@
     (w.categories||[]).forEach(function(c){ mk(c.id,c.name,null); });
     mk("","时间轴","timeline");
   }
+  /* ---------- 卷内树形目录侧栏（桌面端常驻） ---------- */
+  function renderWSide(){
+    var el=$("wside"); if(!el) return;
+    if(state.screen==="home"){ el.hidden=true; return; }
+    el.hidden=false;
+    var w=curWorld();
+    var entries=(w.entries||[]);
+    var cats=(w.categories||[]);
+    function cnt(cid){ var n=0; entries.forEach(function(e){ if((e.category||"")===cid) n++; }); return n; }
+    var h='<div class="ws-name">'+esc(w.name||"未命名世界")+'</div>'+
+      '<div class="ws-code">'+archiveCode(w,state.world)+' · 长期有效</div>';
+    h+='<div class="ws-sec">分类 · '+cats.length+'</div>';
+    h+='<button class="ws-item'+(state.view==="catalog"&&state.cat==="all"?" on":"")+'" data-cat="all">全部 · '+entries.length+'</button>';
+    cats.forEach(function(c){
+      var cid=c.id||"", cname=c.name||"未分类";
+      h+='<button class="ws-item'+(state.view==="catalog"&&state.cat===cid?" on":"")+'" data-cat="'+esc(cid)+'">'+esc(cname)+" · "+cnt(cid)+'</button>';
+    });
+    h+='<button class="ws-item'+(state.view==="timeline"?" on":"")+'" data-view="timeline">时间线</button>';
+    h+='<div class="ws-sec">合集 · '+WORLDS.length+'</div>';
+    WORLDS.forEach(function(x,i){
+      h+='<button class="ws-item'+(i===state.world?" on":"")+'" data-w="'+i+'">'+esc(x.name||"未命名世界")+'</button>';
+    });
+    el.innerHTML=h;
+    var items=el.querySelectorAll(".ws-item");
+    for(var i=0;i<items.length;i++){
+      (function(b){
+        b.onclick=function(){
+          if(b.getAttribute("data-cat")!==null){
+            state.cat=b.getAttribute("data-cat"); state.view="catalog";
+            syncView(); renderTabs(); renderCatalog(); renderTimeline();
+          }else if(b.getAttribute("data-view")==="timeline"){
+            state.view="timeline";
+            syncView(); renderTabs(); renderTimeline();
+          }else if(b.getAttribute("data-w")!==null){
+            enterWorld(parseInt(b.getAttribute("data-w"),10));
+          }
+        };
+      })(items[i]);
+    }
+  }
   function syncView(){
     var home = state.screen==="home";
     var forum = home && state.viewForum==="forum";
@@ -1234,6 +1316,7 @@
     $("tl-world").textContent=w.name||"";
     document.body.classList.toggle("editing", canEdit());
     document.body.classList.toggle("canedit", canEdit());
+    renderWSide();
   }
 
   /* ---------- 主页：世界合集（存档证卡片） ---------- */
@@ -1262,7 +1345,7 @@
           '<div class="wc-tile"><div class="k">分类</div><div class="v">'+((w.categories||[]).length)+'</div></div>'+
           '<div class="wc-tile"><div class="k">档案编号</div><div class="v mono">'+archiveCode(w,i)+'</div></div>'+
         "</div>"+
-        '<div class="wc-foot"><span class="wc-code">长期有效</span><span class="enter">进入世界 →</span></div>';
+        '<div class="wc-foot"><span class="enter">进入世界 →</span></div>';
       d.onclick=function(){ enterWorld(i); };
       d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); enterWorld(i); } };
       g.appendChild(d);
