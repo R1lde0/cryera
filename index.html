@@ -333,7 +333,7 @@
       min-height:calc(100vh - 24px)}
     /* 登录/账号芯片固定到图标栏左下角（P1），右上角不再显示（P2） */
     .topright{position:fixed; top:auto; right:auto; bottom:22px; left:12px; width:56px;
-      display:flex; justify-content:center}
+      display:flex; justify-content:center; z-index:50}
     .topright .userchip{width:40px; height:40px; padding:0; border-radius:50%;
       display:flex; align-items:center; justify-content:center; overflow:hidden;
       font-size:12px; max-width:40px}
@@ -350,7 +350,7 @@
     body.inworld main .wrap{display:grid; grid-template-columns:250px minmax(0,1fr); gap:30px; align-items:start}
     body.inworld #view-catalog .world-head h2{display:none}
   }
-  .title-row{display:flex; align-items:baseline; justify-content:space-between; gap:16px}
+  .title-row{flex:1; min-width:0; display:flex; align-items:baseline; justify-content:space-between; gap:16px}
   .home-count{font-family:var(--font-mono); font-size:12px; letter-spacing:.06em; color:var(--fg-3); white-space:nowrap}
   @media(max-width:1099px){.home-count{display:none}}
   body.inworld .home-count, body.forum-open .home-count, body.thread-open .home-count{display:none}
