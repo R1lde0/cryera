@@ -671,7 +671,6 @@
   @media(max-width:1099px){
     body:not(.inworld) .home-actions{display:flex}
   }
-  .home-actions #home-new-btn{display:none}
   body.canedit .home-actions #home-new-btn{display:inline-block}
   body.forum-open .topright, body.thread-open .topright{display:none}
   body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
@@ -707,6 +706,12 @@
       padding:10px 0; margin:0 0 14px;
     }
     body.thread-open .frame header{display:none}
+  }
+  /* 手机端修正：呼吸灯让位右上角账号芯片；主页＋菜单在屏内向上弹出；新建世界回到按钮排 */
+  @media(max-width:1099px){
+    .home-online{display:none}
+    .home-fabwrap .popmenu{position:absolute; right:0; top:auto; bottom:calc(100% + 10px); left:auto;
+      max-height:60vh; overflow-y:auto}
   }
 </style>
 </head>
