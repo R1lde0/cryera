@@ -434,6 +434,12 @@
   @keyframes recblink{50%{opacity:.25}}
   .r-quote{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px}
   .r-quote:hover{color:var(--accent)}
+  /* 登录墙锁屏 */
+  #lock{position:fixed; inset:0; z-index:300; background:var(--bg); align-items:center; justify-content:center; padding:24px}
+  #lock:not([hidden]){display:flex}
+  .lock-inner{max-width:420px; text-align:center; color:var(--fg-2)}
+  .lock-inner h1{font-size:22px; margin:0 0 12px; color:var(--fg); letter-spacing:.02em}
+  .lock-inner .btn{margin-top:16px}
   .t-chips{display:inline-flex; gap:5px; flex-wrap:wrap; vertical-align:middle; margin-left:8px}
   .t-chip{display:inline-block; font-size:11px; color:var(--fg-3); background:var(--surface-2); border:1px solid var(--border);
     border-radius:999px; padding:1px 8px; line-height:1.5; font-family:var(--font-mono)}
@@ -595,6 +601,15 @@
     </section>
   </div>
 </main>
+
+<div id="lock" hidden>
+  <div class="lock-inner">
+    <h1>🔒 仅限受邀朋友</h1>
+    <p id="lock-msg">这个存档站不对外公开。请用邮箱验证码登录（邮箱需在白名单内）。</p>
+    <button class="btn primary" id="lock-login">邮箱验证码登录</button>
+    <div class="hint" id="lock-status" style="margin-top:10px"></div>
+  </div>
+</div>
 
 <footer>
   <div class="wrap">
@@ -787,24 +802,40 @@
 <dialog id="pub-dlg">
   <div class="dlg-inner">
     <div class="dlg-top">
-      <div><h2>发布到 GitHub</h2></div>
+      <div><h2>发布</h2></div>
       <button class="dlg-close" data-close="pub-dlg" aria-label="关闭">×</button>
     </div>
     <form class="form" id="pub-form">
       <div style="font-size:13.5px;color:var(--fg-2);margin-bottom:6px">
-        将把当前数据（<b id="pub-count"></b>）覆盖写入 <code>R1lde0/cryera</code> 的 <code>data.json</code>，
-        约 1-2 分钟后 cryera.com 生效。
+        将把当前数据（<b id="pub-count"></b>）写入云端数据库，白名单内的朋友登录后立即可见。
       </div>
-      <label>GitHub Token（需要 repo 权限）</label>
-      <input type="password" id="pub-token" placeholder="ghp_…" autocomplete="off">
-      <div class="hint">在 github.com/settings/tokens 生成，仅勾选 repo 即可。<b>发布完成后请去吊销它。</b></div>
-      <div style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-size:13px;color:var(--fg-2)"><input type="checkbox" id="pub-remember" style="width:auto"> 记住 token（保存在本浏览器，下次免输入）</label></div>
       <div class="dlg-foot">
         <button type="submit" class="btn primary" id="pub-go">发布</button>
         <button type="button" class="btn" data-close="pub-dlg">取消</button>
       </div>
       <div class="hint" id="pub-status" style="margin-top:12px"></div>
     </form>
+  </div>
+</dialog>
+
+<dialog id="wl-dlg">
+  <div class="dlg-inner">
+    <div class="dlg-top">
+      <div><h2>邮箱白名单</h2></div>
+      <button class="dlg-close" data-close="wl-dlg" aria-label="关闭">×</button>
+    </div>
+    <div style="font-size:13px;color:var(--fg-2);margin-bottom:14px">
+      白名单内的邮箱登录后才能看到站点内容；管理员账号始终可见。
+    </div>
+    <form class="form" id="wl-form">
+      <label>添加邮箱</label>
+      <div class="userline">
+        <input type="email" id="wl-email" placeholder="friend@qq.com" required>
+        <button type="submit" class="btn primary" style="flex:none">添加</button>
+      </div>
+    </form>
+    <div class="hint" id="wl-status" style="margin-top:6px"></div>
+    <div id="wl-list" style="margin-top:10px"></div>
   </div>
 </dialog>
 
@@ -1136,7 +1167,8 @@
     if(isAdmin()){
       sep();
       item("用户与权限", openUsersDlg);
-      item("⬆ 发布到 GitHub", openPub);
+      item("邮箱白名单", openWl);
+      item("⬆ 发布", openPub);
     }
   }
   $("fab").onclick=function(ev){
@@ -1554,55 +1586,29 @@
     toast("世界已创建（本地草稿）");
   });
 
-  /* ---------- 发布 ---------- */
+  /* ---------- 发布（云端数据库） ---------- */
   function openPub(){
     if(!isAdmin()){ toast("只有管理员能发布"); return; }
     $("pub-count").textContent=WORLDS.length+" 个世界、"+
       WORLDS.reduce(function(a,w){ return a+w.entries.length; },0)+" 条条目、"+
       USERS.length+" 个用户";
-    var tk=""; try{ tk=localStorage.getItem(LS_TOKEN)||""; }catch(e){}
-    $("pub-token").value=tk;
-    $("pub-remember").checked=!!tk;
     $("pub-status").textContent="";
     $("pub-dlg").showModal();
-  }
-  function gh(path,method,data,tok){
-    var r=new XMLHttpRequest();
-    r.open(method,"https://api.github.com"+path,false);
-    r.setRequestHeader("Authorization","Bearer "+tok);
-    r.setRequestHeader("Accept","application/vnd.github+json");
-    if(data) r.setRequestHeader("Content-Type","application/json");
-    r.send(data? JSON.stringify(data):null);
-    return { status:r.status, text:r.responseText };
   }
   $("pub-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     if(!isAdmin()) return;
-    var tok=$("pub-token").value.trim();
-    if(!tok){ $("pub-status").textContent="请填写 token"; return; }
+    if(!sbReady){ $("pub-status").textContent="社区服务不可用，无法发布"; return; }
+    if(!sbUser){ $("pub-status").textContent="请先用邮箱验证码登录社区（发布走云端数据库）"; return; }
     var st=$("pub-status"); st.textContent="正在推送…";
-    var json=JSON.stringify(snapshot(),null,2);
-    var g1=gh("/repos/"+REPO+"/contents/"+DATAFILE+"?ref="+BRANCH,"GET",null,tok);
-    if(g1.status===401){ st.textContent="token 无效（401）。请检查或重新生成。"; return; }
-    if(g1.status!==200 && g1.status!==404){ st.textContent="读取仓库失败：HTTP "+g1.status; return; }
-    var sha=null;
-    try{ sha=JSON.parse(g1.text).sha; }catch(e){}
-    var payload={ message:"Update data.json from web editor ("+new Date().toISOString().slice(0,16).replace("T"," ")+")",
-                  content:btoa(unescape(encodeURIComponent(json))), branch:BRANCH };
-    if(sha) payload.sha=sha;
-    var g2=gh("/repos/"+REPO+"/contents/"+DATAFILE,"PUT",payload,tok);
-    if(g2.status===200||g2.status===201){
-      if($("pub-remember").checked){ try{ localStorage.setItem(LS_TOKEN,tok); }catch(e){} }
-      else{ try{ localStorage.removeItem(LS_TOKEN); }catch(e){} }
+    sb.from("site_data").upsert({ id:1, data:snapshot(), updated_at:new Date().toISOString() }).then(function(r){
+      if(r.error){ st.textContent="发布失败："+r.error.message+"（需要社区管理员权限）"; return; }
       /* 关键：发布成功后清空本地草稿，避免旧草稿下次覆盖线上 */
       try{ localStorage.removeItem(LS_DATA); }catch(e){}
       hasDraft=false; showDraftbar();
-      st.textContent="✅ 发布成功！草稿已清空，约 1-2 分钟后线上生效。建议去 GitHub 吊销这个 token。";
+      st.textContent="✅ 发布成功！草稿已清空，白名单内的朋友登录后立即可见。";
       toast("已发布，草稿已同步");
-    }else{
-      var msg=""; try{ msg=JSON.parse(g2.text).message; }catch(e){}
-      st.textContent="发布失败：HTTP "+g2.status+" "+(msg||"");
-    }
+    });
   });
 
   /* ---------- 导入导出 ---------- */
@@ -1742,10 +1748,10 @@
   }
   /* 云端资料同步：取回昵称（本地没设过时）+ 管理员标记（决定能否删别人的帖子） */
   function syncNickFromProfile(){
-    if(!sbUser) return;
+    if(!sbUser) return Promise.resolve();
     var hasLocal=false;
     try{ hasLocal=!!localStorage.getItem(LS_NICK); }catch(e){}
-    sb.from("profiles").select("nickname,is_admin").eq("id",sbUser.id).maybeSingle().then(function(r){
+    return sb.from("profiles").select("nickname,is_admin").eq("id",sbUser.id).maybeSingle().then(function(r){
       if(r.error || !r.data){ return; }
       sbIsAdmin=!!r.data.is_admin;
       if(!hasLocal && r.data.nickname){
@@ -1753,6 +1759,52 @@
         renderCmtEditor(); renderTReplyEditor();
       }
     });
+  }
+  /* 恢复登录态（等资料同步完再回调） */
+  function sbRestore(cb){
+    if(!sbReady){ cb(null); return; }
+    sb.auth.getSession().then(function(r){
+      sbUser=(r.data&&r.data.session)? r.data.session.user:null;
+      if(sbUser){ syncNickFromProfile().then(function(){ cb(sbUser); }); }
+      else cb(null);
+    });
+  }
+  /* ---------- 登录墙：站点数据走云端，未登录/未授权不上锁不放行 ---------- */
+  var siteLoaded=false;
+  var EMPTY={meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"},worlds:[],users:[]};
+  function showLock(msg){ $("lock").hidden=false; if(msg) $("lock-msg").textContent=msg; }
+  function hideLock(){ $("lock").hidden=true; }
+  $("lock-login").onclick=function(){ openCommunityLogin(); };
+  function loadSiteData(cb){
+    if(!sbReady){ cb(false); return; }
+    sb.from("site_data").select("data").limit(1).then(function(r){
+      if(r.error || !r.data || !r.data.length){ setData(EMPTY); cb(false); return; }
+      try{
+        var d=r.data[0].data;
+        if(d && typeof d==="string") d=JSON.parse(d);
+        setData(d||EMPTY);
+        cb(true);
+      }catch(e){ setData(EMPTY); cb(false); }
+    });
+  }
+  function enterSite(){
+    siteLoaded=true; hideLock();
+    afterLoad();
+  }
+  function bootAuth(done){
+    if(!sbReady){ done(); return; }
+    sb.from("allowed_emails").select("email").then(function(rw){
+      var ok=sbIsAdmin || (rw.data && rw.data.length>0);
+      if(!ok){
+        siteLoaded=false; setData(EMPTY);
+        showLock("此邮箱未获授权：请让站长在「＋ → 邮箱白名单」里把 "+esc(clEmail||"你的邮箱")+" 加进来。");
+        done(); return;
+      }
+      loadSiteData(function(okData){
+        if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
+        enterSite(); done();
+      });
+    }).catch(function(){ done(); });
   }
 
   /* ----- 社区登录（邮箱验证码） ----- */
@@ -1806,16 +1858,63 @@
         $("thread-form").reset(); $("tf-status").textContent="";
         tfAtts=[]; tfRefresh();
         $("thread-new-dlg").showModal();
+        return;
+      }
+      if(!siteLoaded){
+        syncNickFromProfile().then(function(){ bootAuth(function(){}); });
       }
     }
   });
+  /* ---------- 邮箱白名单 ---------- */
+  function openWl(){
+    if(!sbIsAdmin){ toast("需要社区管理员权限"); return; }
+    $("wl-form").reset(); $("wl-status").textContent="";
+    renderWl();
+    $("wl-dlg").showModal();
+  }
+  function renderWl(){
+    var box=$("wl-list");
+    if(!sbReady){ box.innerHTML='<div class="hint">社区服务不可用。</div>'; return; }
+    box.innerHTML='<div class="hint">正在加载…</div>';
+    sb.from("allowed_emails").select("email,created_at").order("created_at",{ascending:false}).then(function(r){
+      if(r.error){ box.innerHTML='<div class="hint">读取失败：'+esc(r.error.message)+'</div>'; return; }
+      var list=r.data||[];
+      if(!list.length){ box.innerHTML='<div class="hint">白名单为空（管理员账号始终可见）。</div>'; return; }
+      box.innerHTML="";
+      list.forEach(function(e){
+        var d=document.createElement("div"); d.className="userline";
+        d.innerHTML='<span style="flex:1;font-size:13px;color:var(--fg-2);word-break:break-all">'+esc(e.email)+'</span><button type="button" class="cmt-del">移除</button>';
+        d.querySelector(".cmt-del").onclick=function(){
+          if(!confirm("把 "+e.email+" 移出白名单？移除后 ta 将无法再看到内容。")) return;
+          sb.from("allowed_emails").delete().eq("email",e.email).then(function(rd){
+            if(rd.error){ toast("移除失败："+rd.error.message); return; }
+            renderWl();
+          });
+        };
+        box.appendChild(d);
+      });
+    });
+  }
+  $("wl-form").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    if(!sbIsAdmin) return;
+    var em=$("wl-email").value.trim().toLowerCase();
+    if(!em) return;
+    sb.from("allowed_emails").insert({ email:em, added_by:(sbUser&&sbUser.email)||"" }).then(function(r){
+      if(r.error){ $("wl-status").textContent="添加失败："+r.error.message; return; }
+      $("wl-status").textContent="✅ 已添加 "+em;
+      $("wl-form").reset();
+      renderWl();
+    });
+  });
+
   function communityLogout(){
     if(!sb) return;
     sb.auth.signOut().then(function(){
       sbUser=null;
       try{ localStorage.removeItem(LS_NICK); }catch(e){}
-      renderCmtEditor(); renderTReplyEditor();
       toast("已退出社区登录");
+      setTimeout(function(){ try{ location.reload(); }catch(e){} },300);
     });
   }
 
@@ -2272,25 +2371,24 @@
   }
 
   /* ---------- 启动 ---------- */
+  var cachedData=null;
   var saved=null;
   try{ saved=localStorage.getItem(LS_DATA); }catch(e){}
   if(saved){
     try{
-      setData(JSON.parse(saved));
+      cachedData=JSON.parse(saved);
+      setData(cachedData);
       hasDraft=true;
       try{ var sw=localStorage.getItem(LS_WORLD); if(sw!=null&&WORLDS[parseInt(sw,10)]){ state.world=parseInt(sw,10); } }catch(e){}
-      afterLoad();
-      return;
-    }catch(e){ /* 草稿损坏则走线上 */ }
+    }catch(e){ cachedData=null; setData(EMPTY); }
   }
-  fetch(DATAFILE+"?t="+Date.now())
-    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
-    .then(function(d){ setData(d); afterLoad(); })
-    .catch(function(){
-      setData({meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"},worlds:[],users:[]});
-      afterLoad();
-      toast("未能加载 data.json，页面为空");
-    });
+  sbRestore(function(user){
+    if(user){ bootAuth(function(){}); return; }
+    /* 未登录：不上任何数据，显示锁屏 */
+    setData(EMPTY);
+    afterLoad();
+    showLock();
+  });
 
   function afterLoad(){
     openWorldFromHash();
@@ -2298,7 +2396,7 @@
     sbInitSession();
     if(state.viewForum==="forum") renderForum();
     if(pendingThreadId){ openThread(pendingThreadId); pendingThreadId=null; }
-    if(!USERS.length){
+    if(siteLoaded && !USERS.length){
       /* 首次使用：创建管理员（不可关闭，直到创建） */
       $("init-dlg").showModal();
     }
