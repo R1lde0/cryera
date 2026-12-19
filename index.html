@@ -2427,13 +2427,15 @@
     sb.from("threads").select("*").eq("id",id).maybeSingle().then(function(r){
       if(r.error||!r.data){ toast("话题加载失败"); return; }
       var t=r.data;
-      curThread={ id:t.id, uid:t.user_id };
+      curThread={ id:t.id, uid:t.user_id, view_only:!!t.view_only };
       $("td-title").textContent=t.title;
       var canDel = sbUser && (t.user_id===sbUser.id || sbIsAdmin);
       var tagChips=(t.tags||[]).length? ' <span class="t-chips" style="display:inline-flex;margin:0">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</span>' : "";
-      $("td-meta").innerHTML = esc(t.nickname)+" · 发起于 "+esc(when(t.created_at))+tagChips+
+      var voChip = t.view_only? ' <span class="t-chip" style="color:var(--fg-3)">仅查看</span>' : "";
+      $("td-meta").innerHTML = esc(t.nickname)+" · 发起于 "+esc(when(t.created_at))+tagChips+voChip+
         (canDel? ' <button type="button" class="td-del" id="td-del">删除</button>' : "")+
-        (sbIsAdmin? ' <button type="button" class="td-del" id="td-pin">'+(t.pinned?"取消置顶":"置顶")+'</button>' : "");
+        (sbIsAdmin? ' <button type="button" class="td-del" id="td-pin">'+(t.pinned?"取消置顶":"置顶")+'</button>' : "")+
+        (sbIsAdmin? ' <button type="button" class="td-del" id="td-vo">'+(t.view_only?"解除仅查看":"仅查看")+'</button>' : "");
       if(canDel){
         $("td-del").onclick=function(){
           if(!confirm("删除整个话题？全部回复也会一并删除，不可恢复。")) return;
@@ -2449,6 +2451,16 @@
           sb.from("threads").update({ pinned:!t.pinned }).eq("id",t.id).then(function(rp){
             if(rp.error){ toast("操作失败："+rp.error.message); return; }
             toast(t.pinned? "已取消置顶":"已置顶");
+            openThread(t.id);
+          });
+        };
+        $("td-vo").onclick=function(){
+          var nv=!t.view_only;
+          if(nv && !confirm("设为仅查看？其他人将不能在这个话题里回复（现有回复保留）。")) return;
+          sb.from("threads").update({ view_only:nv }).eq("id",t.id).then(function(rv){
+            if(rv.error){ toast("操作失败："+rv.error.message); return; }
+            toast(nv? "已设为仅查看":"已解除仅查看");
+            renderForum();
             openThread(t.id);
           });
         };
@@ -2556,10 +2568,11 @@
   function buildPostNode(p,id){
     var d=document.createElement("div"); d.className="reply";
     d.setAttribute("data-pid",p.id||"");
-    var delBtn=(sbUser&&(p.user_id===sbUser.id || sbIsAdmin))? '<button class="cmt-del" title="删除">×</button>':"";
+    var locked = curThread && curThread.view_only && !sbIsAdmin;
+    var delBtn=(sbUser&&!locked&&(p.user_id===sbUser.id || sbIsAdmin))? '<button class="cmt-del" title="删除">×</button>':"";
     var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
     d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
-      '<button class="r-quote" title="引用回复">引用</button>'+delBtn+"</div>"+
+      (locked? "":'<button class="r-quote" title="引用回复">引用</button>')+delBtn+"</div>"+
       quoteBar+
       '<div class="cmt-body">'+esc(p.body)+"</div>"+renderAtts(p.attachments);
     if(delBtn){
@@ -2568,7 +2581,8 @@
         sb.from("posts").delete().eq("id",p.id).then(function(){ fetchPosts(id); renderForum(); });
       };
     }
-    d.querySelector(".r-quote").onclick=function(){
+    var qBtn=d.querySelector(".r-quote");
+    if(qBtn) qBtn.onclick=function(){
       replyQuote={ nickname:p.nickname||"", text:(p.body||"").slice(0,120) };
       renderTReplyEditor();
     };
@@ -2608,6 +2622,11 @@
       var b=document.createElement("button"); b.className="btn"; b.textContent="登录后参与回复";
       b.onclick=openCommunityLogin;
       box.appendChild(b); return;
+    }
+    /* 话题级仅查看：非管理员不能回复 */
+    if(curThread.view_only && !sbIsAdmin){
+      var vh=document.createElement("div"); vh.className="hint"; vh.textContent="该话题已设为仅查看，不能回复。";
+      box.appendChild(vh); return;
     }
     var st={ atts:[] };
     var qp=null;
