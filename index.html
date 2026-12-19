@@ -374,6 +374,15 @@
     body.inworld #view-catalog .world-head h2{display:none}
   }
   .title-row{flex:1; min-width:0; display:flex; align-items:baseline; justify-content:space-between; gap:16px}
+  /* 标题旁呼吸灯在线指示 */
+  .home-online{display:inline-flex; align-items:center; gap:7px; font-family:var(--font-mono);
+    font-size:12px; color:var(--fg-3); white-space:nowrap; flex:none}
+  .home-online .dot{width:8px; height:8px; border-radius:50%; background:#3fa66b; flex:none;
+    animation:online-breath 2.4s ease-in-out infinite}
+  @keyframes online-breath{
+    0%,100%{box-shadow:0 0 0 0 rgba(63,166,107,.30); opacity:.7}
+    50%{box-shadow:0 0 0 6px rgba(63,166,107,0); opacity:1}
+  }
   .home-count{font-family:var(--font-mono); font-size:12px; letter-spacing:.06em; color:var(--fg-3); white-space:nowrap}
   @media(max-width:1099px){.home-count{display:none}}
   body.inworld .home-count, body.forum-open .home-count, body.thread-open .home-count{display:none}
@@ -726,6 +735,7 @@
     </div>
     <div class="title-row">
       <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
+      <span class="home-online" id="home-online" hidden><i class="dot"></i><span id="home-online-n">0</span> 在线</span>
       <span class="home-count" id="home-count"></span>
     </div>
     <p class="eyebrow" id="eyebrow">世界观存档</p>
@@ -2272,6 +2282,8 @@
       names.map(function(x){ return '<div class="toc-entry">'+esc(x)+"</div>"; }).join(""):
       '<div class="empty"><strong>此刻没有成员在线</strong><span>页面开着才会出现在这里。</span></div>';
     $("forum-online").textContent=names.length? "在线 · "+names.join(" / "):"";
+    var ho=$("home-online");
+    if(ho){ ho.hidden=!(presenceChannel&&names.length); $("home-online-n").textContent=names.length; }
   }
   function presenceStart(){
     if(!sbReady||!sbUser||presenceChannel) return;
