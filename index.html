@@ -721,6 +721,8 @@
     .home-online{display:inline-flex; margin-left:0}
     .home-online .ol-label{display:none}
     .title-row{gap:10px}
+    /* 手机端主页副标题「世界观存档」会被右上角头像压住只露半截，删掉 */
+    header .eyebrow{display:none}
   }
 </style>
 </head>
@@ -1499,7 +1501,8 @@
           var side=Math.min(img.width,img.height);
           ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,S,S);
           var data=cv.toDataURL("image/jpeg",0.85);
-          sb.from("profiles").upsert({ id:sbUser.id, avatar:data })
+          /* 必须带上 nickname：Postgres 在冲突检查前先做非空校验，只带 avatar 会报 not-null */
+          sb.from("profiles").upsert({ id:sbUser.id, nickname:(sbNick()||(state.user&&state.user.name)||"朋友"), avatar:data })
             .then(function(r){
               if(r.error){ toast("头像保存失败："+r.error.message); return; }
               sbAvatar=data;
