@@ -782,9 +782,12 @@
   /* 2) ＋拓展菜单锚定在输入胶囊内：absolute 定位随键盘抬升/落回自动跟随，不再 JS 算坐标 */
   .rp-pill{position:relative}
   .rp-pill>.lp-menu{position:absolute; left:0; bottom:calc(100% + 10px); top:auto; z-index:80}
-  /* 3) 话题页桌面端底部回复条与右侧话题面板同色，消除色差 */
+  /* 3) 话题页桌面端回复条改为悬浮卡片：对齐应用框底边(12px)，不再跨过圆角伸到窗底 */
   @media(min-width:1100px){
-    body.thread-open .frame .ts-editor{background:var(--surface); border-top-color:transparent}
+    body.thread-open .frame .ts-editor{bottom:12px; background:var(--surface);
+      border:0.5px solid var(--border); border-top:0.5px solid var(--border);
+      border-radius:16px; box-shadow:0 8px 22px rgba(0,0,0,.07); padding:6px 10px}
+    body.thread-open main{padding-bottom:96px}
   }
 
 </style>
@@ -804,6 +807,11 @@
   <div class="spacer"></div>
 </nav>
 <div class="fabwrap home-fabwrap"><button class="home-fab" id="home-fab" title="操作菜单" aria-label="操作菜单">＋</button><div class="popmenu" id="home-fab-menu"></div></div>
+<!-- 账号芯片挂在 body 层：话题/讨论区页隐藏 header 时头像不能跟着陪葬 -->
+<div class="topright">
+  <button class="userchip" id="userchip">登录</button>
+  <div class="popmenu" id="user-menu"></div>
+</div>
 <div class="lp-menu" id="lp-menu"></div>
 <div class="lp-menu" id="rp-menu"></div>
 
@@ -811,10 +819,6 @@
 
 <header>
   <div class="wrap">
-    <div class="topright">
-      <button class="userchip" id="userchip">登录</button>
-      <div class="popmenu" id="user-menu"></div>
-    </div>
     <div class="title-row">
       <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
       <span class="home-online" id="home-online" hidden><i class="dot"></i><span id="home-online-n">0</span><span class="ol-label"> 在线</span></span>
