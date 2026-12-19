@@ -612,6 +612,9 @@
       max-height:calc(100vh - 24px); overflow-y:auto; padding-bottom:8px}
     body.thread-open #view-forum .forum-bar{display:none}
     body.thread-open #view-forum .world-head{margin-bottom:14px}
+    /* 窄栏里标题与说明分两行，不再挤在一行换行 */
+    body.thread-open #view-forum .world-head{display:block}
+    body.thread-open #view-forum .world-head .desc{display:block; margin-top:5px}
     body.thread-open #view-forum .thread.vt-on{background:var(--accent-soft); border-color:var(--accent)}
     body.thread-open .ts-head{border-bottom:0; margin-bottom:4px}
   }
