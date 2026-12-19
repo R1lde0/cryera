@@ -27,7 +27,13 @@ drop policy if exists "messages read" on public.messages;
 create policy "messages read" on public.messages for select to authenticated using (true);
 create policy "messages read anon" on public.messages for select to anon using (true);
 
--- 2. profiles 仍仅白名单内可读（含邮箱，不公开）；allowed_emails 读写权限不变（仅站长可改）
+-- 2. 表级授权：anon 的 SELECT 曾被收走（RLS 策略建了也没用，REST 直接 401 permission denied）
+--    全部内容表对 anon + authenticated 开放只读；写权限只给 authenticated（由 RLS 策略约束）
+grant select on public.site_data, public.threads, public.posts, public.comments, public.channels, public.messages to anon, authenticated;
+grant insert, update, delete on public.threads, public.posts, public.comments, public.channels, public.messages to authenticated;
+grant insert, update, delete on public.site_data to authenticated;
+
+-- 3. profiles 仍仅白名单内可读（含邮箱，不公开）；allowed_emails 读写权限不变（仅站长可改）
 --    保持 migration4/migration7 的策略即可，无需改动。
 
--- 3. 写入权限全部不变：发帖/评论仍需登录且在白名单内（前端访客本来就没有入口，这里双重保险）
+-- 4. 写入权限全部不变：发帖/评论仍需登录且在白名单内（前端访客本来就没有入口，这里双重保险）
