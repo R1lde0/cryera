@@ -1117,6 +1117,7 @@
     $("view-home").hidden=!home || forum || thread;
     $("view-forum").hidden=!forum || thread;
     $("view-thread").hidden=!thread;
+    $("thread-new").hidden=!(sbUser&&sbIsAdmin);
     $("view-catalog").hidden = home || state.view!=="catalog";
     $("view-timeline").hidden = home || state.view!=="timeline";
     $("view-empty").hidden=true;
@@ -1890,6 +1891,12 @@
   var LS_NICK="cryera-nick";
   var sb=null, sbUser=null, sbReady=false, sbIsAdmin=false;
   var curCmt=null, curThread=null;
+  /* 讨论区仅查看权限：只有管理员可以发话题/回复，其他人浏览 */
+  function forumCanPost(){ return !!(sbUser && sbIsAdmin); }
+  function updateForumPerm(){
+    var b=$("thread-new"); if(b) b.hidden=!forumCanPost();
+    renderCmtEditor(); renderTReplyEditor();
+  }
   try{
     if(window.supabase && window.supabase.createClient){
       sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -1937,7 +1944,7 @@
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
       syncNickFromProfile();
-      renderCmtEditor(); renderTReplyEditor();
+      updateForumPerm();
       if(sbUser) presenceStart(); else presenceStop();
     });
     sb.auth.onAuthStateChange(function(ev,sess){
@@ -1945,7 +1952,7 @@
       if(!sbUser) sbIsAdmin=false;
       if(ev==="SIGNED_OUT"){ try{ localStorage.removeItem(LS_NICK); }catch(e){} presenceStop(); }
       if(ev==="SIGNED_IN"){ syncNickFromProfile(); presenceStart(); }
-      renderCmtEditor(); renderTReplyEditor();
+      updateForumPerm();
     });
   }
 
@@ -2031,7 +2038,7 @@
       if(presenceChannel && r.data.nickname){ presenceChannel.track({nickname:r.data.nickname}); onlineRender(); }
       if(!hasLocal && r.data.nickname){
         setNick(r.data.nickname);
-        renderCmtEditor(); renderTReplyEditor();
+        updateForumPerm();
       }
     });
   }
@@ -2142,7 +2149,7 @@
       sbUser=r.data.user;
       if(nick) setNick(nick); else syncNickFromProfile();
       $("community-login-dlg").close();
-      renderCmtEditor(); renderTReplyEditor();
+      updateForumPerm();
       toast("社区登录成功，"+(sbNick()||"朋友"));
       if(communityIntent==="thread"){
         communityIntent=null;
@@ -2325,6 +2332,7 @@
   $("thread-new").onclick=function(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
+    if(!forumCanPost()){ toast("仅查看模式：只有管理员可以发话题"); return; }
     $("thread-form").reset(); $("tf-status").textContent="";
     tfAtts=[]; tfRefresh();
     $("thread-new-dlg").showModal();
@@ -2429,7 +2437,7 @@
       var t=r.data;
       curThread={ id:t.id, uid:t.user_id };
       $("td-title").textContent=t.title;
-      var canDel = sbUser && (t.user_id===sbUser.id || sbIsAdmin);
+      var canDel = sbIsAdmin;
       var tagChips=(t.tags||[]).length? ' <span class="t-chips" style="display:inline-flex;margin:0">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</span>' : "";
       $("td-meta").innerHTML = esc(t.nickname)+" · 发起于 "+esc(when(t.created_at))+tagChips+
         (canDel? ' <button type="button" class="td-del" id="td-del">删除</button>' : "")+
@@ -2556,10 +2564,10 @@
   function buildPostNode(p,id){
     var d=document.createElement("div"); d.className="reply";
     d.setAttribute("data-pid",p.id||"");
-    var delBtn=(sbUser&&(p.user_id===sbUser.id || sbIsAdmin))? '<button class="cmt-del" title="删除">×</button>':"";
-    var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
-    d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
-      '<button class="r-quote" title="引用回复">引用</button>'+delBtn+"</div>"+
+      var delBtn=sbIsAdmin? '<button class="cmt-del" title="删除">×</button>':"";
+      var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
+      d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
+            (forumCanPost()? '<button class="r-quote" title="引用回复">引用</button>':"")+delBtn+"</div>"+
       quoteBar+
       '<div class="cmt-body">'+esc(p.body)+"</div>"+renderAtts(p.attachments);
     if(delBtn){
@@ -2608,6 +2616,10 @@
       var b=document.createElement("button"); b.className="btn"; b.textContent="登录后参与回复";
       b.onclick=openCommunityLogin;
       box.appendChild(b); return;
+    }
+    if(!forumCanPost()){
+      var vh=document.createElement("div"); vh.className="hint"; vh.textContent="仅查看模式：目前只有管理员可以发言。";
+      box.appendChild(vh); return;
     }
     var st={ atts:[] };
     var qp=null;
