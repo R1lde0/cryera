@@ -9,8 +9,9 @@
 ### 档案
 - **多世界架构** —— 顶层合集页展示所有世界观，每卷独立分类、条目、时间轴
 - **内置编辑器** —— 登录后可在页面内新建/编辑/删除世界、分类、条目，无需改代码
-- **草稿机制** —— 所有编辑先存本地草稿，管理员一键「发布」同步到线上；发布后自动清空草稿，防误覆盖
+- **草稿机制** —— 所有编辑先存本地草稿，管理员一键「发布」同步到云端；发布后自动清空草稿，防误覆盖
 - **时间轴** —— 每卷可维护编年事件，点击直达对应条目
+- **登录墙** —— 存档数据存于 Supabase 并受行级安全（RLS）保护，匿名访问者拿不到任何内容，登录后才能浏览
 
 ### 账户与权限
 - 三种角色：**admin**（发布、管理用户）/ **editor**（编辑草稿）/ 游客（只读）
@@ -21,6 +22,7 @@
 - **讨论区** —— 发话题、回帖，支持图片 / 文件 / 语音附件与引用回复，标签筛选与置顶
 - 附件存 Supabase Storage（`forum` 桶，单文件 ≤10MB，最多 4 个），图片自动压缩
 - 邮箱验证码登录（Supabase 托管，自动注册），与编辑权限账号相互独立
+- **邮箱白名单** —— 只有白名单内（及管理员）的邮箱登录后可见内容；管理员可在「＋ → 邮箱白名单」中增删
 - 作者可删自己的内容，社区管理员可删任何内容
 
 ### 移动端
@@ -33,19 +35,20 @@
 | 层 | 实现 |
 |---|---|
 | 前端 | 单文件 `index.html`（原生 JS SPA，hash 路由） |
-| 数据 | `data.json`（世界、条目、用户），GitHub Contents API 提交发布 |
+| 数据 | Supabase `site_data` 表（RLS + 白名单保护），页面内发布 |
 | 社区后端 | Supabase（Postgres + RLS + 邮箱 OTP），建表脚本见 `supabase_setup.sql` |
 | 托管 | GitHub Pages + 自定义域名 cryera.com |
 
 ## 目录结构
 
 ```
-├── index.html            # 全站单文件应用
-├── data.json             # 世界观数据（发布产物）
-├── manifest.webmanifest  # PWA 清单
-├── apple-touch-icon.png  # iOS 图标
-├── icon-192/512.png      # PWA 图标
-└── supabase_setup.sql    # 社区数据库建表脚本
+├── index.html                 # 全站单文件应用
+├── manifest.webmanifest       # PWA 清单
+├── apple-touch-icon.png       # iOS 图标
+├── icon-192/512.png           # PWA 图标
+├── supabase_setup.sql         # 社区数据库建表脚本（迁移 1-3）
+├── migration4_loginwall.sql   # 迁移 4：登录墙 + 邮箱白名单
+└── data.json                  # 旧版数据文件（迁移到 Supabase 后可删）
 ```
 
 ## 本地开发
