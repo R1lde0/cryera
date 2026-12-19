@@ -3060,11 +3060,16 @@
         openMsgMenu({clientX:x,clientY:y,touch:true},p,d);
       },480);
     },{passive:true});
-    d.addEventListener("touchmove",function(){ clearTimeout(lpTimer); },{passive:true});
-    d.addEventListener("touchcancel",function(){ clearTimeout(lpTimer); },{passive:true});
+    d.addEventListener("touchmove",function(){ clearTimeout(lpTimer); lpFired=0; },{passive:true});
+    d.addEventListener("touchcancel",function(){ clearTimeout(lpTimer); lpFired=0; },{passive:true});
     d.addEventListener("touchend",function(ev){
       clearTimeout(lpTimer);
-      if(lpFired){ ev.preventDefault(); } /* 阻止长按后的合成 click 把菜单瞬间关掉 */
+      /* 只拦截长按后瞬间（<900ms）的合成 click；随后立即复位，否则这条消息里
+         之后所有按钮（编辑的取消/保存等）的点按都会被误拦 */
+      if(lpFired){
+        if(Date.now()-lpFired<900){ ev.preventDefault(); }
+        lpFired=0;
+      }
       d.classList.remove("lp-hold");
     },{passive:false});
     return d;
