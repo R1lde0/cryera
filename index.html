@@ -972,7 +972,7 @@
             <div id="cmt-list"></div>
             <div class="cmt-editor" id="cmt-editor"></div>
           </div>
-          <div class="wsd-nav">
+          <div class="wsd-nav" id="wsd-nav">
             <button id="wsd-prev" hidden>← 上一篇</button>
             <button id="wsd-next" hidden>下一篇 →</button>
           </div>
@@ -1982,15 +1982,18 @@
     /* 分类 chips（计数始终按全卷统计，不随搜索变化） */
     var chips=$("wsb-chips"); chips.innerHTML="";
     function cntOf(cid){ var n=0; all.forEach(function(e){ if((e.category||"")===cid) n++; }); return n; }
-    function mkChip(cid,label){
+    function mkChip(cid,label,n){
       var b=document.createElement("button");
       b.className="wsb-chip"+(state.cat===cid?" on":"");
-      b.innerHTML=esc(label)+'<i>· '+cntOf(cid)+"</i>";
+      b.innerHTML=esc(label)+'<i>· '+n+"</i>";
       b.onclick=function(){ state.cat=cid; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); renderTimeline(); };
       chips.appendChild(b);
     }
-    mkChip("all","全部");
-    (w.categories||[]).forEach(function(c){ mkChip(c.id||"",c.name||"未分类"); });
+    mkChip("all","全部",all.length);
+    (w.categories||[]).forEach(function(c){ mkChip(c.id||"",c.name||"未分类",cntOf(c.id||"")); });
+    /* 默认选中：当前选中不在列表里时自动选第一条（先定选中再建列表，保证高亮） */
+    var valid=null; list.forEach(function(e){ if(e.id===state.sel) valid=e; });
+    if(!valid && list.length){ state.sel=list[0].id; valid=list[0]; }
     /* 条目列表（两行节选卡） */
     var lb=$("wsb-list"); lb.innerHTML="";
     if(!list.length){
@@ -2007,9 +2010,6 @@
         lb.appendChild(d);
       });
     }
-    /* 默认选中：当前选中不在列表里时自动选第一条 */
-    var valid=null; list.forEach(function(e){ if(e.id===state.sel) valid=e; });
-    if(!valid && list.length){ state.sel=list[0].id; valid=list[0]; }
     renderEntryDetail(valid? valid.id : null);
   }
 
