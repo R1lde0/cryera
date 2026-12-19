@@ -2418,7 +2418,8 @@
           d.onclick=function(){ openThread(t.id); };
           box.appendChild(d);
         });
-        if(window.scrollY!==sy) window.scrollTo(0,sy);
+        /* 话题页里列表是隐藏的，此时绝不碰滚动位置（否则会跟发送后的自动滚底打架） */
+        if(state.viewThread!=="thread" && window.scrollY!==sy) window.scrollTo(0,sy);
       });
   }
   function openThread(id){
