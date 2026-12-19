@@ -678,6 +678,12 @@
   body.forum-open #site-title, body.thread-open #site-title,
   body.forum-open .lede, body.thread-open .lede,
   body.forum-open .meta-row, body.thread-open .meta-row{display:none}
+  /* 讨论区顶栏吸顶：放样式表末尾用高优先级选择器，防被前面规则覆盖（top 显式 0px 不依赖 env()） */
+  body.thread-open .frame #view-thread .ts-head{
+    position:sticky; top:0; z-index:40;
+    background:var(--surface); border-bottom:0.5px solid var(--border);
+    padding:10px 0; margin:0 0 16px;
+  }
 </style>
 </head>
 <body>
