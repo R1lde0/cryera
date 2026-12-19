@@ -319,6 +319,10 @@
     border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface);
   }
   .form textarea{resize:vertical; line-height:1.7}
+  /* iOS 聚焦输入框时不再自动放大页面：触屏设备所有输入控件字号 ≥16px */
+  @media (pointer:coarse){
+    input, select, textarea, [contenteditable]{ font-size:16px !important; }
+  }
   .form .hint{font-size:12px; color:var(--fg-3); margin-top:5px}
   .form-row{display:flex; gap:12px}
   .form-row>div{flex:1}
