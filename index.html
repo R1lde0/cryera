@@ -319,6 +319,9 @@
   .rail .rl-logo{cursor:pointer; margin-bottom:6px; color:var(--accent)}
   .rail .spacer{flex:1}
   @media(min-width:1100px){
+    /* 内容区铺满应用框，不再居中收窄（两边空旷问题） */
+    .wrap{max-width:none; padding:0 30px}
+    .ts-editor .cmt-editor{max-width:none; padding:0 30px}
     /* 浮动图标栏：圆角小面板，与应用框并排 */
     .rail{display:flex; top:12px; bottom:12px; left:12px; width:56px;
       border:0.5px solid var(--border); border-radius:16px}
