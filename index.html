@@ -653,10 +653,6 @@
 <footer>
   <div class="wrap">
     <span id="foot-left">灰色潮汐 Cryera · 世界观存档</span>
-    <span>
-      <a href="https://github.com/R1lde0/cryera" target="_blank" rel="noopener">GitHub</a>
-      · <a href="/data.json">data.json</a>
-    </span>
   </div>
 </footer>
 
@@ -1246,7 +1242,7 @@
     ev.stopPropagation();
     var m=$("user-menu"), f=$("fab-menu");
     f.classList.remove("on");
-    if(!state.user){ $("login-form").reset(); $("login-status").textContent=""; $("login-dlg").showModal(); return; }
+    if(!state.user){ closeMenus(); openCommunityLogin(); return; }
     var on=m.classList.contains("on");
     closeMenus();
     if(on) return;
@@ -1975,7 +1971,7 @@
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
       syncNickFromProfile();
       renderCmtEditor(); renderTReplyEditor();
-      if(sbUser) presenceStart(); else presenceStop();
+      if(sbUser) presenceStart(); else { presenceStop(); forumLiveStart(); }
     });
     sb.auth.onAuthStateChange(function(ev,sess){
       sbUser=(sess&&sess.user)? sess.user:null;
@@ -2127,9 +2123,15 @@
     sb.from("allowed_emails").select("email").then(function(rw){
       var ok=sbIsAdmin || (rw.data && rw.data.length>0);
       if(!ok){
-        siteLoaded=false; setData(EMPTY);
-        showLock("此邮箱未获授权：请让站长在「头像菜单 → 成员管理」里把 "+esc(clEmail||"你的邮箱")+" 加进来。");
-        done(); return;
+        /* 白名单外的登录：降级为访客——内容公开可看，只是没有编辑权 */
+        try{ sb.auth.signOut(); }catch(e){}
+        sbUser=null; sbRole=""; sbIsAdmin=false;
+        try{ localStorage.removeItem(LS_NICK); }catch(e){}
+        loadSiteData(function(okData){
+          if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
+          enterSite(); done();
+        });
+        return;
       }
       loadSiteData(function(okData){
         if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
@@ -2819,10 +2821,12 @@
   showLoading();
   sbRestore(function(user){
     if(user){ bootAuth(function(){}); return; }
-    /* 未登录：不上任何数据，显示锁屏 */
-    setData(EMPTY);
-    afterLoad();
-    showLock(!sbReady? "社区服务暂时不可用，请稍后刷新重试。" : undefined);
+    /* 访客：内容公开浏览，登录仅用于编辑权限 */
+    loadSiteData(function(okData){
+      if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
+      enterSite();
+      if(!okData && !sbReady) showLock("社区服务暂时不可用，请稍后刷新重试。");
+    });
   });
 
   function afterLoad(){
@@ -2831,10 +2835,6 @@
     sbInitSession();
     if(state.viewForum==="forum") renderForum();
     if(pendingThreadId){ openThread(pendingThreadId); pendingThreadId=null; }
-    if(siteLoaded && !USERS.length){
-      /* 首次使用：创建管理员（不可关闭，直到创建） */
-      $("init-dlg").showModal();
-    }
   }
   /* iOS：键盘弹出时 visualViewport 缩小但布局视口不变，固定底部的回复框会被键盘盖住。
      监听 visualViewport，把回复框抬到键盘正上方 */
