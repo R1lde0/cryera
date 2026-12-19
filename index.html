@@ -599,16 +599,15 @@
   header,.draftbar,.toolbar{flex:none}
   main{flex:1}
   footer{margin-top:auto}
-  /* 主页右下角悬浮 ＋ 新建世界（桌面端） */
-  .home-fab{display:none; position:fixed; right:26px; bottom:22px; z-index:46;
-    width:46px; height:46px; border-radius:50%; border:1px solid var(--accent);
+  /* 主页右下角悬浮 ＋ 操作菜单 */
+  .home-fabwrap{position:fixed; right:26px; bottom:22px; z-index:46; display:none}
+  .home-fab{display:flex; width:46px; height:46px; border-radius:50%; border:1px solid var(--accent);
     background:var(--accent); color:#fff; font-size:22px; line-height:1; cursor:pointer;
     align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.16);
     padding:0}
   .home-fab:hover{opacity:.92}
-  @media(min-width:1100px){
-    body.canedit:not(.inworld):not(.forum-open):not(.thread-open) .home-fab{display:flex}
-  }
+  body.canedit:not(.inworld):not(.forum-open):not(.thread-open) .home-fabwrap{display:block}
+  .home-fabwrap .popmenu{top:auto; bottom:calc(100% + 10px); left:auto; right:0}
   #toc-btn{margin-left:auto}
   .toc-list{max-height:62vh; overflow-y:auto; padding:2px}
   .toc-group{margin-bottom:16px}
@@ -673,7 +672,7 @@
   </button>
   <div class="spacer"></div>
 </nav>
-<button class="home-fab" id="home-fab" title="新建世界" aria-label="新建世界">＋</button>
+<div class="fabwrap home-fabwrap"><button class="home-fab" id="home-fab" title="操作菜单" aria-label="操作菜单">＋</button><div class="popmenu" id="home-fab-menu"></div></div>
 
 <div class="frame">
 
@@ -1414,6 +1413,7 @@
   function closeMenus(){
     $("fab-menu").classList.remove("on");
     $("user-menu").classList.remove("on");
+    $("home-fab-menu").classList.remove("on");
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
@@ -1424,21 +1424,29 @@
       b.textContent=label; b.onclick=function(){ closeMenus(); fn(); };
       m.appendChild(b);
     }
-    function sep(){ var h=document.createElement("hr"); m.appendChild(h); }
+    /* 卷内 ＋：只留条目级操作 */
     item("＋ 新建条目", function(){ openEntryForm(null, state.cat==="all"? "":state.cat); });
-    item("＋ 新建世界", function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); });
     if(canEditWorld(curWorld())) item("⚙ 管理当前世界", openWorldForm);
-    sep();
+  }
+  /* 主页右下角 ＋：全局操作 */
+  function buildHomeFabMenu(){
+    var m=$("home-fab-menu"); m.innerHTML="";
+    if(!canEdit()) return;
+    function item(label,fn){
+      var b=document.createElement("button");
+      b.textContent=label; b.onclick=function(){ closeMenus(); fn(); };
+      m.appendChild(b);
+    }
+    function sep(){ var h=document.createElement("hr"); m.appendChild(h); }
+    item("＋ 新建世界", function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); });
     item("导出 JSON", doExport);
     item("导入 JSON", function(){ $("file").click(); });
     if(sbIsOwner()){
       sep();
       item("成员管理", openWl);
     }
-    if(canEdit()){
-      sep();
-      item("⬆ 发布", openPub);
-    }
+    sep();
+    item("⬆ 发布", openPub);
   }
   $("fab").onclick=function(ev){
     ev.stopPropagation();
@@ -2574,7 +2582,15 @@
   $("rl-logo").onclick=goHome;
   $("rl-home").onclick=goHome;
   $("rl-forum").onclick=openForum;
-  $("home-fab").onclick=function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); };
+  $("home-fab").onclick=function(ev){
+    ev.stopPropagation();
+    var m=$("home-fab-menu");
+    var on=m.classList.contains("on");
+    closeMenus();
+    if(on) return;
+    buildHomeFabMenu();
+    m.classList.add("on");
+  };
   $("home-forum-btn").onclick=openForum;
   $("home-new-btn").onclick=function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); };
   $("forum-back").onclick=closeForum;
