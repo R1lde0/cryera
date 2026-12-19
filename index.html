@@ -2640,11 +2640,12 @@
   function buildPostNode(p,id){
     var d=document.createElement("div"); d.className="reply";
     d.setAttribute("data-pid",p.id||"");
-    var locked = curThread && curThread.view_only && !sbIsMod() && curThread.uid!==sbUser.id;
-    var delBtn=(sbUser&&!locked&&(p.user_id===sbUser.id || sbIsMod()))? '<button class="cmt-del" title="删除">×</button>':"";
+    /* 能否在此话题回复：需登录，且（非仅查看 或 自己是管理员级 或 自己是话题作者） */
+    var canReply = !!sbUser && !(curThread && curThread.view_only && !sbIsMod() && curThread.uid!==sbUser.id);
+    var delBtn=(sbUser&&(p.user_id===sbUser.id || sbIsMod()))? '<button class="cmt-del" title="删除">×</button>':"";
     var quoteBar=p.quote? '<div class="quote-bar"><span class="q-who">↩ '+esc(p.quote.nickname||"")+'</span>'+esc((p.quote.text||"").slice(0,120))+'</div>' : "";
     d.innerHTML='<div class="cmt-top"><b>'+esc(p.nickname)+"</b><span class='when'>"+esc(when(p.created_at))+"</span>"+
-      (locked? "":'<button class="r-quote" title="引用回复">引用</button>')+delBtn+"</div>"+
+      (canReply? '<button class="r-quote" title="引用回复">引用</button>':"")+delBtn+"</div>"+
       quoteBar+
       '<div class="cmt-body">'+esc(p.body)+"</div>"+renderAtts(p.attachments);
     if(delBtn){
