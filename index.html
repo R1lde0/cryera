@@ -361,6 +361,7 @@
     .lede{font-size:14.5px}
     .meta-row{margin-top:16px; gap:8px 16px}
     .wrap{padding:0 15px}
+    .ts-editor .cmt-editor{padding:0 15px}
     .grid{grid-template-columns:1fr}
     .dlg-inner{padding:24px 18px 22px}
     /* 行1：返回 + 搜索；用户固定在头部右上角 */
@@ -457,9 +458,11 @@
   .ts-page h2{font-family:var(--font-serif); font-size:25px; font-weight:500; margin:0 0 6px; line-height:1.25}
   .ts-page .dlg-meta{margin-bottom:16px}
   .ts-cmt{border-top:0; margin-top:0; padding-top:4px}
-  .ts-editor{position:sticky; bottom:0; margin-top:auto; background:var(--bg); border-top:1px solid var(--border);
-    padding:10px 0 calc(10px + env(safe-area-inset-bottom)); z-index:5}
-  .ts-editor .cmt-editor{margin-top:0}
+  .ts-editor{position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--border);
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom)); z-index:5;
+    box-shadow:0 -8px 24px rgba(0,0,0,.05)}
+  .ts-editor .cmt-editor{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+  body.thread-open #view-thread{padding-bottom:250px}
   .cmt-editor textarea{width:100%; background:var(--surface-2); color:var(--fg); border:1px solid var(--border-2);
     border-radius:var(--radius); padding:9px 11px; font-family:var(--font-sans); font-size:13.5px; line-height:1.6;
     resize:vertical; min-height:60px; outline:none}
