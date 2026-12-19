@@ -774,6 +774,19 @@
   .rp-send:disabled{opacity:.6}
   .att-chip.rec-on{color:var(--danger); border-color:var(--danger)}
 
+  /* ===== 追加修复（置于样式表末尾保证优先级） ===== */
+  /* 1) 桌面端左下角账号头像任何页面常显可点（旧规则 forum-open/thread-open/inworld 隐藏是手机端逻辑，别压桌面） */
+  @media(min-width:1100px){
+    body.forum-open .topright, body.thread-open .topright, body.inworld .topright{display:flex}
+  }
+  /* 2) ＋拓展菜单锚定在输入胶囊内：absolute 定位随键盘抬升/落回自动跟随，不再 JS 算坐标 */
+  .rp-pill{position:relative}
+  .rp-pill>.lp-menu{position:absolute; left:0; bottom:calc(100% + 10px); top:auto; z-index:80}
+  /* 3) 话题页桌面端底部回复条与右侧话题面板同色，消除色差 */
+  @media(min-width:1100px){
+    body.thread-open .frame .ts-editor{background:var(--surface); border-top-color:transparent}
+  }
+
 </style>
 </head>
 <body>
@@ -1576,7 +1589,13 @@
     $("user-menu").classList.remove("on");
     $("home-fab-menu").classList.remove("on");
     $("lp-menu").classList.remove("on");
-    $("rp-menu").classList.remove("on");
+    var rm=$("rp-menu"); if(rm) rm.classList.remove("on"); /* 可能被输入区重建冲掉，判空 */
+  }
+  /* 确保 ＋拓展菜单元素存在（输入区 innerHTML 重建会把挂进去的菜单一并清掉） */
+  function ensureRpMenu(){
+    var m=$("rp-menu");
+    if(!m){ m=document.createElement("div"); m.id="rp-menu"; m.className="lp-menu"; document.body.appendChild(m); }
+    return m;
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
@@ -2729,7 +2748,7 @@
     plus.setAttribute("aria-label","更多功能");
     plus.onclick=function(ev){
       ev.stopPropagation();
-      var m=$("rp-menu");
+      var m=ensureRpMenu();
       if(m.classList.contains("on")){ closeMenus(); return; }
       closeMenus();
       m.innerHTML="";
@@ -2741,11 +2760,9 @@
       }
       item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
       item("退出登录",communityLogout,"danger");
+      m.style.left=""; m.style.top="";
+      bar.appendChild(m);
       m.classList.add("on");
-      var r=plus.getBoundingClientRect(), mr=m.getBoundingClientRect();
-      var left=Math.min(r.left, window.innerWidth-mr.width-10);
-      var top=r.top-mr.height-8; if(top<10) top=r.bottom+8;
-      m.style.left=left+"px"; m.style.top=top+"px";
     };
     var bar=document.createElement("div"); bar.className="rp-pill";
     bar.appendChild(plus); bar.appendChild(ta); bar.appendChild(send);
@@ -3309,7 +3326,7 @@
     plus.setAttribute("aria-label","更多功能");
     plus.onclick=function(ev){
       ev.stopPropagation();
-      var m=$("rp-menu");
+      var m=ensureRpMenu();
       if(m.classList.contains("on")){ closeMenus(); return; }
       closeMenus();
       m.innerHTML="";
@@ -3324,11 +3341,10 @@
       item(rec.active? "■ 结束录音":"🎤 语音",recStartFn);
       item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
       item("退出登录",communityLogout,"danger");
+      /* 挂进胶囊内做 absolute 锚定，随键盘抬升自动跟随；清掉历史内联坐标 */
+      m.style.left=""; m.style.top="";
+      bar.appendChild(m);
       m.classList.add("on");
-      var r=plus.getBoundingClientRect(), mr=m.getBoundingClientRect();
-      var left=Math.min(r.left, window.innerWidth-mr.width-10);
-      var top=r.top-mr.height-8; if(top<10) top=r.bottom+8;
-      m.style.left=left+"px"; m.style.top=top+"px";
     };
     var bar=document.createElement("div"); bar.className="rp-pill";
     bar.appendChild(plus); bar.appendChild(ta); bar.appendChild(send);
