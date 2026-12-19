@@ -496,9 +496,6 @@
     border-left:2px solid var(--border)}
   .toc-entry:hover{color:var(--accent); border-color:var(--accent)}
   .toc-sub{font-family:var(--font-mono); font-size:11px; color:var(--fg-3); white-space:nowrap}
-  .toc-arrow{font-family:var(--font-mono); font-size:11px; color:var(--fg-3); width:16px; flex:none}
-  .toc-entry2{padding-left:34px; font-size:12.5px; color:var(--fg-3); border-left-color:var(--border-2)}
-  .toc-entry2:hover{color:var(--accent)}
   body.forum-open .toolbar, body.thread-open .toolbar{display:none}
   body.forum-open .topright, body.thread-open .topright{display:none}
   body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
@@ -1346,46 +1343,19 @@
   });
 
   /* ---------- 目录 ---------- */
-  var tocExpand={}; /* 主页目录里展开的合集（按世界 id） */
   $("toc-btn").addEventListener("click", function(){
     var box=$("toc-list"); box.innerHTML="";
     if(state.screen==="home"){
+      /* 主页目录：合集名单，点击直达 */
       $("toc-world").textContent="全部合集";
       if(!WORLDS.length){
         box.innerHTML='<div class="empty"><strong>还没有世界</strong><span>创建第一卷后这里会出现目录。</span></div>';
       }
       WORLDS.forEach(function(w,i){
-        var wid=w.id||String(i);
         var gd=document.createElement("div"); gd.className="toc-group";
-        var open=!!tocExpand[wid];
-        var head='<div class="toc-cat" data-wid="'+esc(wid)+
-          '"><span class="toc-arrow">'+(open?"▾":"▸")+"</span><span>"+esc(w.name||"未命名卷")+
-          '</span><span class="toc-count">'+(w.entries||[]).length+" 条</span></div>";
-        if(open){
-          var rows="";
-          (w.categories||[]).forEach(function(c){
-            var items=(w.entries||[]).filter(function(e){ return e.category===c.id; });
-            if(!items.length) return;
-            rows+='<div class="toc-entry" data-w="'+i+'" data-cat="'+esc(c.id)+'">'+esc(c.name||"未分类")+
-              '<span class="toc-sub">'+items.length+" 条</span></div>";
-            items.forEach(function(e){
-              rows+='<div class="toc-entry toc-entry2" data-w="'+i+'" data-eid="'+esc(e.id)+'">'+esc(e.title)+"</div>";
-            });
-          });
-          var orphan=(w.entries||[]).filter(function(e){
-            var known=false; (w.categories||[]).forEach(function(c){ if(c.id===e.category) known=true; });
-            return !known;
-          });
-          if(orphan.length){
-            rows+='<div class="toc-entry" data-w="'+i+'" data-cat=""><span>未分类</span><span class="toc-sub">'+orphan.length+" 条</span></div>";
-            orphan.forEach(function(e){
-              rows+='<div class="toc-entry toc-entry2" data-w="'+i+'" data-eid="'+esc(e.id)+'">'+esc(e.title)+"</div>";
-            });
-          }
-          gd.innerHTML=head+rows;
-        }else{
-          gd.innerHTML=head;
-        }
+        gd.innerHTML='<div class="toc-cat" data-w="'+i+'"><span>'+esc(w.name||"未命名卷")+
+          '<span class="toc-sub">'+(w.entries||[]).length+" 条</span></span>"+
+          '<span class="toc-count">进入 →</span></div>';
         box.appendChild(gd);
       });
     }else{
@@ -1420,24 +1390,11 @@
   $("toc-list").addEventListener("click", function(ev){
     var t=ev.target.closest(".toc-cat")||ev.target.closest(".toc-entry");
     if(!t) return;
-    var wid=t.getAttribute("data-wid");
-    if(wid!=null){
-      /* 主页目录：点合集行折叠/展开，弹窗不关 */
-      tocExpand[wid]=!tocExpand[wid];
-      $("toc-btn").click();
-      return;
-    }
     $("toc-dlg").close();
     var wi=t.getAttribute("data-w");
     if(wi!=null){
-      var cid=t.getAttribute("data-cat");
-      var eid=t.getAttribute("data-eid");
+      /* 主页目录：一键进入合集 */
       enterWorld(parseInt(wi,10));
-      if(cid!=null){
-        state.cat=cid; state.view="catalog";
-        syncView(); renderTabs(); renderCatalog();
-      }
-      if(eid) openEntryView(eid, null);
       return;
     }
     if(t.classList.contains("toc-cat")) jumpToCat(t.getAttribute("data-cat"));
