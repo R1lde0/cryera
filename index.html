@@ -2619,6 +2619,20 @@
       $("init-dlg").showModal();
     }
   }
+  /* iOS：键盘弹出时 visualViewport 缩小但布局视口不变，固定底部的回复框会被键盘盖住。
+     监听 visualViewport，把回复框抬到键盘正上方 */
+  (function(){
+    var vv=window.visualViewport, ed=document.querySelector(".ts-editor");
+    if(!vv||!ed) return;
+    function fitKB(){
+      var overlap=document.documentElement.clientHeight - vv.height - vv.offsetTop;
+      if(overlap>5){ ed.style.transform="translateY(-"+overlap+"px)"; }
+      else{ ed.style.transform=""; }
+    }
+    vv.addEventListener("resize",fitKB);
+    vv.addEventListener("scroll",fitKB);
+    fitKB();
+  })();
 })();
 </script>
 </body>
