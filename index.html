@@ -1377,7 +1377,6 @@
             '<div class="wc-tile"><div class="k">分类</div><div class="v">'+((w.categories||[]).length)+'</div></div>'+
             '<div class="wc-tile"><div class="k">档案编号</div><div class="v mono">'+archiveCode(w,i)+'</div></div>'+
           "</div>"+
-          '<div class="wc-foot"><span class="enter">进入世界 →</span></div>'+
         "</div></div>";
       d.onclick=function(){ enterWorld(i); };
       d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); enterWorld(i); } };
