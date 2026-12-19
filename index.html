@@ -744,6 +744,17 @@
     .title-row{gap:10px}
     /* 手机端主页副标题「世界观存档」会被右上角头像压住只露半截，删掉 */
     header .eyebrow{display:none}
+    /* 手机端卷内头部栏目整体收窄：间距压缩 + 描述限行 */
+    .world-head{gap:8px; margin-bottom:16px; padding-bottom:10px}
+    .world-head h2{font-size:17px}
+    .world-head .desc{font-size:12px; display:-webkit-box; -webkit-box-orient:vertical;
+      -webkit-line-clamp:2; overflow:hidden; flex:1 1 100%}
+    .world-head .count{font-size:11px}
+    .cat-block{margin-bottom:26px}
+    .cat-head{gap:8px; padding-bottom:8px; margin-bottom:14px}
+    .cat-head h3{font-size:15px}
+    .cat-head .desc{font-size:12px; display:-webkit-box; -webkit-box-orient:vertical;
+      -webkit-line-clamp:1; overflow:hidden; flex:1 1 100%}
   }
 </style>
 </head>
