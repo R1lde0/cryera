@@ -444,6 +444,9 @@
   /* 登录墙锁屏 */
   #lock{position:fixed; inset:0; z-index:300; background:var(--bg); align-items:center; justify-content:center; padding:24px}
   #lock:not([hidden]){display:flex}
+  .spinner{width:26px; height:26px; border:3px solid var(--border); border-top-color:var(--accent);
+    border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 16px}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .lock-inner{max-width:420px; text-align:center; color:var(--fg-2)}
   .lock-inner h1{font-size:22px; margin:0 0 12px; color:var(--fg); letter-spacing:.02em}
   .lock-inner .btn{margin-top:16px}
@@ -636,9 +639,10 @@
 
 <div id="lock" hidden>
   <div class="lock-inner">
-    <h1>🔒 仅限受邀朋友</h1>
-    <p id="lock-msg">这个存档站不对外公开。请用邮箱验证码登录（邮箱需在白名单内）。</p>
-    <button class="btn primary" id="lock-login">邮箱验证码登录</button>
+    <div class="spinner" id="lock-spin"></div>
+    <h1 id="lock-title">正在加载档案…</h1>
+    <p id="lock-msg">连接云端存档中，请稍候。</p>
+    <button class="btn primary" id="lock-login" hidden>邮箱验证码登录</button>
     <div class="hint" id="lock-status" style="margin-top:10px"></div>
   </div>
 </div>
@@ -2023,12 +2027,25 @@
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
       if(sbUser){ syncNickFromProfile().then(function(){ cb(sbUser); }); }
       else cb(null);
-    });
+    }).catch(function(){ cb(null); });
   }
   /* ---------- 登录墙：站点数据走云端，未登录/未授权不上锁不放行 ---------- */
   var siteLoaded=false;
   var EMPTY={meta:{siteTitle:"灰色潮汐 Cryera",siteSubtitle:"世界观存档"},worlds:[],users:[]};
-  function showLock(msg){ $("lock").hidden=false; if(msg) $("lock-msg").textContent=msg; }
+  function showLoading(){
+    $("lock").hidden=false;
+    $("lock-spin").hidden=false;
+    $("lock-login").hidden=true;
+    $("lock-title").textContent="正在加载档案…";
+    $("lock-msg").textContent="连接云端存档中，请稍候。";
+  }
+  function showLock(msg){
+    $("lock").hidden=false;
+    $("lock-spin").hidden=true;
+    $("lock-login").hidden=false;
+    $("lock-title").textContent="🔒 仅限受邀朋友";
+    $("lock-msg").textContent=msg||"这个存档站不对外公开。请用邮箱验证码登录（邮箱需在白名单内）。";
+  }
   function hideLock(){ $("lock").hidden=true; }
   $("lock-login").onclick=function(){ openCommunityLogin(); };
   function loadSiteData(cb){
@@ -2060,7 +2077,10 @@
         if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
         enterSite(); done();
       });
-    }).catch(function(){ done(); });
+    }).catch(function(){
+      showLock("连接社区服务失败，请检查网络后刷新重试。");
+      done();
+    });
   }
 
   /* ----- 社区登录（邮箱验证码） ----- */
@@ -2678,12 +2698,13 @@
       try{ var sw=localStorage.getItem(LS_WORLD); if(sw!=null&&WORLDS[parseInt(sw,10)]){ state.world=parseInt(sw,10); } }catch(e){}
     }catch(e){ cachedData=null; setData(EMPTY); }
   }
+  showLoading();
   sbRestore(function(user){
     if(user){ bootAuth(function(){}); return; }
     /* 未登录：不上任何数据，显示锁屏 */
     setData(EMPTY);
     afterLoad();
-    showLock();
+    showLock(!sbReady? "社区服务暂时不可用，请稍后刷新重试。" : undefined);
   });
 
   function afterLoad(){
