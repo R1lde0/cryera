@@ -2224,8 +2224,18 @@
     return '<div class="att-grid">'+h+'</div>';
   }
   var rec={ active:false, mr:null, chunks:[], timer:null, t0:0, cancel:false };
+  /* 环境检测：某些壳拿不到麦克风，提前给出明确提示 */
+  function micBlockedEnv(){
+    var ua=navigator.userAgent;
+    if(/MicroMessenger/i.test(ua)) return "微信内置浏览器";
+    if(/MQQBrowser/i.test(ua) && /MicroMessenger|QQ\//i.test(ua)) return "QQ 内置浏览器";
+    if(/; wv\)/i.test(ua)) return "App 壳（如 Cryera.apk）";
+    return null;
+  }
   function recStart(onTick, onDone, onCancel){
     if(!navigator.mediaDevices || !window.MediaRecorder){ toast("此浏览器不支持录音"); return; }
+    var env=micBlockedEnv();
+    if(env){ toast("「"+env+"」拿不到麦克风。请复制 cryera.com 到系统浏览器（Chrome）打开再录音"); return; }
     navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
       var mime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"";
       var mr=new MediaRecorder(stream, mime?{ mimeType:mime }:undefined);
@@ -2240,7 +2250,10 @@
       };
       mr.start(250);
       rec.timer=setInterval(function(){ onTick(Math.floor((Date.now()-rec.t0)/1000)); }, 250);
-    }).catch(function(){ toast("无法访问麦克风（需要 HTTPS 与授权）"); });
+    }).catch(function(e){
+      var why=(e&&e.name==="NotAllowedError")? "权限被拒绝" : ((e&&e.name==="NotFoundError")? "设备上没有可用的麦克风" : "浏览器拒绝了麦克风请求");
+      toast("录音失败："+why+"。请在权限弹窗里点「允许」；若已永久拒绝，去浏览器 设置→网站设置→麦克风 里重新允许");
+    });
   }
   function recStop(cancel){ if(rec.active && rec.mr){ rec.cancel=!!cancel; rec.mr.stop(); } }
 
