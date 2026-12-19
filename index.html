@@ -846,7 +846,7 @@
     </div>
     <form class="form" id="pub-form">
       <div style="font-size:13.5px;color:var(--fg-2);margin-bottom:6px">
-        将把当前数据（<b id="pub-count"></b>）写入云端数据库，白名单内的朋友登录后立即可见。
+        将把当前数据（<b id="pub-count"></b>）写入云端数据库，发布后所有访客立即可见。
       </div>
       <div class="dlg-foot">
         <button type="submit" class="btn primary" id="pub-go">发布</button>
@@ -864,7 +864,7 @@
       <button class="dlg-close" data-close="wl-dlg" aria-label="关闭">×</button>
     </div>
     <div style="font-size:13px;color:var(--fg-2);margin-bottom:14px">
-      白名单内的邮箱登录后才能看到站点内容；管理员账号始终可见。
+      站点内容对所有人公开浏览；此名单只决定「谁能登录并获得编辑权限」。不在名单内的邮箱无法注册登录，访客不受影响。
     </div>
     <form class="form" id="wl-form">
       <label>添加邮箱</label>
@@ -1812,7 +1812,7 @@
       /* 关键：发布成功后清空本地草稿，避免旧草稿下次覆盖线上 */
       try{ localStorage.removeItem(LS_DATA); }catch(e){}
       hasDraft=false; showDraftbar();
-      st.textContent="✅ 发布成功！草稿已清空，白名单内的朋友登录后立即可见。";
+      st.textContent="✅ 发布成功！草稿已清空，所有访客立即可见。";
       toast("已发布，草稿已同步");
     });
   });
@@ -2097,8 +2097,8 @@
     $("lock").hidden=false;
     $("lock-spin").hidden=true;
     $("lock-login").hidden=false;
-    $("lock-title").textContent="🔒 仅限受邀朋友";
-    $("lock-msg").textContent=msg||"这个存档站不对外公开。请用邮箱验证码登录（邮箱需在白名单内）。";
+    $("lock-title").textContent="⚠️ 加载失败";
+    $("lock-msg").textContent=msg||"连接社区服务失败，请检查网络后刷新重试。";
   }
   function hideLock(){ $("lock").hidden=true; }
   $("lock-login").onclick=function(){ openCommunityLogin(); };
@@ -2220,7 +2220,7 @@
         (rp.data||[]).forEach(function(p){ if(p.email) roles[p.email.toLowerCase()]=p.role||"editor"; });
         var list=rw.data||[];
         if(!list.length){ box.innerHTML='<div class="hint">白名单为空（站长账号始终可见）。</div>'; return; }
-        box.innerHTML='<div class="hint" style="margin-bottom:6px">角色说明：站长=全部权限；管理员=除成员/白名单外全部；编辑者=发帖、锁自己话题、编辑自己的卷。角色在对方首次登录后可设置。</div>';
+        box.innerHTML='<div class="hint" style="margin-bottom:6px">角色说明：站长=全部权限；管理员=编辑所有卷、管理讨论区；编辑者=发帖回帖、锁定自己发起的话题、编辑自己的卷。任何人都能浏览站点，角色只决定编辑权限。角色在对方首次登录后可设置。</div>';
         list.forEach(function(e){
           var em=(e.email||"").toLowerCase();
           var ro=roles[em]||"editor";
