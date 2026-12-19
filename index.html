@@ -199,6 +199,8 @@
     transition:border-color .15s, transform .15s;
   }
   .card:hover{border-color:var(--border-2); transform:translateY(-1px)}
+  .card .ccat{display:block; font-family:var(--font-mono); font-size:11px;
+    letter-spacing:.08em; color:var(--fg-3); margin-bottom:6px; text-transform:uppercase}
   .card h4{
     font-family:var(--font-serif); font-size:18px; font-weight:500; margin:0 0 8px;
     display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
@@ -1437,6 +1439,31 @@
     }
     $("view-catalog").hidden=false; $("view-empty").hidden=true;
 
+    var q=state.q.trim();
+    function cardHTML(e){
+      var alias=(e.alias&&e.alias.length)? '<span class="alias">'+hl(e.alias.join(" · "),q)+"</span>":"";
+      var tags=(e.tags&&e.tags.length)? '<div class="tags">'+e.tags.map(function(t){ return '<span class="tag">'+hl(t,q)+"</span>"; }).join("")+"</div>":"";
+      var catTag = sq? '<span class="ccat">'+esc(catName(e.category)||"未分类")+"</span>":"";
+      return '<div class="card" data-id="'+esc(e.id)+'">'+
+        catTag+
+        "<h4>"+hl(e.title,q)+alias+"</h4>"+
+        "<p>"+hl(e.summary||"",q)+"</p>"+tags+
+        '<div class="card-actions">'+
+          '<button class="ed" data-act="edit" data-id="'+esc(e.id)+'">编辑</button>'+
+          '<button class="del" data-act="del" data-id="'+esc(e.id)+'">删除</button>'+
+        "</div></div>";
+    }
+
+    /* 搜索中：不再按分类分块，直接按相关性排成一个扁平列表 */
+    if(sq){
+      var sec=document.createElement("section"); sec.className="cat-block";
+      sec.innerHTML='<div class="cat-head"><h3>搜索结果</h3><span class="desc">按相关性排序</span>'+
+        '<span class="count">'+list.length+" 条</span></div>"+
+        '<div class="grid">'+list.map(cardHTML).join("")+"</div>";
+      wrap.appendChild(sec);
+      return;
+    }
+
     var groups=[];
     var order = state.cat==="all" ? (w.categories||[]).map(function(c){return c.id;}) : [state.cat];
     order.forEach(function(cid){
@@ -1451,7 +1478,6 @@
     });
     if(orphan.length) groups.push({cat:{id:"",name:"未分类",desc:"未归入任何分类的条目"}, items:orphan});
 
-    var q=state.q.trim();
     groups.forEach(function(g){
       var sec=document.createElement("section"); sec.className="cat-block";
       if(g.cat&&g.cat.id) sec.id="cat-sec-"+g.cat.id;
@@ -1460,20 +1486,7 @@
         '<span class="desc">'+esc(g.cat&&g.cat.desc?g.cat.desc:"")+"</span>"+
         addBtn+
         '<span class="count">'+g.items.length+" 条</span></div>";
-      var grid='<div class="grid">';
-      g.items.forEach(function(e){
-        var alias=(e.alias&&e.alias.length)? '<span class="alias">'+hl(e.alias.join(" · "),q)+"</span>":"";
-        var tags=(e.tags&&e.tags.length)? '<div class="tags">'+e.tags.map(function(t){ return '<span class="tag">'+hl(t,q)+"</span>"; }).join("")+"</div>":"";
-        grid+='<div class="card" data-id="'+esc(e.id)+'">'+
-          "<h4>"+hl(e.title,q)+alias+"</h4>"+
-          "<p>"+hl(e.summary||"",q)+"</p>"+tags+
-          '<div class="card-actions">'+
-            '<button class="ed" data-act="edit" data-id="'+esc(e.id)+'">编辑</button>'+
-            '<button class="del" data-act="del" data-id="'+esc(e.id)+'">删除</button>'+
-          "</div></div>";
-      });
-      grid+="</div>";
-      sec.innerHTML=head+grid;
+      sec.innerHTML=head+'<div class="grid">'+g.items.map(cardHTML).join("")+"</div>";
       wrap.appendChild(sec);
     });
   }
