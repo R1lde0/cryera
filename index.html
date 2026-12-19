@@ -756,6 +756,24 @@
     .cat-head .desc{font-size:12px; display:-webkit-box; -webkit-box-orient:vertical;
       -webkit-line-clamp:1; overflow:hidden; flex:1 1 100%}
   }
+  /* 回复/评论输入胶囊：＋ | 输入 | ↑ 发送（附件/语音/身份收进＋拓展） */
+  .rp-pill{display:flex; align-items:flex-end; gap:6px; background:var(--surface-2);
+    border:0.5px solid var(--border-2); border-radius:22px; padding:5px 6px 5px 6px; margin-top:8px}
+  .rp-pill textarea{flex:1; background:transparent; border:0; color:var(--fg); font:inherit;
+    font-size:14px; line-height:1.5; padding:6px 2px; resize:none; min-height:33px; max-height:132px;
+    width:auto; -webkit-appearance:none; appearance:none; display:block}
+  .rp-pill textarea:focus{outline:none; border:0}
+  .rp-plus{flex:none; width:34px; height:34px; border:0; background:transparent; color:var(--fg-2);
+    font-size:20px; line-height:1; cursor:pointer; border-radius:50%; padding:0;
+    display:flex; align-items:center; justify-content:center}
+  .rp-plus:hover{background:var(--border)}
+  .rp-send{flex:none; width:34px; height:34px; border:0; border-radius:50%; background:var(--accent);
+    color:#fff; font-size:16px; cursor:pointer; padding:0; line-height:1;
+    display:flex; align-items:center; justify-content:center}
+  .rp-send:hover{opacity:.92}
+  .rp-send:disabled{opacity:.6}
+  .att-chip.rec-on{color:var(--danger); border-color:var(--danger)}
+
 </style>
 </head>
 <body>
@@ -774,6 +792,7 @@
 </nav>
 <div class="fabwrap home-fabwrap"><button class="home-fab" id="home-fab" title="操作菜单" aria-label="操作菜单">＋</button><div class="popmenu" id="home-fab-menu"></div></div>
 <div class="lp-menu" id="lp-menu"></div>
+<div class="lp-menu" id="rp-menu"></div>
 
 <div class="frame">
 
@@ -1557,6 +1576,7 @@
     $("user-menu").classList.remove("on");
     $("home-fab-menu").classList.remove("on");
     $("lp-menu").classList.remove("on");
+    $("rp-menu").classList.remove("on");
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
@@ -2698,29 +2718,51 @@
       b.onclick=openCommunityLogin;
       box.appendChild(b); return;
     }
-    var ta=document.createElement("textarea"); ta.placeholder="写下你的评论…"; ta.rows=2;
-    var bar=document.createElement("div"); bar.className="cmt-bar";
-    var who=document.createElement("span"); who.className="cmt-who";
-    who.innerHTML="以 <b>"+esc(sbNick()||"…")+"</b> 发言";
-    who.title="点击修改昵称"; who.style.cursor="pointer"; who.onclick=renamePrompt;
-    var out=document.createElement("button"); out.className="cmt-del"; out.textContent="退出";
-    out.onclick=communityLogout;
-    var send=document.createElement("button"); send.className="btn primary"; send.textContent="发送";
+    var ta=document.createElement("textarea"); ta.placeholder="写下你的评论…"; ta.rows=1;
+    ta.addEventListener("input",function(){
+      ta.style.height="auto";
+      ta.style.height=Math.min(ta.scrollHeight,132)+"px";
+    });
+    var send=document.createElement("button"); send.type="button"; send.className="rp-send"; send.textContent="↑";
+    send.setAttribute("aria-label","发送评论");
+    var plus=document.createElement("button"); plus.type="button"; plus.className="rp-plus"; plus.textContent="＋";
+    plus.setAttribute("aria-label","更多功能");
+    plus.onclick=function(ev){
+      ev.stopPropagation();
+      var m=$("rp-menu");
+      if(m.classList.contains("on")){ closeMenus(); return; }
+      closeMenus();
+      m.innerHTML="";
+      function item(label,fn,cls){
+        var b=document.createElement("button"); if(cls) b.className=cls;
+        b.type="button"; b.textContent=label;
+        b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
+        m.appendChild(b);
+      }
+      item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
+      item("退出登录",communityLogout,"danger");
+      m.classList.add("on");
+      var r=plus.getBoundingClientRect(), mr=m.getBoundingClientRect();
+      var left=Math.min(r.left, window.innerWidth-mr.width-10);
+      var top=r.top-mr.height-8; if(top<10) top=r.bottom+8;
+      m.style.left=left+"px"; m.style.top=top+"px";
+    };
+    var bar=document.createElement("div"); bar.className="rp-pill";
+    bar.appendChild(plus); bar.appendChild(ta); bar.appendChild(send);
     send.onclick=function(){
     if(!sbUser){ toast("评论前请先登录社区"); return; }
       if(!curCmt) return;
       var v=ta.value.trim(); if(!v){ toast("评论不能为空"); return; }
       if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
-      send.disabled=true;
+      send.disabled=true; send.textContent="…";
       sb.from("comments").insert({ entry_id:curCmt.entry, world_id:curCmt.world, user_id:sbUser.id, nickname:sbNick(), body:v })
         .then(function(r){
-          send.disabled=false;
+          send.disabled=false; send.textContent="↑";
           if(r.error){ toast("发送失败："+r.error.message); return; }
-          ta.value=""; loadComments();
+          ta.value=""; ta.style.height="auto"; loadComments();
         });
     };
-    bar.appendChild(who); bar.appendChild(out); bar.appendChild(send);
-    box.appendChild(ta); box.appendChild(bar);
+    box.appendChild(bar);
   }
 
   /* ----- 讨论区 ----- */
@@ -3213,7 +3255,11 @@
       qp.querySelector(".qx").onclick=function(){ replyQuote=null; renderTReplyEditor(); };
       box.appendChild(qp);
     }
-    var ta=document.createElement("textarea"); ta.placeholder="写下你的回复…（可搭配图片/文件/语音）"; ta.rows=2;
+    var ta=document.createElement("textarea"); ta.placeholder="写下你的回复…"; ta.rows=1;
+    ta.addEventListener("input",function(){
+      ta.style.height="auto";
+      ta.style.height=Math.min(ta.scrollHeight,132)+"px";
+    });
     var prev=document.createElement("div");
     function refresh(){
       prev.innerHTML=st.atts.map(function(f,i){
@@ -3236,28 +3282,56 @@
     var fileIn=document.createElement("input"); fileIn.type="file"; fileIn.multiple=true; fileIn.hidden=true;
     imgIn.addEventListener("change",function(){ addFiles(this.files); this.value=""; });
     fileIn.addEventListener("change",function(){ addFiles(this.files); this.value=""; });
-    var bar=document.createElement("div"); bar.className="cmt-bar";
-    var mkBtn=function(txt,fn){ var x=document.createElement("button"); x.type="button"; x.className="r-quote"; x.textContent=txt; x.onclick=fn; return x; };
-    bar.appendChild(mkBtn("📷 图片",function(){ imgIn.click(); }));
-    bar.appendChild(mkBtn("📎 文件",function(){ fileIn.click(); }));
-    var recBtn=mkBtn("🎤 语音",function(){
+    /* 录音状态 chip（显示在附件区，点按结束） */
+    var recChip=null;
+    function recChipShow(s){ recChipRemove(); recChip=document.createElement("button"); recChip.type="button";
+      recChip.className="att-chip rec-on"; recChip.textContent="● "+s+"s 点按结束";
+      recChip.onclick=function(){ recStop(false); }; prev.appendChild(recChip); }
+    function recChipRemove(){ if(recChip&&recChip.parentNode) recChip.remove(); recChip=null; }
+    function recStartFn(){
       if(rec.active){ recStop(false); return; }
-      recBtn.textContent="● 0s 点按结束";
-      recStart(function(s){ recBtn.textContent="● "+s+"s 点按结束"; },
+      recStart(function(s){ recChipShow(s); },
         function(blob,dur){
-          recBtn.textContent="🎤 语音";
+          recChipRemove();
           if(dur<800){ toast("录音太短"); return; }
           var f=new File([blob], "voice."+(((blob.type||"").indexOf("mp4")>=0)?"m4a":"webm"), { type:blob.type||"audio/webm" });
           addFiles([f]);
         },
-        function(){ recBtn.textContent="🎤 语音"; });
-    });
-    var who=document.createElement("span"); who.className="cmt-who";
-    who.innerHTML="以 <b>"+esc(sbNick()||"…")+"</b> 发言";
-    who.title="点击修改昵称"; who.style.cursor="pointer"; who.onclick=renamePrompt;
-    var out=document.createElement("button"); out.className="cmt-del"; out.textContent="退出";
-    out.onclick=communityLogout;
-    var send=document.createElement("button"); send.className="btn primary"; send.textContent="回复";
+        function(){ recChipRemove(); });
+    }
+    /* 发送状态 chip（上传进度等） */
+    function statShow(t){ var s=document.createElement("span"); s.className="att-chip"; s.textContent=t; prev.appendChild(s); return s; }
+    /* 发送圆钮 */
+    var send=document.createElement("button"); send.type="button"; send.className="rp-send"; send.textContent="↑";
+    send.setAttribute("aria-label","发送回复");
+    /* ＋ 拓展菜单：图片/文件/语音/身份 */
+    var plus=document.createElement("button"); plus.type="button"; plus.className="rp-plus"; plus.textContent="＋";
+    plus.setAttribute("aria-label","更多功能");
+    plus.onclick=function(ev){
+      ev.stopPropagation();
+      var m=$("rp-menu");
+      if(m.classList.contains("on")){ closeMenus(); return; }
+      closeMenus();
+      m.innerHTML="";
+      function item(label,fn,cls){
+        var b=document.createElement("button"); if(cls) b.className=cls;
+        b.type="button"; b.textContent=label;
+        b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
+        m.appendChild(b);
+      }
+      item("📷 图片",function(){ imgIn.click(); });
+      item("📎 文件",function(){ fileIn.click(); });
+      item(rec.active? "■ 结束录音":"🎤 语音",recStartFn);
+      item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
+      item("退出登录",communityLogout,"danger");
+      m.classList.add("on");
+      var r=plus.getBoundingClientRect(), mr=m.getBoundingClientRect();
+      var left=Math.min(r.left, window.innerWidth-mr.width-10);
+      var top=r.top-mr.height-8; if(top<10) top=r.bottom+8;
+      m.style.left=left+"px"; m.style.top=top+"px";
+    };
+    var bar=document.createElement("div"); bar.className="rp-pill";
+    bar.appendChild(plus); bar.appendChild(ta); bar.appendChild(send);
     send.onclick=function(){
       if(!curThread) return;
       var v=ta.value.trim();
@@ -3265,25 +3339,26 @@
       if(!sbNick()){ var n=prompt("给自己起个昵称："); if(!n) return; setNick(n.trim()); }
       var q=replyQuote; replyQuote=null;
       var files=st.atts.slice(); st.atts=[];
-      send.disabled=true; send.textContent=files.length? "上传中 0/"+files.length : "发送中…";
+      send.disabled=true; send.textContent="…";
+      var statEl=statShow(files.length? "上传中 0/"+files.length : "发送中…");
       var seq=Promise.resolve(), done=[];
       files.forEach(function(f){
         seq=seq.then(function(){ return uploadAtt(f); }).then(function(a){
           done.push(a);
-          send.textContent="上传中 "+done.length+"/"+files.length;
+          if(statEl&&statEl.parentNode) statEl.textContent="上传中 "+done.length+"/"+files.length;
         });
       });
       seq.then(function(){
         return sb.from("posts").insert({ thread_id:curThread.id, user_id:sbUser.id, nickname:sbNick(), body:v, quote:q||null, attachments:done }).select();
       }).then(function(r){
-        var done=function(){ send.disabled=false; send.textContent="回复"; };
+        var done=function(){ send.disabled=false; send.textContent="↑"; if(statEl&&statEl.parentNode) statEl.remove(); };
         if(r.error){ toast("发送失败："+r.error.message); done(); return; }
         /* 不重建列表和输入框：直接追加新回复，滚动位置和键盘状态都保持 */
         var np=(r.data && !Array.isArray(r.data))? r.data : (r.data? r.data[0] : null);
         if(np && np.id){
           try{
             appendPost(np);
-            ta.value=""; st.atts=[]; refresh();
+            ta.value=""; ta.style.height="auto"; st.atts=[]; refresh();
             if(qp) qp.remove();
             done();
             renderForum();
@@ -3293,7 +3368,7 @@
           }catch(e){ done(); fetchPosts(curThread.id); }
         }else{
           /* 兜底：个别环境 insert 不返回行，重拉列表；按钮与输入框同样复位 */
-          ta.value=""; st.atts=[]; refresh();
+          ta.value=""; ta.style.height="auto"; st.atts=[]; refresh();
           if(qp) qp.remove();
           done();
           fetchPosts(curThread.id);
@@ -3301,12 +3376,12 @@
         }
       }).catch(function(e){
         toast("上传失败："+(e.message||"未知错误"));
-        send.disabled=false; send.textContent="回复";
+        send.disabled=false; send.textContent="↑";
+        if(statEl&&statEl.parentNode) statEl.remove();
         st.atts=files; refresh();
       });
     };
-    bar.appendChild(recBtn); bar.appendChild(who); bar.appendChild(out); bar.appendChild(send);
-    box.appendChild(ta); box.appendChild(prev); box.appendChild(bar);
+    box.appendChild(prev); box.appendChild(bar);
     box.appendChild(imgIn); box.appendChild(fileIn);
   }
 
