@@ -475,7 +475,9 @@
     resize:vertical; min-height:60px; outline:none}
   .cmt-editor textarea:focus{border-color:var(--accent)}
   .cmt-bar{display:flex; gap:10px; align-items:center; margin-top:8px}
-  .cmt-who{font-size:12px; color:var(--fg-3); margin-right:auto}
+  .cmt-who{font-size:12px; color:var(--fg-3); margin-right:auto; cursor:pointer}
+  .cmt-who b{border-bottom:1px dashed var(--border-2)}
+  .cmt-who:hover b{color:var(--accent)}
   .forum-bar{display:flex; justify-content:space-between; margin:0 0 14px}
   .forum-back-desk{display:none}
   @media (min-width:681px){ .forum-back-desk{display:inline-block} }
@@ -1902,9 +1904,22 @@
   }
   function setNick(n){
     try{ localStorage.setItem(LS_NICK,n); }catch(e){}
-    if(sbUser) sb.from("profiles").upsert({ id:sbUser.id, nickname:n });
+    if(sbUser) sb.from("profiles").upsert({ id:sbUser.id, nickname:n })
+      .then(function(r){ if(r.error) toast("云端昵称保存失败："+r.error.message); });
     if(presenceChannel) presenceChannel.track({nickname:n});
     if(presenceChannel) onlineRender();
+  }
+  /* 点击「以 xx 发言」改名：提示输入新昵称，原地刷新显示（不重建编辑器，不丢草稿） */
+  function renamePrompt(){
+    var cur=sbNick()||"";
+    var n=prompt("新的昵称（显示在评论和回复旁）：", cur);
+    if(n==null) return;
+    n=n.trim();
+    if(!n){ toast("昵称不能为空"); return; }
+    if(n===cur) return;
+    setNick(n);
+    Array.prototype.forEach.call(document.querySelectorAll(".cmt-who b"),function(b){ b.textContent=n; });
+    toast("昵称已改为："+n);
   }
   function when(d){
     if(!d) return "";
@@ -2239,6 +2254,7 @@
     var bar=document.createElement("div"); bar.className="cmt-bar";
     var who=document.createElement("span"); who.className="cmt-who";
     who.innerHTML="以 <b>"+esc(sbNick()||"…")+"</b> 发言";
+    who.title="点击修改昵称"; who.style.cursor="pointer"; who.onclick=renamePrompt;
     var out=document.createElement("button"); out.className="cmt-del"; out.textContent="退出";
     out.onclick=communityLogout;
     var send=document.createElement("button"); send.className="btn primary"; send.textContent="发送";
@@ -2642,6 +2658,7 @@
     });
     var who=document.createElement("span"); who.className="cmt-who";
     who.innerHTML="以 <b>"+esc(sbNick()||"…")+"</b> 发言";
+    who.title="点击修改昵称"; who.style.cursor="pointer"; who.onclick=renamePrompt;
     var out=document.createElement("button"); out.className="cmt-del"; out.textContent="退出";
     out.onclick=communityLogout;
     var send=document.createElement("button"); send.className="btn primary"; send.textContent="回复";
