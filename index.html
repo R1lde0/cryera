@@ -296,11 +296,18 @@
   .wc-code{font-size:11px; color:var(--fg-3)}
   .wc-code .mono{font-family:var(--font-mono); color:var(--fg)}
   .worldcard .enter{
-    margin-top:0; font-size:13px; color:var(--accent);
-    border:0.5px solid transparent; background:var(--accent-soft);
+    margin-top:0; font-size:13px; color:#fff;
+    border:0.5px solid var(--accent); background:var(--accent);
     padding:6px 16px; border-radius:999px; white-space:nowrap; flex:none;
   }
-  .worldcard.compact .enter{background:transparent; border-color:var(--border-2); color:var(--fg-2)}
+  .worldcard.compact{flex-direction:row; align-items:center; gap:12px; padding:13px 20px}
+  .wc-row{display:flex; align-items:center; gap:12px; min-width:0; flex:1}
+  .wc-row h3{flex:none; margin:0; font-size:15.5px}
+  .wc-row .wc-sub{font-family:var(--font-mono); font-size:11.5px; color:var(--fg-3); white-space:nowrap}
+  .wc-row .enter{margin-left:auto}
+  .worldcard .enter.ghost{background:transparent; color:var(--accent); border-color:var(--accent-soft)}
+  /* 条目弹窗：上一篇 / 下一篇 */
+  .dlg-nav{display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:0.5px solid var(--border)}
   .backbtn{display:none; white-space:nowrap}
   body.inworld .backbtn{display:inline-block}
   body.forum-open .fabwrap{display:none !important}
@@ -824,6 +831,10 @@
       <button class="btn" id="dlg-edit">编辑</button>
       <button class="btn danger" id="dlg-del">删除</button>
     </div>
+    <div class="dlg-nav">
+      <button class="btn" id="dlg-prev" hidden>← 上一篇</button>
+      <button class="btn" id="dlg-next" hidden>下一篇 →</button>
+    </div>
   </div>
 </dialog>
 
@@ -1339,16 +1350,23 @@
       var d=document.createElement("div");
       d.className="worldcard"+(i>0?" compact":""); d.setAttribute("role","button"); d.tabIndex=0;
       var n=(w.entries||[]).length;
-      d.innerHTML=
-        '<div class="wc-top"><p class="wc-pass">存档证 — ARCHIVE PASS</p><span class="wc-badge">公开</span></div>'+
-        '<div class="wc-mid"><h3>'+esc(w.name||"未命名世界")+'</h3>'+
-          '<div class="wc-num"><div class="n">'+n+'</div><div class="k">条目</div></div></div>'+
-        '<p class="wdesc">'+esc(w.desc||"进入查看全部条目。")+"</p>"+
-        '<div class="wc-stats">'+
-          '<div class="wc-tile"><div class="k">分类</div><div class="v">'+((w.categories||[]).length)+'</div></div>'+
-          '<div class="wc-tile"><div class="k">档案编号</div><div class="v mono">'+archiveCode(w,i)+'</div></div>'+
-        "</div>"+
-        '<div class="wc-foot"><span class="enter">进入世界 →</span></div>';
+      if(i>0){
+        /* 次要世界：一行式卡片（定稿） */
+        d.innerHTML='<div class="wc-row"><h3>'+esc(w.name||"未命名世界")+'</h3>'+
+          '<span class="wc-sub">'+archiveCode(w,i)+'</span>'+
+          '<span class="enter ghost">进入世界 →</span></div>';
+      }else{
+        d.innerHTML=
+          '<div class="wc-top"><p class="wc-pass">存档证 — ARCHIVE PASS</p><span class="wc-badge">公开</span></div>'+
+          '<div class="wc-mid"><h3>'+esc(w.name||"未命名世界")+'</h3>'+
+            '<div class="wc-num"><div class="n">'+n+'</div><div class="k">条目</div></div></div>'+
+          '<p class="wdesc">'+esc(w.desc||"进入查看全部条目。")+"</p>"+
+          '<div class="wc-stats">'+
+            '<div class="wc-tile"><div class="k">分类</div><div class="v">'+((w.categories||[]).length)+'</div></div>'+
+            '<div class="wc-tile"><div class="k">档案编号</div><div class="v mono">'+archiveCode(w,i)+'</div></div>'+
+          "</div>"+
+          '<div class="wc-foot"><span class="enter">进入世界 →</span></div>';
+      }
       d.onclick=function(){ enterWorld(i); };
       d.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); enterWorld(i); } };
       g.appendChild(d);
@@ -1835,7 +1853,14 @@
     var meta=[catName(e.category)];
     if(e.era) meta.push(e.era);
     if(e.date) meta.push(e.date);
-    $("dlg-meta").textContent=meta.join("  ·  ");
+    var list=(w.entries||[]), eIdx=-1;
+    list.forEach(function(x,i){ if(x.id===(e.id||"")) eIdx=i; });
+    $("dlg-meta").textContent=(eIdx>=0? "NO. "+String(eIdx+1).padStart(3,"0")+"  ·  ":"")+meta.join("  ·  ");
+    var prevE=eIdx>0? list[eIdx-1]:null;
+    var nextE=(eIdx>=0&&eIdx<list.length-1)? list[eIdx+1]:null;
+    $("dlg-prev").hidden=!prevE; $("dlg-next").hidden=!nextE;
+    $("dlg-prev").onclick=function(){ openEntryView(prevE.id); };
+    $("dlg-next").onclick=function(){ openEntryView(nextE.id); };
     $("dlg-body").innerHTML=(e.body&&e.body.length)
       ? e.body.map(function(p){ return "<p>"+esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")+"</p>"; }).join("")
       : "<p>"+esc(e.summary||"（暂无正文）")+"</p>";
