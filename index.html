@@ -1929,6 +1929,8 @@
         if(st==="SUBSCRIBED"){
           presenceChannel.track({nickname:sbNick()||"朋友"});
           onlineRender();
+        }else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"){
+          setTimeout(function(){ presenceStop(); presenceStart(); },2000);
         }
       });
     forumLiveStart();
@@ -1948,8 +1950,19 @@
       })
       .subscribe(function(st){
         if(st==="SUBSCRIBED"&&state.viewForum==="forum") renderForum();
+        if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"){
+          setTimeout(function(){ if(forumChannel){ sb.removeChannel(forumChannel); forumChannel=null; forumLiveStart(); } },2000);
+        }
       });
   }
+  /* iOS：切后台后 websocket 被系统挂起，回前台后通道可能收不到事件。
+     回到前台时重连实时通道（在线名单 + 帖子刷新），保证状态恢复实时 */
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState!=="visible") return;
+    if(!sbReady||!sbUser) return;
+    if(forumChannel){ sb.removeChannel(forumChannel); forumChannel=null; }
+    presenceStop(); presenceStart();
+  });
   /* 云端资料同步：取回昵称（本地没设过时）+ 管理员标记（决定能否删别人的帖子） */
   function syncNickFromProfile(){
     if(!sbUser) return Promise.resolve();
@@ -2309,6 +2322,7 @@
   };
   function renderForum(){
     if(state.viewForum!=="forum") return;
+    var sy=window.scrollY; /* 重建列表后恢复滚动位置，避免跳动 */
     var box=$("forum-list");
     if(!sbReady){ box.innerHTML='<div class="empty"><strong>社区服务暂时不可用</strong><span>稍后再来看看。</span></div>'; return; }
     box.innerHTML='<div class="hint">正在加载…</div>';
@@ -2330,6 +2344,7 @@
           d.onclick=function(){ openThread(t.id); };
           box.appendChild(d);
         });
+        if(window.scrollY!==sy) window.scrollTo(0,sy);
       });
   }
   function openThread(id){
@@ -2463,6 +2478,7 @@
   function recStop(cancel){ if(rec.active && rec.mr){ rec.cancel=!!cancel; rec.mr.stop(); } }
 
   function fetchPosts(id){
+    var sy=window.scrollY; /* 重建回复列表和输入框后恢复滚动位置（iOS 移除聚焦元素会跳顶） */
     $("td-list").innerHTML='<div class="hint">正在加载回复…</div>';
     sb.from("posts").select("*").eq("thread_id",id).order("created_at",{ascending:true}).limit(500)
       .then(function(r2){
@@ -2492,6 +2508,7 @@
           box.appendChild(d);
         });
         renderTReplyEditor();
+        if(window.scrollY!==sy) window.scrollTo(0,sy);
       });
   }
   var replyQuote=null;
