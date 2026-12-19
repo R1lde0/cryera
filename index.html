@@ -1394,8 +1394,20 @@
   function match(e){
     if(state.cat!=="all" && e.category!==state.cat) return false;
     var q=state.q.trim().toLowerCase(); if(!q) return true;
-    var hay=[e.title,e.summary||"",(e.alias||[]).join(" "),(e.tags||[]).join(" "),(e.body||[]).join(" "),e.era||""].join(" ").toLowerCase();
-    return hay.indexOf(q)>-1;
+    return searchScore(e,q)>0;
+  }
+  /* 搜索权重：标题精确=100 > 标题含词=90 > 别名=70 > 标签=60 > 纪元=50 > 简介=40 > 正文提及=20 */
+  function searchScore(e,q){
+    if(!q) return 1;
+    var title=(e.title||"").toLowerCase();
+    if(title===q) return 100;
+    if(title.indexOf(q)>-1) return 90;
+    if((e.alias||[]).join(" ").toLowerCase().indexOf(q)>-1) return 70;
+    if((e.tags||[]).join(" ").toLowerCase().indexOf(q)>-1) return 60;
+    if((e.era||"").toLowerCase().indexOf(q)>-1) return 50;
+    if((e.summary||"").toLowerCase().indexOf(q)>-1) return 40;
+    if((e.body||[]).join(" ").toLowerCase().indexOf(q)>-1) return 20;
+    return 0;
   }
   function hl(text,q){
     var s=esc(text); if(!q) return s;
@@ -1409,6 +1421,8 @@
     var wrap=$("catalog"); wrap.innerHTML="";
     var w=curWorld();
     var list=(w.entries||[]).filter(match);
+    var sq=state.q.trim().toLowerCase();
+    if(sq) list=list.slice().sort(function(a,b){ return searchScore(b,sq)-searchScore(a,sq); });
     if(!list.length){
       $("view-catalog").hidden=true;
       var isEmpty=!(w.entries||[]).length;
