@@ -500,6 +500,13 @@
     border-left:2px solid var(--border)}
   .toc-entry:hover{color:var(--accent); border-color:var(--accent)}
   .toc-sub{font-family:var(--font-mono); font-size:11px; color:var(--fg-3); white-space:nowrap}
+  .toc-entries{margin-top:2px}
+  .toc-group.closed .toc-entries{display:none}
+  .toc-cat .toc-count{margin-left:auto}
+  .toc-toggle{border:0; background:transparent; color:var(--fg-3); font:inherit; font-size:14px; line-height:1;
+    cursor:pointer; padding:2px 6px; border-radius:6px; transition:transform .15s ease}
+  .toc-toggle:hover{color:var(--accent); background:var(--border)}
+  .toc-group.closed .toc-toggle{transform:rotate(-90deg)}
   body.forum-open .toolbar, body.thread-open .toolbar{display:none}
   body.forum-open .topright, body.thread-open .topright{display:none}
   body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
@@ -1396,17 +1403,42 @@
       }
       groups.forEach(function(g){
         var gd=document.createElement("div"); gd.className="toc-group";
-        var links=g.items.map(function(e){
+        var links='<div class="toc-entries">'+g.items.map(function(e){
           return '<div class="toc-entry" data-id="'+esc(e.id)+'">'+esc(e.title)+"</div>";
-        }).join("");
+        }).join("")+"</div>";
         gd.innerHTML='<div class="toc-cat" data-cat="'+esc(g.cat.id)+"\"><span>"+esc(g.cat.name||"未分类")+
-          '</span><span class="toc-count">'+g.items.length+" 条</span></div>"+links;
+          '</span><span class="toc-count">'+g.items.length+" 条</span>"+
+          '<button type="button" class="toc-toggle" data-toggle="'+esc(g.cat.id)+'" title="展开 / 收起">▾</button></div>'+links;
         box.appendChild(gd);
+        /* 恢复上次收起状态（只记「被收起的分类」，默认全部展开） */
+        try{
+          var key="toc-closed:"+(w.id||("idx"+state.world));
+          var arr=JSON.parse(localStorage.getItem(key)||"[]");
+          if(Array.isArray(arr) && arr.indexOf(g.cat.id)>=0) gd.classList.add("closed");
+        }catch(e){}
       });
     }
     if(!$("toc-dlg").open) $("toc-dlg").showModal();
   });
   $("toc-list").addEventListener("click", function(ev){
+    /* 分类行的 ▾ 开关：只切换展开/收起，不关弹窗不跳转 */
+    var tg=ev.target.closest(".toc-toggle");
+    if(tg){
+      var gd=tg.closest(".toc-group");
+      var closed=gd.classList.toggle("closed");
+      try{
+        var w0=curWorld();
+        var key="toc-closed:"+(w0.id||("idx"+state.world));
+        var arr=JSON.parse(localStorage.getItem(key)||"[]");
+        if(!Array.isArray(arr)) arr=[];
+        var cid=tg.getAttribute("data-toggle");
+        var i=arr.indexOf(cid);
+        if(closed && i<0) arr.push(cid);
+        if(!closed && i>=0) arr.splice(i,1);
+        localStorage.setItem(key, JSON.stringify(arr));
+      }catch(e){}
+      return;
+    }
     var t=ev.target.closest(".toc-cat")||ev.target.closest(".toc-entry");
     if(!t) return;
     $("toc-dlg").close();
