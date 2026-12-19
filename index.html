@@ -1786,7 +1786,16 @@
     if(!nick && !sbNick()){ st.textContent="请填写昵称（首次使用需要）"; return; }
     st.textContent="正在验证…";
     sb.auth.verifyOtp({ email:clEmail, token:code, type:"email" }).then(function(r){
-      if(r.error){ st.textContent="验证失败："+r.error.message; return; }
+      if(r.error){
+        /* 新用户收到的可能是「确认邮箱」模板的验证码，需用 signup 类型重试 */
+        return sb.auth.verifyOtp({ email:clEmail, token:code, type:"signup" }).then(function(r2){
+          if(r2.error){ st.textContent="验证失败："+(r2.error.message||r.error.message); return; }
+          afterVerify(r2);
+        });
+      }
+      afterVerify(r);
+    }).catch(function(){ st.textContent="验证失败，请稍后再试"; });
+    function afterVerify(r){
       sbUser=r.data.user;
       if(nick) setNick(nick); else syncNickFromProfile();
       $("community-login-dlg").close();
@@ -1798,7 +1807,7 @@
         tfAtts=[]; tfRefresh();
         $("thread-new-dlg").showModal();
       }
-    });
+    }
   });
   function communityLogout(){
     if(!sb) return;
