@@ -2678,19 +2678,30 @@
         });
       });
       seq.then(function(){
-        return sb.from("posts").insert({ thread_id:curThread.id, user_id:sbUser.id, nickname:sbNick(), body:v, quote:q||null, attachments:done });
+        return sb.from("posts").insert({ thread_id:curThread.id, user_id:sbUser.id, nickname:sbNick(), body:v, quote:q||null, attachments:done }).select();
       }).then(function(r){
-        if(r.error){ toast("发送失败："+r.error.message); send.disabled=false; send.textContent="回复"; return; }
+        var done=function(){ send.disabled=false; send.textContent="回复"; };
+        if(r.error){ toast("发送失败："+r.error.message); done(); return; }
         /* 不重建列表和输入框：直接追加新回复，滚动位置和键盘状态都保持 */
         var np=(r.data && !Array.isArray(r.data))? r.data : (r.data? r.data[0] : null);
         if(np && np.id){
-          appendPost(np);
+          try{
+            appendPost(np);
+            ta.value=""; st.atts=[]; refresh();
+            if(qp) qp.remove();
+            done();
+            renderForum();
+            /* 聊天式：发送后自动滚到自己的新回复 */
+            var last=$("td-list").lastElementChild;
+            if(last) setTimeout(function(){ last.scrollIntoView({behavior:"smooth", block:"center"}); },80);
+          }catch(e){ done(); fetchPosts(curThread.id); }
+        }else{
+          /* 兜底：个别环境 insert 不返回行，重拉列表；按钮与输入框同样复位 */
           ta.value=""; st.atts=[]; refresh();
           if(qp) qp.remove();
-          send.disabled=false; send.textContent="回复";
+          done();
+          fetchPosts(curThread.id);
           renderForum();
-        }else{
-          fetchPosts(curThread.id); renderForum();
         }
       }).catch(function(e){
         toast("上传失败："+(e.message||"未知错误"));
