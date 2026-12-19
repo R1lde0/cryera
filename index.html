@@ -326,9 +326,10 @@
     .rail{display:flex; top:12px; bottom:12px; left:12px; width:56px;
       border:0.5px solid var(--border); border-radius:16px}
     body{padding-left:0}
-    .ts-editor{left:80px}
-    /* 应用框：整个站点装进一张圆角大卡 */
-    .frame{display:flex; flex-direction:column; margin:12px 14px 12px 80px;
+    body>.ts-editor{left:80px}
+    #td-editor{max-width:none; padding:0 30px; margin:0}
+    /* 应用框：整个站点装进一张圆角大卡（body> 提升优先级，压过后面的 display:contents 基础规则） */
+    body>.frame{display:flex; flex-direction:column; margin:12px 14px 12px 80px;
       background:var(--surface); border:0.5px solid var(--border); border-radius:18px;
       min-height:calc(100vh - 24px)}
     /* 登录/账号芯片固定到图标栏左下角（P1），右上角不再显示（P2） */
