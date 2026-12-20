@@ -895,7 +895,8 @@
       max-height:calc(100vh - 24px); overflow-y:auto}
   }
 
-  /* 分类 chips 逐枚圆圈化 v2：常态每枚只显示计数圆圈，悬停时自身宽度平滑展开露出名称，右侧圆圈跟着推移 */
+  /* 分类 chips 逐枚圆圈化 v3：悬停判定由 JS 按收起态网格接管（.exp 类驱动），
+     避免布局位移与 :hover 互相反馈导致的光标快速移动抖动 */
   .wsb-chip{box-sizing:border-box; display:inline-flex; align-items:center; height:30px;
     padding:0; border-radius:999px; overflow:hidden; white-space:nowrap;
     max-width:30px; transition:max-width .22s ease, background .15s, border-color .15s, color .15s}
@@ -903,8 +904,9 @@
     font-family:var(--font-mono); font-size:12px}
   .wsb-chip .lbl{flex:none; font-size:12.5px; padding:0 13px 0 2px;
     opacity:0; transition:opacity .18s}
-  .wsb-chip:hover{max-width:240px}
-  .wsb-chip:hover .lbl{opacity:1}
+  .wsb-chip.exp{max-width:240px}
+  .wsb-chip.exp .lbl{opacity:1}
+  .wsb-chips.noanim .wsb-chip{transition:none !important}
 
 </style>
 </head>
@@ -2979,6 +2981,58 @@
     document.body.classList.toggle("inworld-tl",!p.hidden);
     if(!p.hidden){ renderTimeline(); }
   };
+  /* 分类圆圈悬停判定：按「收起态网格坐标」映射目标圆圈，展开圆圈的名称延伸区归自身，
+     打破 布局位移↔hover 状态 的自激振荡（快速划过不再抖动） */
+  (function(){
+    var box=$("wsb-chips"); if(!box) return;
+    var curEl=null, raf=0, lastEv=null;
+    function kids(){ return [].slice.call(box.children); }
+    function process(ev){
+      var br=box.getBoundingClientRect();
+      var px=ev.clientX-br.left, py=ev.clientY-br.top;
+      var ks=kids();
+      var ei=(curEl && curEl.isConnected && curEl.parentNode===box)? ks.indexOf(curEl) : -1;
+      if(ei<0) curEl=null;
+      /* 展开圆圈自身的名称延伸区：光标在内则保持，不重算 */
+      if(ei>=0){
+        var r0=curEl.getBoundingClientRect();
+        var ex=Math.max(0, curEl.scrollWidth-30);
+        if(py>=r0.top-br.top-4 && py<=r0.top-br.top+r0.height+4 &&
+           px>=r0.left-br.left-3 && px<=r0.left-br.left+30+ex+3) return;
+      }
+      /* 收起态网格：展开圆圈之后的圆圈基准 x = 当前 x - 展开增量 */
+      var hitEl=null, best=1e9;
+      for(var i=0;i<ks.length;i++){
+        var c=ks[i], r=c.getBoundingClientRect();
+        var rx=r.left-br.left-((ei>=0 && i>ei)? extra0 : 0);
+        if(py<r.top-br.top-6 || py>r.top-br.top+r.height+6) continue;
+        var d = px<rx-3 ? rx-px : (px>rx+30+3 ? px-(rx+30) : 0);
+        if(d<best){ best=d; hitEl=c; }
+      }
+      if(hitEl!==curEl){
+        if(curEl && curEl.isConnected) curEl.classList.remove("exp");
+        if(hitEl) hitEl.classList.add("exp");
+        curEl=hitEl;
+      }
+    }
+    var extra0=0; /* 展开增量（scrollWidth 不受 max-width 过渡影响，稳定） */
+    function onMove(ev){
+      lastEv=ev;
+      if(raf) return;
+      raf=requestAnimationFrame(function(){
+        raf=0;
+        if(!lastEv) return;
+        var ei=(curEl && curEl.isConnected)? [].indexOf.call(box.children,curEl) : -1;
+        extra0 = ei>=0 ? Math.max(0, curEl.scrollWidth-30) : 0;
+        process(lastEv);
+      });
+    }
+    box.addEventListener("mousemove",onMove);
+    box.addEventListener("mouseleave",function(){
+      if(curEl && curEl.isConnected) curEl.classList.remove("exp");
+      curEl=null;
+    });
+  })();
   $("wsb-q").addEventListener("input",function(){
     var v=this.value; state.q=v;
     if(qEl.value!==v){ qEl.value=v; $("clear").classList.toggle("on",!!v); }
