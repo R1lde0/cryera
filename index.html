@@ -882,6 +882,19 @@
   /* 卷内顶栏整个退役：搜索/在线徽章/＋都由浏览卡承载 */
   body.inworld .toolbar{display:none}
 
+  /* 卷内桌面端对齐讨论区：整页锁框不滚动，左浏览卡与最左列顶格对齐（sticky + 列表内部滚动），
+     右详情卡同样 sticky 内滚；打开时间线视图（body.inworld-tl）时解锁恢复整页滚动 */
+  @media(min-width:1100px){
+    body.inworld:not(.inworld-tl) .frame{min-height:0; height:calc(100vh - 24px)}
+    body.inworld:not(.inworld-tl) main{padding:0}
+    body.inworld:not(.inworld-tl) .frame header{display:none}
+    body.inworld .ws-browse{position:sticky; top:12px; align-self:start;
+      max-height:calc(100vh - 24px); display:flex; flex-direction:column}
+    body.inworld .wsb-list{flex:1; min-height:0; max-height:none; overflow-y:auto}
+    body.inworld .ws-detail{position:sticky; top:12px; align-self:start;
+      max-height:calc(100vh - 24px); overflow-y:auto}
+  }
+
 </style>
 </head>
 <body>
@@ -2952,6 +2965,7 @@
   $("wsb-tl").onclick=function(){
     var p=$("ws-tl"); p.hidden=!p.hidden;
     this.classList.toggle("on",!p.hidden);
+    document.body.classList.toggle("inworld-tl",!p.hidden);
     if(!p.hidden){ renderTimeline(); }
   };
   $("wsb-q").addEventListener("input",function(){
