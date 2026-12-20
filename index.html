@@ -1669,7 +1669,7 @@
         <input type="text" id="cl-reg-inv" name="invitation" placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
         <button type="submit" class="cl-go" id="cl-reg-go">注 册</button>
         <div class="cl-status" id="cl-status4"></div>
-        <div class="cl-note">注册即可评论与讨论区发言；站内编辑仅限编辑者及以上</div>
+        <div class="cl-note">注册可评论与讨论区发言；填邀请码注册即为编辑者，可编辑站内内容</div>
       </form>
     </div>
   </div>
@@ -3051,6 +3051,22 @@
       .catch(function(){ return ""; });
   }
   function communityDone(){
+    /* 有待核销的邀请码（注册时需要邮箱确认的场景）→ 首次登录成功时核销并升级为编辑者 */
+    var pend=""; try{ pend=localStorage.getItem("cryeraPendingInvite")||""; }catch(e){}
+    if(pend){
+      sb.rpc("claim_invite",{ p_code:pend }).then(function(){
+        try{ localStorage.removeItem("cryeraPendingInvite"); }catch(e){}
+        if(sbUser) syncNickFromProfile(); /* 升级编辑者后刷新本地角色 */
+        finishCommunityDone();
+      }).catch(function(){
+        try{ localStorage.removeItem("cryeraPendingInvite"); }catch(e){}
+        finishCommunityDone();
+      });
+      return;
+    }
+    finishCommunityDone();
+  }
+  function finishCommunityDone(){
     $("community-login-dlg").close();
     renderCmtEditor(); renderTReplyEditor();
     toast("社区登录成功，"+(sbNick()||"朋友"));
@@ -3092,7 +3108,20 @@
     $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value=""; $("cl-reg-inv").value="";
     $("community-login-dlg").showModal();
   }
-  /* 自助注册：用户名+密码，邀请码选填（填了则核验核销）；首次登录自动建档（角色=member 会员） */
+  /* 邀请码核销+升级编辑者（服务端 RPC 原子完成；失败不阻断登录） */
+  function claimInvite(iv,st,done){
+    if(!iv){ done(); return; }
+    sb.rpc("claim_invite",{ p_code:iv }).then(function(r){
+      if(r.error){
+        if(st) st.textContent="邀请码核验失败："+r.error.message;
+      }
+      done();
+    }).catch(function(){
+      if(st) st.textContent="邀请码核验失败，请稍后再试";
+      done();
+    });
+  }
+  /* 自助注册：用户名+密码，邀请码选填（填了则核验核销并自动升级为编辑者，否则=普通会员）；首次登录自动建档 */
   $("cl-form4").addEventListener("submit",function(ev){
     ev.preventDefault();
     var st=$("cl-status4");
@@ -3109,13 +3138,13 @@
       st.textContent="正在注册…";
       sb.auth.signUp({ email:em, password:pw, options:{ data:{ nickname:un } } }).then(function(r){
         if(r.error){ st.textContent="注册失败："+r.error.message; return; }
-        /* 核销邀请码（失败不阻断注册） */
-        if(iv) sb.from("invite_codes").update({ used_by:em, used_at:new Date().toISOString() }).eq("code",iv).catch(function(){});
         if(r.data.session){
           sbUser=r.data.user;
           setNick(un);
-          syncNickFromProfile().then(communityDone);
+          syncNickFromProfile().then(function(){ claimInvite(iv,st,communityDone); });
         }else{
+          /* 需邮箱确认：邀请码先记下来，确认后首次登录成功时自动核销升级 */
+          if(iv){ try{ localStorage.setItem("cryeraPendingInvite",iv); }catch(e){} }
           st.textContent="注册成功！确认邮件已发到 "+em+"，点击邮件里的确认链接后，用「密码登录」进入即可。";
         }
       }).catch(function(){ st.textContent="注册失败，请稍后再试"; });
