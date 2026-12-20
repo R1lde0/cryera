@@ -922,6 +922,13 @@
     body.inworld main .wrap{padding-left:12px; padding-right:14px}
   }
 
+  /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
+     右栏内部滚到底后滚轮继续滚动会链条到整页滚动，带着左栏一起位移（异常抖动）。
+     右栏 #view-thread 内部已有 padding-bottom:150px 底衬兜底，此处清零。 */
+  @media(min-width:1100px){
+    body.thread-open main{padding-bottom:0}
+  }
+
 </style>
 </head>
 <body>
