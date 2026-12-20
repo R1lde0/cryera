@@ -882,6 +882,8 @@
   /* 卷内顶栏彻底精简：搜索框与在线徽章退役（浏览卡内已有搜索），只留右上角 ＋ */
   body.inworld #online-badge{display:none}
   body.inworld .toolbar .search{display:none}
+  /* 顶栏只剩 ＋ 时保持右对齐（否则会失去占位飞到左上角） */
+  body.inworld .toolbar .wrap{justify-content:flex-end}
 
 </style>
 </head>
