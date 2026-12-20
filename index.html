@@ -1603,10 +1603,19 @@
 
   /* ---------- 主页：世界合集（存档证卡片） ---------- */
   function archiveCode(w,i){
-    var m=(w.id||"").replace(/[^a-zA-Z]/g,"").toUpperCase();
-    if(m.length<2) m=(w.name||"").replace(/[^a-zA-Z]/g,"").toUpperCase();
+    /* 编号统一为世界观英文缩写：英文名/id 各词首字母（Willson Family→WF、crystal-erosion→CE、beyond→BE）。
+       数据里给了 code 字段则优先用。 */
+    var m=(w.code||"");
+    if(!m){
+      var src=(w.name||"");
+      var words=src.replace(/[^a-zA-Z]+/g," ").trim().split(/\s+/).filter(Boolean);
+      if(!words.length){ src=(w.id||""); words=src.replace(/[^a-zA-Z]+/g," ").trim().split(/\s+/).filter(Boolean); }
+      if(words.length>=2){ m=words.slice(0,2).map(function(s){ return s[0].toUpperCase(); }).join(""); }
+      else if(words.length===1){ m=words[0].slice(0,2).toUpperCase(); }
+    }
+    m=String(m).replace(/[^A-Za-z]/g,"").toUpperCase().slice(0,3);
     if(m.length<2) m="CR";
-    return m.slice(0,2)+"-"+String(i+1).padStart(3,"0");
+    return m;
   }
   function renderHome(){
     var g=$("home-grid"); g.innerHTML="";
