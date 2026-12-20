@@ -977,10 +977,15 @@
       --m-navbg:#ffffff; --m-navline:#bdb9ac; --m-navfg:#262830;
       --m-figbg:#f0eee5; --m-figline:#ccc7b9; --m-figdash:#d4cfc1;
       --m-code:#2f42a0; --m-tape:rgba(110,100,80,.15); --m-tapeline:rgba(0,0,0,.07)}
-    #m-root .mv-list{
+    /* 话题页聊天条 #m-edslot 与 .mv-list 同层挂载，变量须单独补给它 */
+    #m-root .mv-list, #m-root #m-edslot{
       --m-canvas:#e7e3da; --m-headfg:#222222; --m-headsub:#77726a; --m-hline:#c9c4b8;
       --m-paper:#fbfaf7; --m-ink:#222222; --m-ink2:#666666; --m-line:#d5d0c4;
-      --m-accent:#1f3fb8; --m-soft:rgba(31,63,184,.10); --m-stamp:#1f3fb8}
+      --m-accent:#1f3fb8; --m-soft:rgba(31,63,184,.10); --m-stamp:#1f3fb8;
+      --m-bubble:#eae6d9; --m-bubbleline:#d9d4c5; --m-bubbleink:#242528; --m-bubbleink2:#33312c; --m-bubblesub:#8a867b;
+      --m-chatbg:#e7e3da; --m-chatline:#c9c4b8; --m-pillbg:#fbfaf7; --m-pillline:#c9c4b8;
+      --m-pillink:#222222; --m-pillink2:#666666; --m-chipink:#5d5f64;
+      --m-menubg:#fbfaf7; --m-menuline:#c9c4b8; --m-menuink:#242528; --m-menuact:#e7e3da; --m-menudanger:#a41e23}
     #m-root .mv-detail{
       --m-canvas:#1a2456; --m-headfg:#eceef8; --m-headsub:#8fa3e8; --m-hline:#3a4a8f;
       --m-paper:#fbfaf7; --m-ink:#222222; --m-ink2:#5a5f72; --m-line:#c9d2ef;
@@ -999,10 +1004,15 @@
       --m-navbg:#e8e6df; --m-navline:transparent; --m-navfg:#26282c;
       --m-figbg:#111216; --m-figline:#3a3b42; --m-figdash:#303138;
       --m-code:#9aa0c8; --m-tape:rgba(212,208,192,.26); --m-tapeline:rgba(255,255,255,.1)}
-    html[data-theme="dark"] #m-root .mv-list{
+    html[data-theme="dark"] #m-root .mv-list, html[data-theme="dark"] #m-root #m-edslot{
       --m-canvas:#101115; --m-headfg:#f4f2ea; --m-headsub:#8b8e96; --m-hline:#31323a;
       --m-paper:#1e1f24; --m-ink:#e8e6df; --m-ink2:#a8abb3; --m-line:#34343a;
-      --m-accent:#2f52d6; --m-soft:rgba(47,82,214,.18); --m-stamp:#2f52d6}
+      --m-accent:#2f52d6; --m-soft:rgba(47,82,214,.18); --m-stamp:#2f52d6;
+      /* 话题页：回复气泡 + 聊天条 + ＋菜单 夜色组 */
+      --m-bubble:#26272d; --m-bubbleline:#3a3b42; --m-bubbleink:#e2e0d8; --m-bubbleink2:#c9ccd4; --m-bubblesub:#8b8e96;
+      --m-chatbg:#191a1e; --m-chatline:#34343a; --m-pillbg:#26272d; --m-pillline:#3a3b42;
+      --m-pillink:#e8e6df; --m-pillink2:#9a9da6; --m-chipink:#c9ccd4;
+      --m-menubg:#1e1f24; --m-menuline:#3a3b42; --m-menuink:#e8e6df; --m-menuact:#2b2c33; --m-menudanger:#ff7b72}
     html[data-theme="dark"] #m-root .mv-detail{
       --m-canvas:#0d0f1e; --m-headfg:#eceef8; --m-headsub:#8fa3e8; --m-hline:#2c3357;
       --m-paper:#1e1f24; --m-ink:#e8e6df; --m-ink2:#a8abb3; --m-line:#34343a;
@@ -1270,38 +1280,39 @@
     #m-root .mt-cmts{background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
       padding:6px 14px; color:var(--m-ink); font-size:12px}
     #m-root .mt-cmts img{max-width:100%}
-    /* —— 话题页聊天框：原 .ts-editor（含＋附件/语音/发送全套）整体搬进渲染层，仅换肤 —— */
+    /* —— 话题页聊天框：原 .ts-editor（含＋附件/语音/发送全套）整体搬进渲染层，仅换肤 ——
+       全部走 --m-* 变量（带浅色回退值），深色主题由 mv-list 深色调色板接管 */
     #m-root .mv-thread{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-    #m-root .ts-editor{background:#e7e3da; border-top:1px solid #c9c4b8; z-index:75;
+    #m-root .ts-editor{background:var(--m-chatbg,#e7e3da); border-top:1px solid var(--m-chatline,#c9c4b8); z-index:75;
       box-shadow:0 -8px 24px rgba(0,0,0,.08)}
     #m-root .ts-editor .cmt-editor{max-width:none; padding:0 12px}
-    #m-root .rp-pill{background:#fbfaf7; border-color:#c9c4b8}
-    #m-root .rp-pill textarea{color:#222222}
-    #m-root .rp-send{background:#1f3fb8}
-    #m-root .rp-plus{color:#666666}
-    #m-root .rp-plus:active{background:#d8d4c8}
-    #m-root .ts-editor .btn{background:#1f3fb8; color:#fff; border:0; border-radius:999px; padding:8px 14px}
-    #m-root .ts-editor .hint{color:#5d5f64; font-size:12px}
-    #m-root .att-chip{background:#fbfaf7; border:1px solid #c9c4b8; color:#5d5f64}
-    #m-root .quote-preview{background:#fbfaf7; border:1px solid #c9c4b8; color:#242528}
+    #m-root .rp-pill{background:var(--m-pillbg,#fbfaf7); border-color:var(--m-pillline,#c9c4b8)}
+    #m-root .rp-pill textarea{color:var(--m-pillink,#222222)}
+    #m-root .rp-send{background:var(--m-accent,#1f3fb8)}
+    #m-root .rp-plus{color:var(--m-pillink2,#666666)}
+    #m-root .rp-plus:active{background:var(--m-bubbleline,#d8d4c8)}
+    #m-root .ts-editor .btn{background:var(--m-accent,#1f3fb8); color:#fff; border:0; border-radius:999px; padding:8px 14px}
+    #m-root .ts-editor .hint{color:var(--m-pillink2,#5d5f64); font-size:12px}
+    #m-root .att-chip{background:var(--m-pillbg,#fbfaf7); border:1px solid var(--m-pillline,#c9c4b8); color:var(--m-chipink,#5d5f64)}
+    #m-root .quote-preview{background:var(--m-pillbg,#fbfaf7); border:1px solid var(--m-pillline,#c9c4b8); color:var(--m-bubbleink,#242528)}
     /* 回复气泡：暖纸色（替代桌面冷灰蓝 var(--surface-2)），与米黄档案风协调 */
-    #m-root .mt-cmts .cmt{background:#eae6d9; border:1px solid #d9d4c5; border-radius:10px; margin-bottom:8px}
+    #m-root .mt-cmts .cmt{background:var(--m-bubble,#eae6d9); border:1px solid var(--m-bubbleline,#d9d4c5); border-radius:10px; margin-bottom:8px}
     #m-root .mt-cmts .cmt:last-child{margin-bottom:2px}
-    #m-root .mt-cmts .cmt-top b{color:#242528}
-    #m-root .mt-cmts .cmt-top{color:#8a867b}
-    #m-root .mt-cmts .cmt-body{color:#33312c}
-    #m-root .mt-cmts .cmt-del{color:#a49f92}
+    #m-root .mt-cmts .cmt-top b{color:var(--m-bubbleink,#242528)}
+    #m-root .mt-cmts .cmt-top{color:var(--m-bubblesub,#8a867b)}
+    #m-root .mt-cmts .cmt-body{color:var(--m-bubbleink2,#33312c)}
+    #m-root .mt-cmts .cmt-del{color:var(--m-bubblesub,#a49f92)}
     /* 发送键符号白色 */
     #m-root .rp-send{color:#fff}
     /* ＋拓展菜单：加大加宽、整行可点、档案纸面风（防误触） */
-    #m-root .rp-pill>.lp-menu{min-width:216px; background:#fbfaf7; border:1px solid #c9c4b8;
+    #m-root .rp-pill>.lp-menu{min-width:216px; background:var(--m-menubg,#fbfaf7); border:1px solid var(--m-menuline,#c9c4b8);
       border-radius:16px; padding:8px; box-shadow:0 16px 44px rgba(30,30,25,.22)}
     #m-root .rp-pill>.lp-menu button{min-height:46px; font-size:14.5px; padding:11px 14px;
-      border-radius:11px; gap:12px; color:#242528}
-    #m-root .rp-pill>.lp-menu button svg{width:19px; height:19px; opacity:1; color:#5a564e}
-    #m-root .rp-pill>.lp-menu button:active{background:#e7e3da}
-    #m-root .rp-pill>.lp-menu button.danger{color:#a41e23}
-    #m-root .rp-pill>.lp-menu button.danger svg{color:#a41e23}
+      border-radius:11px; gap:12px; color:var(--m-menuink,#242528)}
+    #m-root .rp-pill>.lp-menu button svg{width:19px; height:19px; opacity:1; color:var(--m-pillink2,#5a564e)}
+    #m-root .rp-pill>.lp-menu button:active{background:var(--m-menuact,#e7e3da)}
+    #m-root .rp-pill>.lp-menu button.danger{color:var(--m-menudanger,#a41e23)}
+    #m-root .rp-pill>.lp-menu button.danger svg{color:var(--m-menudanger,#a41e23)}
   }
 
   /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
