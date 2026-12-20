@@ -1295,13 +1295,19 @@
     #m-root .ts-editor .hint{color:var(--m-pillink2,#5d5f64); font-size:12px}
     #m-root .att-chip{background:var(--m-pillbg,#fbfaf7); border:1px solid var(--m-pillline,#c9c4b8); color:var(--m-chipink,#5d5f64)}
     #m-root .quote-preview{background:var(--m-pillbg,#fbfaf7); border:1px solid var(--m-pillline,#c9c4b8); color:var(--m-bubbleink,#242528)}
-    /* 回复气泡：暖纸色（替代桌面冷灰蓝 var(--surface-2)），与米黄档案风协调 */
-    #m-root .mt-cmts .cmt{background:var(--m-bubble,#eae6d9); border:1px solid var(--m-bubbleline,#d9d4c5); border-radius:10px; margin-bottom:8px}
-    #m-root .mt-cmts .cmt:last-child{margin-bottom:2px}
-    #m-root .mt-cmts .cmt-top b{color:var(--m-bubbleink,#242528)}
-    #m-root .mt-cmts .cmt-top{color:var(--m-bubblesub,#8a867b)}
-    #m-root .mt-cmts .cmt-body{color:var(--m-bubbleink2,#33312c)}
-    #m-root .mt-cmts .cmt-del{color:var(--m-bubblesub,#a49f92)}
+    /* 回复气泡：暖纸色。帖子节点类名是 .reply（非 .cmt），两个都要覆盖，
+       否则气泡底色落到桌面 var(--surface-2)（跟随手机系统深浅，脱离站内主题） */
+    #m-root .mt-cmts .cmt, #m-root .mt-cmts .reply{background:var(--m-bubble,#eae6d9); border:1px solid var(--m-bubbleline,#d9d4c5); border-radius:10px; margin-bottom:8px}
+    #m-root .mt-cmts .cmt:last-child, #m-root .mt-cmts .reply:last-child{margin-bottom:2px}
+    #m-root .mt-cmts .cmt-top b, #m-root .mt-cmts .reply .cmt-top b{color:var(--m-bubbleink,#242528)}
+    #m-root .mt-cmts .cmt-top, #m-root .mt-cmts .reply .cmt-top{color:var(--m-bubblesub,#8a867b)}
+    #m-root .mt-cmts .cmt-top .when, #m-root .mt-cmts .reply .when{color:var(--m-bubblesub,#8a867b)}
+    #m-root .mt-cmts .cmt-body, #m-root .mt-cmts .reply .cmt-body{color:var(--m-bubbleink2,#33312c)}
+    #m-root .mt-cmts .cmt-del, #m-root .mt-cmts .reply .cmt-del{color:var(--m-bubblesub,#a49f92)}
+    /* 引用条：桌面 var(--surface) 跟系统深浅，改为站内主题纸面 */
+    #m-root .mt-cmts .quote-bar{background:var(--m-paper,#fbfaf7); border-left-color:var(--m-accent,#1f3fb8)}
+    #m-root .mt-cmts .quote-bar .q-who{color:var(--m-accent,#1f3fb8)}
+    #m-root .mt-cmts .quote-bar{color:var(--m-ink,#242528)}
     /* 发送键符号白色 */
     #m-root .rp-send{color:#fff}
     /* ＋拓展菜单：加大加宽、整行可点、档案纸面风（防误触） */
@@ -4360,6 +4366,8 @@
         var np=(r.data && !Array.isArray(r.data))? r.data : (r.data? r.data[0] : null);
         if(np && np.id){
           try{
+            /* 手机端：置位标记，渲染层同屏重建后跳到底部看自己的新回复 */
+            if(document.body.classList.contains("mobile-shell")){ window.__mScrollNew=true; }
             appendPost(np);
             ta.value=""; ta.style.height="auto"; st.atts=[]; refresh();
             if(qp) qp.remove();
@@ -4926,6 +4934,7 @@
       pairButtons(root.querySelector(".mt-cmts"),"#td-list");
     }
 
+    var mLastScreen="";
     function render(){
       closeMMenu(); /* 导航/重渲染时收起用户菜单（菜单不在观察范围，无循环风险） */
       /* 渲染前记录搜索框焦点与光标（渲染会重建 DOM） */
@@ -4936,6 +4945,13 @@
         if(isNaN(focusPos)) focusPos=oldQ.value.length;
       }
       var s=screenName();
+      /* 同屏数据刷新（发送回复/头像到达等触发重建）保持滚动位置，不再跳顶；
+         换屏则回顶。发送新回复后直接跳到底部展示自己的回复（window.__mScrollNew 由发送链路置位） */
+      var sameScreen=(s===mLastScreen);
+      var prevTop=root.scrollTop;
+      var jumpNew=false;
+      try{ if(window.__mScrollNew){ jumpNew=true; window.__mScrollNew=false; } }catch(e){}
+      mLastScreen=s;
       if(s==="home") renderHome();
       else if(s==="list") renderList(false);
       else if(s==="timeline") renderList(true);
@@ -4943,6 +4959,8 @@
       else if(s==="thread"){ renderThread(); if(mshellMQ.matches) mEdGrab(); }
       else renderDetail();
       if(s!=="thread") mEdRestore();
+      if(sameScreen){ root.scrollTop=jumpNew? root.scrollHeight : Math.min(prevTop, root.scrollHeight); }
+      else{ root.scrollTop=0; }
       /* 恢复焦点与光标位置 */
       if(focusPos>=0){
         var nq=root.querySelector("#m-q");
