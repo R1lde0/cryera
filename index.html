@@ -877,6 +877,9 @@
     .ws-detail.entry-win .wsd-close:active{color:var(--accent); border-color:var(--accent)}
   }
 
+  /* 在线徽章去重：卷内/讨论区只留工具栏可点击的那枚（能打开成员列表），header 呼吸灯仅主页显示 */
+  body.inworld .home-online, body.forum-open .home-online, body.thread-open .home-online{display:none}
+
 </style>
 </head>
 <body>
