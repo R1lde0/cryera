@@ -869,6 +869,17 @@
     --mark:#e9e2cc; --danger:#a33d2e; --danger-soft:#eed9d2;
   }
   html[data-theme="archive"] body{background:#24262a}
+  html[data-theme="archive"] body>.frame{margin:26px 32px 26px 98px; border-radius:10px; border-color:#a9a394;
+    min-height:0; padding-bottom:26px}
+  /* 主页耳帖：讨论区/新建世界做成文件夹耳帖（桌面端档案馆主题下显示） */
+  html[data-theme="archive"] .home-actions{display:flex; gap:6px; align-items:flex-end; margin:0 0 8px}
+  html[data-theme="archive"] .home-actions .btn{
+    clip-path:polygon(0% 100%, 7% 0%, 93% 0%, 100% 100%);
+    background:#c3bdae; color:#5c584e; border:0; border-radius:0;
+    font-family:var(--font-mono); font-size:12px; letter-spacing:1px;
+    padding:9px 18px 8px; box-shadow:none}
+  html[data-theme="archive"] .home-actions .btn:hover{background:#d5cfc0; color:#2e2c27}
+  html[data-theme="archive"] .home-actions .btn.primary{background:#3d5a8f; color:#e8e4da}
   /* 顶栏 → 耳帖 */
   html[data-theme="archive"] header{border-bottom:0; padding-bottom:6px}
   html[data-theme="archive"] #site-title{display:inline-flex; align-items:center;
@@ -894,8 +905,8 @@
     border-color:var(--border-2); color:var(--fg)}
   html[data-theme="archive"] .search input{font-family:var(--font-mono); font-size:13px}
   /* 主页 → 卷宗桌面 */
-  html[data-theme="archive"] .home-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
-    gap:28px; align-items:start; padding-top:8px}
+  html[data-theme="archive"] .home-grid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));
+    gap:30px; align-items:start; padding-top:10px}
   html[data-theme="archive"] .dossier{position:relative; background:var(--surface-2); color:var(--fg);
     border:0.5px solid var(--border-2); padding:13px 15px 11px; cursor:pointer;
     transform:rotate(-1deg); transition:transform .18s, box-shadow .18s; font:inherit;
