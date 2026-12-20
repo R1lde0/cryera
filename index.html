@@ -879,6 +879,9 @@
 
   /* 在线徽章去重：卷内/讨论区只留工具栏可点击的那枚（能打开成员列表），header 呼吸灯仅主页显示 */
   body.inworld .home-online, body.forum-open .home-online, body.thread-open .home-online{display:none}
+  /* 卷内顶栏彻底精简：搜索框与在线徽章退役（浏览卡内已有搜索），只留右上角 ＋ */
+  body.inworld #online-badge{display:none}
+  body.inworld .toolbar .search{display:none}
 
 </style>
 </head>
