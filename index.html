@@ -1611,15 +1611,15 @@
     </div>
     <form class="form" id="cl-form3">
       <label>邮箱 *</label>
-      <input type="email" id="cl-pw-email" required placeholder="you@example.com" autocomplete="email">
+      <input type="email" id="cl-pw-email" name="email" required placeholder="you@example.com" autocomplete="username">
       <label>密码 *</label>
-      <input type="password" id="cl-pw" required placeholder="········" autocomplete="current-password">
+      <input type="password" id="cl-pw" name="password" required placeholder="········" autocomplete="current-password">
       <div class="dlg-foot">
         <button type="submit" class="btn primary" id="cl-pw-go">登 录</button>
         <button type="button" class="btn" data-close="community-login-dlg">取消</button>
       </div>
       <div class="hint" id="cl-status3" style="margin-top:10px"></div>
-      <div class="hint" style="margin-top:4px">从没设过密码？切「验证码登录」先登一次，然后在头像菜单里「设置密码」。</div>
+      <div class="hint" style="margin-top:4px">从没设过密码？切「验证码登录」先登一次，然后在头像菜单里「设置密码」。登录状态会长期记住，不用每次都登。</div>
     </form>
     <form class="form" id="cl-form1" hidden>
       <div style="font-size:13px;color:#3a3c42">
@@ -1648,15 +1648,15 @@
     <form class="form" id="cl-form4" hidden>
       <div style="font-size:13px;color:#3a3c42">凭邀请码注册。会员可评论、讨论区发帖回帖与在线冒泡；站内内容编辑仅限编辑者及以上角色。</div>
       <label>邀请码 *</label>
-      <input type="text" id="cl-reg-inv" required placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
+      <input type="text" id="cl-reg-inv" name="invitation" required placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
       <label>用户名 *</label>
-      <input type="text" id="cl-reg-name" required maxlength="24" placeholder="评论区里显示的名字">
+      <input type="text" id="cl-reg-name" name="nickname" required maxlength="24" placeholder="评论区里显示的名字">
       <label>邮箱 *</label>
-      <input type="email" id="cl-reg-email" required placeholder="you@example.com" autocomplete="email">
+      <input type="email" id="cl-reg-email" name="email" required placeholder="you@example.com" autocomplete="username">
       <label>密码 *（至少 6 位）</label>
-      <input type="password" id="cl-reg-pw" required minlength="6" placeholder="········" autocomplete="new-password">
+      <input type="password" id="cl-reg-pw" name="new-password" required minlength="6" placeholder="········" autocomplete="new-password">
       <label>确认密码 *</label>
-      <input type="password" id="cl-reg-pw2" required minlength="6" placeholder="再输一遍" autocomplete="new-password">
+      <input type="password" id="cl-reg-pw2" name="confirm-password" required minlength="6" placeholder="再输一遍" autocomplete="new-password">
       <div class="dlg-foot">
         <button type="submit" class="btn primary" id="cl-reg-go">注 册</button>
         <button type="button" class="btn" data-close="community-login-dlg">取消</button>
