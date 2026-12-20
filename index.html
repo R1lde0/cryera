@@ -928,6 +928,139 @@
     body.inworld main .wrap{padding-left:12px; padding-right:14px}
   }
 
+  /* ===== 手机卷宗主题壳（mobile dossier shell）=====
+     ≤1099px + body.mobile-shell 时生效：整站换成「卷宗美学」四主题之一，
+     桌面端（≥1100px）完全不受影响。主题只是变量包，交互 DOM 与逻辑全部复用。 */
+  #m-theme-btn, #m-theme{display:none}
+  @media(max-width:1099px){
+    /* 主题变量包：canvas=底板 paper=纸面 ink=墨 ink2=次级 line=纸边
+       accent=主色 soft=主色淡底 stamp=戳色 headfg/headsub=底板上的文字 */
+    body.mobile-shell{
+      --m-canvas:#161616; --m-headfg:#e8e4da; --m-headsub:#8a8a8a;
+      --m-paper:#f2efe9; --m-ink:#1c1c1c; --m-ink2:#5a564e; --m-line:#d8d2c4;
+      --m-accent:#a41e23; --m-soft:rgba(164,30,35,.10); --m-stamp:#a41e23;
+    }
+    body.mobile-shell.m-t-expedition{
+      --m-canvas:#e7e3da; --m-headfg:#222; --m-headsub:#77726a;
+      --m-paper:#fbfaf7; --m-ink:#222; --m-ink2:#666; --m-line:#d5d0c4;
+      --m-accent:#1f3fb8; --m-soft:rgba(31,63,184,.10); --m-stamp:#1f3fb8;
+    }
+    body.mobile-shell.m-t-report{
+      --m-canvas:#d9d9d2; --m-headfg:#111; --m-headsub:#6a6a64;
+      --m-paper:#f6f6f1; --m-ink:#111; --m-ink2:#555; --m-line:#c9c9c1;
+      --m-accent:#111; --m-soft:rgba(17,17,17,.08); --m-stamp:#b3341f;
+    }
+    body.mobile-shell.m-t-synod{
+      --m-canvas:#1a2456; --m-headfg:#eceef8; --m-headsub:#8fa3e8;
+      --m-paper:#fbfaf7; --m-ink:#222; --m-ink2:#5a5f72; --m-line:#c9d2ef;
+      --m-accent:#24338f; --m-soft:rgba(36,51,143,.10); --m-stamp:#24338f;
+    }
+    /* 底板与底板文字 */
+    body.mobile-shell{background:var(--m-canvas); color:var(--m-headfg)}
+    body.mobile-shell .frame header h1{color:var(--m-headfg)}
+    body.mobile-shell .frame header h1 .latin{color:var(--m-headsub)}
+    body.mobile-shell .frame header .eyebrow{font-family:var(--font-mono); font-size:10px;
+      letter-spacing:.16em; text-transform:uppercase; color:var(--m-headsub)}
+    body.mobile-shell .frame header .lede{color:var(--m-headfg); opacity:.72}
+    body.mobile-shell .home-count{color:var(--m-headsub)}
+    body.mobile-shell .world-head h2{color:var(--m-headfg)}
+    body.mobile-shell .world-head .desc{color:var(--m-headfg); opacity:.66}
+    body.mobile-shell .world-head .count{color:var(--m-headsub); font-family:var(--font-mono)}
+    body.mobile-shell .toolbar{color:var(--m-headfg)}
+    body.mobile-shell .toolbar input, body.mobile-shell .toolbar select{
+      background:rgba(255,255,255,.07); color:var(--m-headfg); border-color:var(--m-line)}
+    body.mobile-shell .toolbar button{color:var(--m-headfg); border-color:var(--m-line)}
+    /* 纸面卡：主页存档证 / 卷内浏览卡 / 详情 / 时间线 / 讨论 */
+    body.mobile-shell .worldcard, body.mobile-shell .ws-browse, body.mobile-shell .ws-detail,
+    body.mobile-shell .ws-tl, body.mobile-shell .thread, body.mobile-shell .ts-page,
+    body.mobile-shell .empty, body.mobile-shell .popmenu{
+      background:var(--m-paper); border-color:var(--m-line); color:var(--m-ink)}
+    body.mobile-shell .ws-browse, body.mobile-shell .ws-detail, body.mobile-shell .ws-tl,
+    body.mobile-shell .ts-page{border-radius:6px}
+    /* 主页：卷宗封面卡（图钉 + 骑缝章） */
+    body.mobile-shell .worldcard{position:relative; border-radius:4px; overflow:visible;
+      box-shadow:0 2px 10px rgba(0,0,0,.16)}
+    body.mobile-shell .worldcard::before{content:""; position:absolute; left:-4px; top:18px;
+      width:9px; height:9px; border-radius:50%; background:var(--m-stamp);
+      box-shadow:0 1px 3px rgba(0,0,0,.35); z-index:2}
+    body.mobile-shell .worldcard .wc-pass{color:var(--m-accent); letter-spacing:.12em}
+    body.mobile-shell .worldcard .wc-badge{width:44px; height:44px; border-radius:50%;
+      border:1.5px solid var(--m-stamp); color:var(--m-stamp); font-size:9.5px;
+      display:flex; align-items:center; justify-content:center;
+      transform:rotate(-12deg); opacity:.9; flex:none}
+    body.mobile-shell .worldcard h3{color:var(--m-ink)}
+    body.mobile-shell .worldcard .wdesc{color:var(--m-ink2)}
+    body.mobile-shell .worldcard .wc-num .n{color:var(--m-accent)}
+    body.mobile-shell .worldcard .wc-num .k{color:var(--m-ink2)}
+    body.mobile-shell .worldcard .wc-tile{background:rgba(0,0,0,.05)}
+    body.mobile-shell .worldcard .wc-tile .k{color:var(--m-ink2)}
+    body.mobile-shell .worldcard .wc-tile .v{color:var(--m-ink)}
+    body.mobile-shell .worldcard .wc-row .wc-sub{color:var(--m-accent)}
+    body.mobile-shell .worldcard .enter.ghost{color:var(--m-accent); border-color:var(--m-accent)}
+    /* 卷内浏览卡：文件纸 */
+    body.mobile-shell .wsb-head h2{color:var(--m-ink)}
+    body.mobile-shell .wsb-code{color:var(--m-accent)}
+    body.mobile-shell .wsb-back{color:var(--m-accent); border-color:var(--m-line)}
+    body.mobile-shell .wsb-search input{background:var(--m-paper); color:var(--m-ink);
+      border-color:var(--m-line); border-radius:4px}
+    body.mobile-shell .wsb-item{border-radius:4px}
+    body.mobile-shell .wsb-item h4{color:var(--m-ink)}
+    body.mobile-shell .wsb-item p{color:var(--m-ink2)}
+    body.mobile-shell .wsb-item .wsb-cat{font-family:var(--font-mono); font-size:9.5px;
+      letter-spacing:.08em; color:var(--m-accent); background:transparent; border:0; padding:0}
+    body.mobile-shell .wsb-item.sel{background:var(--m-soft); border-color:var(--m-accent)}
+    body.mobile-shell .wsb-chip{background:var(--m-paper); color:var(--m-ink); border-color:var(--m-line)}
+    body.mobile-shell .wsb-chip.on{background:var(--m-soft); border-color:var(--m-accent); color:var(--m-accent)}
+    body.mobile-shell .wsb-foot{border-top:1px dashed var(--m-line)}
+    body.mobile-shell .wsb-foot button{border-radius:4px; background:transparent;
+      border-color:var(--m-accent); color:var(--m-accent)}
+    body.mobile-shell .wsb-foot button.on{background:var(--m-accent); color:var(--m-paper)}
+    /* 条目详情：文件内页 */
+    body.mobile-shell .wsd-bread{color:var(--m-accent); letter-spacing:.1em}
+    body.mobile-shell .wsd-no{background:var(--m-soft); color:var(--m-accent); border-radius:3px}
+    body.mobile-shell .wsd-title{color:var(--m-ink)}
+    body.mobile-shell .wsd-body{color:var(--m-ink)}
+    body.mobile-shell .wsd-close{border-color:var(--m-accent); color:var(--m-accent)}
+    body.mobile-shell .wsd-nav button{border-radius:4px; border-color:var(--m-accent); color:var(--m-accent)}
+    /* 讨论区：便签卡 */
+    body.mobile-shell .thread{border-radius:4px}
+    body.mobile-shell .thread h4{color:var(--m-ink)}
+    body.mobile-shell .thread .tmeta{color:var(--m-ink2); font-family:var(--font-mono); font-size:10.5px}
+    body.mobile-shell .ts-page h2{color:var(--m-ink)}
+    body.mobile-shell .ts-page .dlg-body{color:var(--m-ink)}
+    /* 通用按钮 */
+    body.mobile-shell .btn{border-radius:4px}
+    body.mobile-shell .btn.primary{background:var(--m-accent); border-color:var(--m-accent); color:var(--m-paper)}
+    body.mobile-shell .btn:not(.primary):not(.danger){background:transparent;
+      border-color:var(--m-accent); color:var(--m-accent)}
+    /* 主题切换器：左下圆钮 + 色卡抽屉 */
+    body.mobile-shell #m-theme-btn{display:flex; position:fixed; left:12px;
+      bottom:calc(14px + env(safe-area-inset-bottom)); z-index:70;
+      width:36px; height:36px; border-radius:50%; align-items:center; justify-content:center;
+      background:var(--m-paper); color:var(--m-accent); border:1px solid var(--m-accent);
+      font-family:var(--font-mono); font-size:15px; cursor:pointer;
+      box-shadow:0 4px 14px rgba(0,0,0,.3); padding:0}
+    body.mobile-shell #m-theme{display:block; position:fixed; left:12px;
+      bottom:calc(58px + env(safe-area-inset-bottom)); z-index:70;
+      background:var(--m-paper); color:var(--m-ink); border:0.5px solid var(--m-line);
+      border-radius:10px; padding:14px; width:min(236px, 78vw);
+      box-shadow:0 14px 40px rgba(0,0,0,.32)}
+    body.mobile-shell #m-theme[hidden]{display:none}
+    body.mobile-shell #m-theme .mt-title{font-family:var(--font-mono); font-size:10px;
+      letter-spacing:.14em; color:var(--m-ink2); margin-bottom:10px}
+    body.mobile-shell #m-theme .mt-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+    body.mobile-shell #m-theme .mt-swatch{display:flex; flex-direction:column; align-items:center;
+      gap:5px; background:transparent; border:0; cursor:pointer; padding:0}
+    body.mobile-shell #m-theme .mt-chip{width:32px; height:32px; border-radius:8px;
+      border:1px solid rgba(0,0,0,.25)}
+    body.mobile-shell #m-theme .mt-swatch.sel .mt-chip{outline:2px solid var(--m-accent); outline-offset:2px}
+    body.mobile-shell #m-theme .mt-name{font-size:10px; color:var(--m-ink); white-space:nowrap}
+    #m-theme .mt-bureau{background:#a41e23}
+    #m-theme .mt-expedition{background:#1f3fb8}
+    #m-theme .mt-report{background:#111}
+    #m-theme .mt-synod{background:#24338f}
+  }
+
   /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
      右栏内部滚到底后滚轮继续滚动会链条到整页滚动，带着左栏一起位移（异常抖动）。
      右栏 #view-thread 内部已有 padding-bottom:150px 底衬兜底，此处清零。 */
@@ -3748,6 +3881,53 @@
     vv.addEventListener("resize",fitKB);
     vv.addEventListener("scroll",fitKB);
     fitKB();
+  })();
+
+  /* ===== 手机卷宗主题壳：≤1099px 挂 body.mobile-shell + 主题类；桌面端零影响 ===== */
+  var MTHEMES=[["bureau","收容局"],["expedition","远征档案"],["report","事故报告"],["synod","学枢卷宗"]];
+  var mshellMQ=window.matchMedia("(max-width:1099px)");
+  function mThemeActive(){
+    var saved=null;
+    try{ saved=localStorage.getItem("cryeraMobileTheme"); }catch(ex){}
+    for(var i=0;i<MTHEMES.length;i++){ if(MTHEMES[i][0]===saved) return saved; }
+    return "bureau";
+  }
+  function mShellApply(){
+    var on=mshellMQ.matches, b=document.body;
+    b.classList.toggle("mobile-shell", on);
+    MTHEMES.forEach(function(t){ b.classList.remove("m-t-"+t[0]); });
+    if(on) b.classList.add("m-t-"+mThemeActive());
+  }
+  mShellApply();
+  if(mshellMQ.addEventListener) mshellMQ.addEventListener("change", mShellApply);
+  else if(mshellMQ.addListener) mshellMQ.addListener(mShellApply);
+  (function(){
+    var btn=document.createElement("button");
+    btn.id="m-theme-btn"; btn.type="button"; btn.textContent="◐"; btn.title="切换主题";
+    var panel=document.createElement("div");
+    panel.id="m-theme"; panel.hidden=true;
+    var html='<div class="mt-title">室内配色 · THEME</div><div class="mt-grid">';
+    MTHEMES.forEach(function(t){
+      html+='<button class="mt-swatch" type="button" data-t="'+t[0]+'">'+
+        '<span class="mt-chip mt-'+t[0]+'"></span><span class="mt-name">'+t[1]+'</span></button>';
+    });
+    html+="</div>";
+    panel.innerHTML=html;
+    function markSel(){
+      var cur=mThemeActive();
+      Array.prototype.forEach.call(panel.querySelectorAll(".mt-swatch"),function(s){
+        s.classList.toggle("sel", s.getAttribute("data-t")===cur);
+      });
+    }
+    Array.prototype.forEach.call(panel.querySelectorAll(".mt-swatch"),function(s){
+      s.onclick=function(){
+        try{ localStorage.setItem("cryeraMobileTheme", s.getAttribute("data-t")); }catch(ex){}
+        mShellApply(); markSel();
+      };
+    });
+    btn.onclick=function(){ panel.hidden=!panel.hidden; markSel(); };
+    document.body.appendChild(panel);
+    document.body.appendChild(btn);
   })();
 })();
 </script>
