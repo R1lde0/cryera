@@ -1584,6 +1584,14 @@
     </form>
     <div class="hint" id="wl-status" style="margin-top:6px"></div>
     <div id="wl-list" style="margin-top:10px"></div>
+    <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-2)">
+      <label style="display:block; margin-bottom:8px">邀请码（持码者才能自助注册）</label>
+      <div class="userline">
+        <button type="button" class="btn primary" id="wl-inv-gen" style="flex:none">生成邀请码</button>
+        <span class="hint" id="wl-inv-status" style="flex:1"></span>
+      </div>
+      <div id="wl-inv-list" style="margin-top:10px"></div>
+    </div>
   </div>
 </dialog>
 
@@ -1638,7 +1646,9 @@
       <div class="hint" id="cl-status" style="margin-top:10px"></div>
     </form>
     <form class="form" id="cl-form4" hidden>
-      <div style="font-size:13px;color:#3a3c42">自选用户名和密码注册。权限等同邮箱白名单成员：评论、讨论区发帖回帖与编辑协作。</div>
+      <div style="font-size:13px;color:#3a3c42">凭邀请码注册。会员可评论、讨论区发帖回帖与在线冒泡；站内内容编辑仅限编辑者及以上角色。</div>
+      <label>邀请码 *</label>
+      <input type="text" id="cl-reg-inv" required placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
       <label>用户名 *</label>
       <input type="text" id="cl-reg-name" required maxlength="24" placeholder="评论区里显示的名字">
       <label>邮箱 *</label>
@@ -2780,7 +2790,7 @@
   var sbThreadsWorld=true; /* threads 表是否已有 world 列（卷内讨论区）；查询报缺失列后降级为 false */
   var avatarCache={}; /* user_id -> 头像 dataURL（讨论区显示作者头像用） */
   /* 三级角色：站长(owner) > 管理员(admin) > 编辑者(editor)；sbIsAdmin 兼容旧代码=管理员级 */
-  function roleLabel(r){ return r==="owner"?"站长": r==="admin"?"管理员": r==="editor"?"编辑者":""; }
+  function roleLabel(r){ return r==="owner"?"站长": r==="admin"?"管理员": r==="editor"?"编辑者": r==="member"?"会员":""; }
   function sbIsOwner(){ return sbRole==="owner"; }
   function sbIsMod(){ return sbRole==="owner" || sbRole==="admin"; }
   function myEmail(){ try{ return ((sbUser&&sbUser.email)||"").toLowerCase(); }catch(e){ return ""; } }
@@ -2937,11 +2947,11 @@
         if(!mn) return;
         return sb.from("profiles").upsert({ id:sbUser.id, nickname:mn }).then(function(){ return syncNickFromProfile(); });
       }
-      sbRole=r.data.role||"editor";
+      sbRole=r.data.role||"member";
       sbAvatar=r.data.avatar||"";
       sbIsAdmin=sbIsMod(); /* 兼容旧代码：管理员级 */
-      /* 编辑器登录态跟随社区角色：站长/管理员→admin，编辑者→editor */
-      var legacyRole = (sbRole==="editor")? "editor" : "admin";
+      /* 编辑器登录态跟随社区角色：站长/管理员→admin，编辑者→editor，注册会员→viewer（只社区、无编辑权） */
+      var legacyRole = (sbRole==="editor")? "editor" : (sbRole==="owner"||sbRole==="admin")? "admin" : "viewer";
       state.user={ name:(r.data.nickname||r.data.email||sbUser.email||"朋友"), role:legacyRole };
       try{ localStorage.setItem(LS_SESSION, JSON.stringify({name:state.user.name, role:legacyRole})); }catch(e){}
       renderAuth();
@@ -3063,29 +3073,38 @@
     $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value="";
     $("community-login-dlg").showModal();
   }
-  /* 自助注册：用户名+密码；首次登录自动按用户名建档 */
+  /* 自助注册：邀请码 + 用户名 + 密码；首次登录自动按用户名建档（角色=member 会员） */
   $("cl-form4").addEventListener("submit",function(ev){
     ev.preventDefault();
     var st=$("cl-status4");
     var un=$("cl-reg-name").value.trim();
     var em=$("cl-reg-email").value.trim();
+    var iv=$("cl-reg-inv").value.trim().toUpperCase();
     var pw=$("cl-reg-pw").value, pw2=$("cl-reg-pw2").value;
     if(!un){ st.textContent="请填写用户名"; return; }
+    if(!iv){ st.textContent="请填写邀请码（向站长索取）"; return; }
     if(!em||!pw||!pw2){ st.textContent="请填写邮箱和密码"; return; }
     if(pw.length<6){ st.textContent="密码至少 6 位"; return; }
     if(pw!==pw2){ st.textContent="两次输入的密码不一致"; return; }
     clEmail=em;
-    st.textContent="正在注册…";
-    sb.auth.signUp({ email:em, password:pw, options:{ data:{ nickname:un } } }).then(function(r){
-      if(r.error){ st.textContent="注册失败："+r.error.message; return; }
-      if(r.data.session){
-        sbUser=r.data.user;
-        setNick(un);
-        syncNickFromProfile().then(communityDone);
-      }else{
-        st.textContent="注册成功！确认邮件已发到 "+em+"，点击邮件里的确认链接后，用「密码登录」进入即可。";
-      }
-    }).catch(function(){ st.textContent="注册失败，请稍后再试"; });
+    st.textContent="正在核验邀请码…";
+    sb.from("invite_codes").select("code,used_by").eq("code",iv).maybeSingle().then(function(ic){
+      if(!ic.data){ st.textContent="邀请码无效，请向站长索取"; return; }
+      if(ic.data.used_by){ st.textContent="邀请码已被使用"; return; }
+      st.textContent="正在注册…";
+      sb.auth.signUp({ email:em, password:pw, options:{ data:{ nickname:un } } }).then(function(r){
+        if(r.error){ st.textContent="注册失败："+r.error.message; return; }
+        /* 核销邀请码（失败不阻断注册） */
+        sb.from("invite_codes").update({ used_by:em, used_at:new Date().toISOString() }).eq("code",iv).catch(function(){});
+        if(r.data.session){
+          sbUser=r.data.user;
+          setNick(un);
+          syncNickFromProfile().then(communityDone);
+        }else{
+          st.textContent="注册成功！确认邮件已发到 "+em+"，点击邮件里的确认链接后，用「密码登录」进入即可。";
+        }
+      }).catch(function(){ st.textContent="注册失败，请稍后再试"; });
+    }).catch(function(){ st.textContent="邀请码核验失败，请稍后再试"; });
   });
   /* 密码登录 */
   $("cl-form3").addEventListener("submit",function(ev){
@@ -3175,8 +3194,46 @@
     renderWl();
     $("wl-dlg").showModal();
   }
+  /* ---------- 邀请码（站长/管理员生成，持码者才能注册） ---------- */
+  function genInviteCode(){
+    var abc="ABCDEFGHJKMNPQRSTUVWXYZ23456789", s="";
+    for(var i=0;i<6;i++) s+=abc.charAt(Math.floor(Math.random()*abc.length));
+    return "CRY-"+s;
+  }
+  function renderInvites(){
+    var box=$("wl-inv-list");
+    if(!box) return;
+    if(!sbReady){ box.innerHTML='<div class="hint">社区服务不可用。</div>'; return; }
+    box.innerHTML='<div class="hint">邀请码加载中…</div>';
+    sb.from("invite_codes").select("code,used_by,created_at,used_at").order("created_at",{ascending:false}).limit(30).then(function(r){
+      if(r.error){ box.innerHTML='<div class="hint">读取失败：'+esc(r.error.message)+'</div>'; return; }
+      var list=r.data||[];
+      if(!list.length){ box.innerHTML='<div class="hint">还没有邀请码，点上方按钮生成一个。</div>'; return; }
+      box.innerHTML="";
+      list.forEach(function(c){
+        var d=document.createElement("div"); d.className="userline";
+        var st=c.used_by ? ("已用 · "+c.used_by) : "未使用";
+        d.innerHTML='<span style="flex:1;font-size:13px;font-family:var(--font-mono)">'+esc(c.code)+
+          '<span style="color:var(--fg-3);font-size:11px;margin-left:8px">'+esc(st)+'</span></span>'+
+          (c.used_by ? "" : '<button type="button" class="cmt-del">删除</button>');
+        var del=d.querySelector(".cmt-del");
+        if(del) del.onclick=function(){ sb.from("invite_codes").delete().eq("code",c.code).then(renderInvites); };
+        box.appendChild(d);
+      });
+    });
+  }
+  $("wl-inv-gen").onclick=function(){
+    if(!sbIsMod()){ toast("仅站长/管理员可以生成邀请码"); return; }
+    var code=genInviteCode();
+    sb.from("invite_codes").insert({ code:code, created_by:myEmail() }).then(function(r){
+      if(r.error){ $("wl-inv-status").textContent="生成失败："+r.error.message; return; }
+      $("wl-inv-status").textContent="新邀请码："+code;
+      renderInvites();
+    });
+  };
   function renderWl(){
     var box=$("wl-list");
+    renderInvites();
     if(!sbReady){ box.innerHTML='<div class="hint">社区服务不可用。</div>'; return; }
     box.innerHTML='<div class="hint">正在加载…</div>';
     /* 白名单 + 成员角色（profiles）合并展示 */
