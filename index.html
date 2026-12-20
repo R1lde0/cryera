@@ -1152,34 +1152,57 @@
     body.thread-open main{padding-bottom:0}
   }
 
-  /* ===== 社区登录弹窗：BASE CAMP 标签卡风格 ===== */
+  /* ===== 社区登录弹窗：CRYERA ARCHIVE 档案卡（双页签+胶囊输入） ===== */
   #community-login-dlg{width:340px; max-width:calc(100vw - 32px)}
-  #community-login-dlg .dlg-inner{background:#f7f5f0; color:#242528; border-radius:14px;
-    border:1px solid #d8d4c8; box-shadow:0 24px 60px rgba(0,0,0,.35); max-width:340px;
-    padding:14px 22px 14px; font-family:var(--font-sans)}
-  #community-login-dlg .bc-closerow{display:flex; justify-content:flex-end}
-  #community-login-dlg .dlg-close{background:transparent; color:#8a8d96}
+  #community-login-dlg .dlg-inner{background:#eceae3; color:#242528; border-radius:18px;
+    border:none; box-shadow:0 24px 60px rgba(0,0,0,.35); max-width:340px;
+    padding:12px 14px 16px; font-family:var(--font-sans)}
+  #community-login-dlg .bc-closerow{display:flex; justify-content:flex-end; margin-bottom:-4px}
+  #community-login-dlg .dlg-close{background:transparent; color:#9a978e; font-size:18px}
   #community-login-dlg .dlg-close:hover{color:#242528}
-  #community-login-dlg .bc-logo{display:flex; justify-content:center; margin-top:2px}
-  #community-login-dlg .bc-title{text-align:center; font-size:19px; font-weight:600;
-    letter-spacing:.06em; color:#1e2c5c; margin-top:8px}
-  #community-login-dlg .bc-sub{font-family:var(--font-mono); font-size:9px; letter-spacing:.16em;
-    color:#5d5f64; text-align:center; margin:5px 0 12px}
-  #community-login-dlg .bc-bar{height:26px; margin-bottom:14px; border-radius:3px;
+  #community-login-dlg .bc-title{text-align:center; font-family:var(--font-mono); font-size:15px;
+    font-weight:600; letter-spacing:.3em; color:#242528; margin-top:4px; text-indent:.3em}
+  #community-login-dlg .bc-sub{font-family:var(--font-mono); font-size:9px; letter-spacing:.18em;
+    color:#8a8d96; text-align:center; margin:6px 0 10px}
+  #community-login-dlg .bc-bar{height:18px; margin:0 8px 12px; border-radius:2px;
     background:repeating-linear-gradient(90deg,#242528 0 2px,transparent 2px 5px,
-      #242528 5px 6px,transparent 6px 10px,#242528 10px 13px,transparent 13px 16px)}
-  #community-login-dlg .bc-tabs{display:flex; gap:6px; margin-bottom:14px}
-  #community-login-dlg .bc-tabs button{flex:1; font-size:12px; text-align:center; padding:8px 0;
-    border-radius:8px; border:1px solid #c9c4b8; color:#5d5f64; background:transparent; font-family:inherit}
-  #community-login-dlg .bc-tabs button.on{background:#1e4cc0; border-color:#1e4cc0; color:#fff}
-  #community-login-dlg .form label{color:#3a3c42}
-  #community-login-dlg .form input{background:#ffffff; border:1px solid #c9c4b8; color:#242528}
-  #community-login-dlg .form input:focus{border-color:#1e4cc0}
-  #community-login-dlg .hint{color:#5d5f64}
-  #community-login-dlg .btn{background:#ffffff; border:1px solid #c9c4b8; color:#242528}
-  #community-login-dlg .btn.primary{background:#1e4cc0; border-color:#1e4cc0; color:#fff}
-  #community-login-dlg .bc-coord{font-family:var(--font-mono); font-size:8.5px; color:#8a8d96;
-    text-align:center; letter-spacing:.14em; margin-top:14px}
+      #242528 5px 6px,transparent 6px 10px,#242528 10px 13px,transparent 13px 16px); opacity:.85}
+  /* 页签：当前页白底与下方面板连成一体（p2 风格） */
+  #community-login-dlg .bc-tabs{display:flex; padding:0 14px; gap:8px; margin-bottom:0}
+  #community-login-dlg .bc-tabs button{flex:1; font-size:12.5px; text-align:center; padding:9px 0;
+    border:1px solid #d6d2c7; border-bottom:none; color:#7a7c82; background:#e3e0d8;
+    border-radius:10px 10px 0 0; font-family:inherit; cursor:pointer; margin-bottom:-1px}
+  #community-login-dlg .bc-tabs button.on{background:#ffffff; color:#242528; font-weight:600;
+    border-color:#d6d2c7; position:relative; z-index:2}
+  #community-login-dlg .bc-panel{background:#ffffff; border:1px solid #d6d2c7;
+    border-radius:0 12px 12px 12px; padding:14px}
+  #community-login-dlg .form label{color:#3a3c42; font-size:12px; margin:10px 2px 5px}
+  #community-login-dlg .form input{background:#f4f3f0; border:1px solid #e4e2dc; color:#242528;
+    border-radius:10px; padding:10px 12px; font-size:13.5px; width:100%}
+  #community-login-dlg .form input:focus{border-color:#1e4cc0; background:#fff; outline:none}
+  #community-login-dlg .form input::placeholder{color:#a5a7ad}
+  /* 记住密码 */
+  #community-login-dlg .cl-remember{display:flex; align-items:center; gap:8px;
+    font-size:12.5px; color:#3a3c42; margin:12px 2px 2px; cursor:pointer; user-select:none}
+  #community-login-dlg .cl-remember input{appearance:none; -webkit-appearance:none; width:16px; height:16px;
+    min-width:16px; border:1.5px solid #b8b4aa; border-radius:5px; background:#fff; position:relative;
+    cursor:pointer; margin:0; padding:0}
+  #community-login-dlg .cl-remember input:checked{background:#1e4cc0; border-color:#1e4cc0}
+  #community-login-dlg .cl-remember input:checked::after{content:"✓"; position:absolute;
+    left:0; top:0; right:0; bottom:0; color:#fff; font-size:11px; line-height:13px; text-align:center}
+  /* 主按钮：整宽圆角，深蓝实心 */
+  #community-login-dlg .cl-go{display:block; width:100%; margin-top:14px; padding:11px 0;
+    font-size:13.5px; font-weight:600; letter-spacing:.2em; text-indent:.2em; color:#fff;
+    background:#1e4cc0; border:none; border-radius:10px; cursor:pointer; font-family:inherit}
+  #community-login-dlg .cl-go:active{background:#173a9c}
+  #community-login-dlg .cl-go[disabled]{opacity:.6}
+  /* 次级切换链接 */
+  #community-login-dlg .cl-alt{display:block; width:100%; background:none; border:none;
+    font-size:12px; color:#1e4cc0; text-align:center; margin-top:10px; cursor:pointer; font-family:inherit}
+  #community-login-dlg .cl-alt:hover{text-decoration:underline}
+  #community-login-dlg .cl-status{font-size:12px; color:#a41e23; min-height:16px; margin-top:8px;
+    text-align:center; word-break:break-all}
+  #community-login-dlg .cl-note{font-size:11.5px; color:#8a8d96; text-align:center; margin-top:6px}
 
 </style>
 </head>
@@ -1598,72 +1621,57 @@
 <dialog id="community-login-dlg">
   <div class="dlg-inner">
     <div class="bc-closerow"><button class="dlg-close" data-close="community-login-dlg" aria-label="关闭">×</button></div>
-    <div class="bc-logo">
-      <svg width="56" height="30" viewBox="0 0 56 30"><path d="M2 28 L17 5 L25 18 L32 9 L54 28 Z" fill="none" stroke="#1e4cc0" stroke-width="2" stroke-linejoin="round"/><path d="M17 5 L21 11 L17 11 Z" fill="#1e4cc0"/></svg>
-    </div>
-    <div class="bc-title">BASE CAMP</div>
-    <div class="bc-sub">EXPEDITION LOGIN · 登录补给站</div>
+    <div class="bc-title">CRYERA ARCHIVE</div>
+    <div class="bc-sub">灰色潮汐 · 世界观存档</div>
     <div class="bc-bar"></div>
     <div class="bc-tabs">
-      <button type="button" id="cl-tab-pw" class="on">密码登录</button>
-      <button type="button" id="cl-tab-otp">验证码</button>
-      <button type="button" id="cl-tab-reg">注册</button>
+      <button type="button" id="cl-tab-pw" class="on">登 录</button>
+      <button type="button" id="cl-tab-reg">注 册</button>
     </div>
-    <form class="form" id="cl-form3">
-      <label>邮箱 *</label>
-      <input type="email" id="cl-pw-email" name="email" required placeholder="you@example.com" autocomplete="username">
-      <label>密码 *</label>
-      <input type="password" id="cl-pw" name="password" required placeholder="········" autocomplete="current-password">
-      <div class="dlg-foot">
-        <button type="submit" class="btn primary" id="cl-pw-go">登 录</button>
-        <button type="button" class="btn" data-close="community-login-dlg">取消</button>
-      </div>
-      <div class="hint" id="cl-status3" style="margin-top:10px"></div>
-      <div class="hint" style="margin-top:4px">从没设过密码？切「验证码登录」先登一次，然后在头像菜单里「设置密码」。登录状态会长期记住，不用每次都登。</div>
-    </form>
-    <form class="form" id="cl-form1" hidden>
-      <div style="font-size:13px;color:#3a3c42">
-        输入邮箱，我们会发一个验证码。没有用过也会自动创建账号——仅用于评论和讨论区，与网站编辑权限无关。
-      </div>
-      <label>邮箱 *</label>
-      <input type="email" id="cl-email" required placeholder="you@example.com">
-      <div class="dlg-foot">
-        <button type="submit" class="btn primary" id="cl-send">发送验证码</button>
-        <button type="button" class="btn" data-close="community-login-dlg">取消</button>
-      </div>
-      <div class="hint" id="cl-status1" style="margin-top:10px"></div>
-    </form>
-    <form class="form" id="cl-form2" hidden>
-      <div style="font-size:13px;color:#3a3c42">验证码已发送到 <b id="cl-sentto"></b>，请查收邮件。</div>
-      <label>验证码 *</label>
-      <input type="text" id="cl-code" required inputmode="numeric" autocomplete="one-time-code" placeholder="输入邮件里的验证码">
-      <label>昵称（首次使用请填写）</label>
-      <input type="text" id="cl-nick" placeholder="评论区里显示的名字">
-      <div class="dlg-foot">
-        <button type="submit" class="btn primary">验证并登录</button>
-        <button type="button" class="btn" id="cl-back">← 重发验证码</button>
-      </div>
-      <div class="hint" id="cl-status" style="margin-top:10px"></div>
-    </form>
-    <form class="form" id="cl-form4" hidden>
-      <div style="font-size:13px;color:#3a3c42">凭邀请码注册。会员可评论、讨论区发帖回帖与在线冒泡；站内内容编辑仅限编辑者及以上角色。</div>
-      <label>邀请码 *</label>
-      <input type="text" id="cl-reg-inv" name="invitation" required placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
-      <label>用户名 *</label>
-      <input type="text" id="cl-reg-name" name="nickname" required maxlength="24" placeholder="评论区里显示的名字">
-      <label>邮箱 *</label>
-      <input type="email" id="cl-reg-email" name="email" required placeholder="you@example.com" autocomplete="username">
-      <label>密码 *（至少 6 位）</label>
-      <input type="password" id="cl-reg-pw" name="new-password" required minlength="6" placeholder="········" autocomplete="new-password">
-      <label>确认密码 *</label>
-      <input type="password" id="cl-reg-pw2" name="confirm-password" required minlength="6" placeholder="再输一遍" autocomplete="new-password">
-      <div class="dlg-foot">
-        <button type="submit" class="btn primary" id="cl-reg-go">注 册</button>
-        <button type="button" class="btn" data-close="community-login-dlg">取消</button>
-      </div>
-      <div class="hint" id="cl-status4" style="margin-top:10px"></div>
-    </form>
-    <div class="bc-coord">27°41'N · 98°56'E — CRYERA BASE</div>
+    <div class="bc-panel">
+      <form class="form" id="cl-form3">
+        <label>邮箱</label>
+        <input type="email" id="cl-pw-email" name="email" required placeholder="you@example.com" autocomplete="username">
+        <label>密码</label>
+        <input type="password" id="cl-pw" name="password" required placeholder="········" autocomplete="current-password">
+        <label class="cl-remember"><input type="checkbox" id="cl-remember" checked>记住密码</label>
+        <button type="submit" class="cl-go" id="cl-pw-go">登 录</button>
+        <div class="cl-status" id="cl-status3"></div>
+        <button type="button" class="cl-alt" id="cl-otp-link">没设过密码？用验证码登录</button>
+      </form>
+      <form class="form" id="cl-form1" hidden>
+        <label>邮箱</label>
+        <input type="email" id="cl-email" required placeholder="you@example.com" autocomplete="email">
+        <button type="submit" class="cl-go" id="cl-send">发送验证码</button>
+        <div class="cl-status" id="cl-status1"></div>
+        <button type="button" class="cl-alt" id="cl-pw-link">返回密码登录</button>
+      </form>
+      <form class="form" id="cl-form2" hidden>
+        <div class="cl-note">验证码已发送到 <b id="cl-sentto"></b></div>
+        <label>验证码</label>
+        <input type="text" id="cl-code" required inputmode="numeric" autocomplete="one-time-code" placeholder="输入邮件里的验证码">
+        <label>昵称（首次使用请填写）</label>
+        <input type="text" id="cl-nick" placeholder="评论区里显示的名字">
+        <button type="submit" class="cl-go">验证并登录</button>
+        <div class="cl-status" id="cl-status"></div>
+        <button type="button" class="cl-alt" id="cl-back">← 重发验证码</button>
+      </form>
+      <form class="form" id="cl-form4" hidden>
+        <label>用户名</label>
+        <input type="text" id="cl-reg-name" name="nickname" required maxlength="24" placeholder="评论区里显示的名字">
+        <label>邮箱</label>
+        <input type="email" id="cl-reg-email" name="email" required placeholder="you@example.com" autocomplete="username">
+        <label>密码（至少 6 位）</label>
+        <input type="password" id="cl-reg-pw" name="new-password" required minlength="6" placeholder="········" autocomplete="new-password">
+        <label>确认密码</label>
+        <input type="password" id="cl-reg-pw2" name="confirm-password" required minlength="6" placeholder="再输一遍" autocomplete="new-password">
+        <label>邀请码（选填）</label>
+        <input type="text" id="cl-reg-inv" name="invitation" placeholder="向站长索取，形如 CRY-XXXXXX" style="text-transform:uppercase; letter-spacing:.08em">
+        <button type="submit" class="cl-go" id="cl-reg-go">注 册</button>
+        <div class="cl-status" id="cl-status4"></div>
+        <div class="cl-note">注册即可评论与讨论区发言；站内编辑仅限编辑者及以上</div>
+      </form>
+    </div>
   </div>
 </dialog>
 
@@ -2849,6 +2857,9 @@
     if(!sbReady) return;
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
+      /* 「记住密码」未勾选：恢复到的会话立即作废，等效每次打开都要重新登录 */
+      var rem=true; try{ rem=localStorage.getItem("cryeraRemember")!=="0"; }catch(e){}
+      if(sbUser && !rem){ sb.auth.signOut(); return; }
       syncNickFromProfile();
       renderCmtEditor(); renderTReplyEditor();
       if(sbUser) presenceStart(); else { presenceStop(); forumLiveStart(); }
@@ -3053,8 +3064,8 @@
     if(!siteLoaded){ syncNickFromProfile().then(function(){ bootAuth(function(){}); }); }
   }
   function clTab(which){
-    $("cl-tab-pw").classList.toggle("on",which==="pw");
-    $("cl-tab-otp").classList.toggle("on",which==="otp");
+    /* which: pw=密码登录 / otp=验证码（登录页签内的子模式）/ reg=注册 */
+    $("cl-tab-pw").classList.toggle("on",which!=="reg");
     $("cl-tab-reg").classList.toggle("on",which==="reg");
     $("cl-form3").hidden = which!=="pw";
     $("cl-form1").hidden = which!=="otp";
@@ -3063,17 +3074,25 @@
     $("cl-status").textContent=""; $("cl-status1").textContent=""; $("cl-status3").textContent=""; $("cl-status4").textContent="";
   }
   $("cl-tab-pw").onclick=function(){ clTab("pw"); };
-  $("cl-tab-otp").onclick=function(){ clTab("otp"); };
   $("cl-tab-reg").onclick=function(){ clTab("reg"); };
+  $("cl-otp-link").onclick=function(){ clTab("otp"); };
+  $("cl-pw-link").onclick=function(){ clTab("pw"); };
+  /* 记住密码：勾选=会话长期保持（默认）；取消=下次打开页面自动退出登录 */
+  function clRememberOn(){ try{ return localStorage.getItem("cryeraRemember")!=="0"; }catch(e){ return true; } }
+  $("cl-remember").checked=clRememberOn();
+  $("cl-remember").addEventListener("change",function(){
+    try{ localStorage.setItem("cryeraRemember", this.checked?"1":"0"); }catch(e){}
+  });
   function openCommunityLogin(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     clTab("pw");
+    $("cl-remember").checked=clRememberOn();
     $("cl-email").value=""; $("cl-code").value=""; $("cl-nick").value="";
     $("cl-pw-email").value=""; $("cl-pw").value="";
-    $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value="";
+    $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value=""; $("cl-reg-inv").value="";
     $("community-login-dlg").showModal();
   }
-  /* 自助注册：邀请码 + 用户名 + 密码；首次登录自动按用户名建档（角色=member 会员） */
+  /* 自助注册：用户名+密码，邀请码选填（填了则核验核销）；首次登录自动建档（角色=member 会员） */
   $("cl-form4").addEventListener("submit",function(ev){
     ev.preventDefault();
     var st=$("cl-status4");
@@ -3082,20 +3101,16 @@
     var iv=$("cl-reg-inv").value.trim().toUpperCase();
     var pw=$("cl-reg-pw").value, pw2=$("cl-reg-pw2").value;
     if(!un){ st.textContent="请填写用户名"; return; }
-    if(!iv){ st.textContent="请填写邀请码（向站长索取）"; return; }
     if(!em||!pw||!pw2){ st.textContent="请填写邮箱和密码"; return; }
     if(pw.length<6){ st.textContent="密码至少 6 位"; return; }
     if(pw!==pw2){ st.textContent="两次输入的密码不一致"; return; }
     clEmail=em;
-    st.textContent="正在核验邀请码…";
-    sb.from("invite_codes").select("code,used_by").eq("code",iv).maybeSingle().then(function(ic){
-      if(!ic.data){ st.textContent="邀请码无效，请向站长索取"; return; }
-      if(ic.data.used_by){ st.textContent="邀请码已被使用"; return; }
+    function doSignup(){
       st.textContent="正在注册…";
       sb.auth.signUp({ email:em, password:pw, options:{ data:{ nickname:un } } }).then(function(r){
         if(r.error){ st.textContent="注册失败："+r.error.message; return; }
         /* 核销邀请码（失败不阻断注册） */
-        sb.from("invite_codes").update({ used_by:em, used_at:new Date().toISOString() }).eq("code",iv).catch(function(){});
+        if(iv) sb.from("invite_codes").update({ used_by:em, used_at:new Date().toISOString() }).eq("code",iv).catch(function(){});
         if(r.data.session){
           sbUser=r.data.user;
           setNick(un);
@@ -3104,6 +3119,13 @@
           st.textContent="注册成功！确认邮件已发到 "+em+"，点击邮件里的确认链接后，用「密码登录」进入即可。";
         }
       }).catch(function(){ st.textContent="注册失败，请稍后再试"; });
+    }
+    if(!iv){ doSignup(); return; }
+    st.textContent="正在核验邀请码…";
+    sb.from("invite_codes").select("code,used_by").eq("code",iv).maybeSingle().then(function(ic){
+      if(!ic.data){ st.textContent="邀请码无效，请向站长索取"; return; }
+      if(ic.data.used_by){ st.textContent="邀请码已被使用"; return; }
+      doSignup();
     }).catch(function(){ st.textContent="邀请码核验失败，请稍后再试"; });
   });
   /* 密码登录 */
