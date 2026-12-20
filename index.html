@@ -929,188 +929,188 @@
   }
 
   /* ===== 手机端独立渲染层（m-root）=====
-     ≤1099px：原 DOM 隐藏，#m-root 按卷宗美学真实渲染视图（主页/卷内/详情/时间线），
+     ≤1099px：原 DOM 隐藏，#m-root 按卷宗美学真实渲染视图
+     （主页/卷内/时间线/详情/讨论区/话题页）。
+     「四合一」：单一结构，每屏固定一套配色——主页=收容局（黑底红章）、
+     卷内·时间线·讨论区=远征档案（米黄蓝）、详情=学枢卷宗（深蓝封面）；
+     配色以 .mv-* 容器作用域变量下发，不再提供主题切换。
      数据全部从原 DOM 读取，交互通过桥接原元素 click/input 回写。桌面端零影响。 */
   #m-root{display:none}
   @media(max-width:1099px){
-    /* —— 主题变量包：canvas=底板 paper=纸面 ink=墨 ink2=次级 line=纸边
-       accent=主色 soft=淡底 stamp=戳色 headfg/headsub=底板文字 hline=底板横线
-       cover=详情封面 coverfg=封面标题 coversub=封面副标 —— */
-    body.mobile-shell{
-      --m-canvas:#161616; --m-headfg:#e8e4da; --m-headsub:#8a8a8a; --m-hline:#333;
-      --m-paper:#f2efe9; --m-ink:#1c1c1c; --m-ink2:#5a564e; --m-line:#d8d2c4;
-      --m-accent:#a41e23; --m-soft:rgba(164,30,35,.10); --m-stamp:#a41e23;
-      --m-cover:#232323; --m-coverfg:#ece8de; --m-coversub:#c46a6d;
-    }
-    body.mobile-shell.m-t-expedition{
-      --m-canvas:#e7e3da; --m-headfg:#222; --m-headsub:#77726a; --m-hline:#c9c4b8;
-      --m-paper:#fbfaf7; --m-ink:#222; --m-ink2:#666; --m-line:#d5d0c4;
-      --m-accent:#1f3fb8; --m-soft:rgba(31,63,184,.10); --m-stamp:#1f3fb8;
-      --m-cover:#1f3fb8; --m-coverfg:#f2f4ff; --m-coversub:#9fb0ee;
-    }
-    body.mobile-shell.m-t-report{
-      --m-canvas:#d9d9d2; --m-headfg:#111; --m-headsub:#6a6a64; --m-hline:#b9b9b0;
-      --m-paper:#f6f6f1; --m-ink:#111; --m-ink2:#555; --m-line:#c9c9c1;
-      --m-accent:#111; --m-soft:rgba(17,17,17,.08); --m-stamp:#b3341f;
-      --m-cover:#191919; --m-coverfg:#f0f0ea; --m-coversub:#c98a7a;
-    }
-    body.mobile-shell.m-t-synod{
-      --m-canvas:#1a2456; --m-headfg:#eceef8; --m-headsub:#8fa3e8; --m-hline:#3a4a8f;
-      --m-paper:#fbfaf7; --m-ink:#222; --m-ink2:#5a5f72; --m-line:#c9d2ef;
-      --m-accent:#24338f; --m-soft:rgba(36,51,143,.10); --m-stamp:#24338f;
-      --m-cover:#24338f; --m-coverfg:#fff; --m-coversub:#8fa3e8;
-    }
-    /* —— 壳切换：m-legacy=讨论区/话题页等回退原 DOM 视图 —— */
-    body.mobile-shell{background:var(--m-canvas); color:var(--m-headfg)}
-    body.mobile-shell:not(.m-legacy) .frame{display:none}
-    body.mobile-shell:not(.m-legacy) #m-root{display:block}
-    body.mobile-shell.m-legacy #m-root{display:none}
-    body.mobile-shell.m-legacy{background:var(--bg); color:var(--fg)}
-    body.mobile-shell:not(.m-legacy):not(.m-useropen) .topright{display:none}
+    body.mobile-shell{background:#161616}
+    body.mobile-shell .frame{display:none}
+    body.mobile-shell #m-root{display:block}
+    body.mobile-shell:not(.m-useropen) .topright{display:none}
     body.mobile-shell.m-useropen .topright{display:flex; z-index:60}
-    body.mobile-shell.m-legacy .topright{z-index:60}
     body.mobile-shell .home-fabwrap{z-index:60}
-    /* —— 渲染层本体 —— */
-    #m-root{position:fixed; inset:0; z-index:55; overflow-y:auto; -webkit-overflow-scrolling:touch;
-      background:var(--m-canvas); color:var(--m-headfg);
-      padding:18px 16px calc(24px + env(safe-area-inset-bottom));
-      font-family:var(--font-sans); font-size:14px; line-height:1.5}
+    /* —— 渲染层本体（inset 拆成四个方向写，兼容旧版 iOS Safari）—— */
+    #m-root{position:fixed; top:0; right:0; bottom:0; left:0; z-index:55;
+      overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+      background:#161616; font-family:var(--font-sans); font-size:14px; line-height:1.5}
     #m-root *{box-sizing:border-box}
     #m-root button{font-family:inherit; cursor:pointer; background:none; border:0; color:inherit;
-      padding:0; margin:0; text-align:left}
+      padding:0; margin:0; text-align:left; -webkit-tap-highlight-color:transparent}
     #m-root .mono{font-family:var(--font-mono)}
-    /* —— 主页：档案柜 —— */
-    .mh-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px}
-    .mh-top .t1{font-size:15px; font-weight:500; letter-spacing:.06em; color:var(--m-headfg)}
-    .mh-top .t2{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub)}
-    .mh-meta{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
+    /* —— 每屏配色作用域：.mv 铺满视口并下发本屏变量。
+       组件选择器一律带 #m-root 前缀，压过 button 重置里的 background:none
+       （旧版裸 .mcard 会被 (1,0,1) 的重置击败，纸面背景丢失、字看不清）—— */
+    #m-root .mv{min-height:100%; background:var(--m-canvas); color:var(--m-headfg);
+      padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+    #m-root .mv-home{
+      --m-canvas:#161616; --m-headfg:#e8e4da; --m-headsub:#8a8a8a; --m-hline:#3a3a3a;
+      --m-paper:#f2efe9; --m-ink:#1c1c1c; --m-ink2:#5a564e; --m-line:#d8d2c4;
+      --m-accent:#a41e23; --m-soft:rgba(164,30,35,.10); --m-stamp:#a41e23}
+    #m-root .mv-list{
+      --m-canvas:#e7e3da; --m-headfg:#222222; --m-headsub:#77726a; --m-hline:#c9c4b8;
+      --m-paper:#fbfaf7; --m-ink:#222222; --m-ink2:#666666; --m-line:#d5d0c4;
+      --m-accent:#1f3fb8; --m-soft:rgba(31,63,184,.10); --m-stamp:#1f3fb8}
+    #m-root .mv-detail{
+      --m-canvas:#1a2456; --m-headfg:#eceef8; --m-headsub:#8fa3e8; --m-hline:#3a4a8f;
+      --m-paper:#fbfaf7; --m-ink:#222222; --m-ink2:#5a5f72; --m-line:#c9d2ef;
+      --m-accent:#24338f; --m-soft:#dfe6fb; --m-stamp:#24338f;
+      --m-cover:#24338f; --m-coverfg:#ffffff; --m-coversub:#8fa3e8}
+    /* —— 主页：档案柜（收容局）—— */
+    #m-root .mh-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px}
+    #m-root .mh-top .t1{font-size:15px; font-weight:500; letter-spacing:.06em; color:var(--m-headfg)}
+    #m-root .mh-top .t2{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub)}
+    #m-root .mh-meta{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
       border-bottom:1px solid var(--m-hline); padding-bottom:10px; margin-bottom:14px}
-    .mh-th{font-family:var(--font-mono); font-size:10px; color:var(--m-accent);
-      margin-bottom:10px; letter-spacing:.1em}
-    .mh-themes{display:flex; gap:10px; margin-bottom:18px; align-items:center; flex-wrap:wrap}
-    .mh-sw{width:34px; height:34px; border-radius:8px; border:1px solid rgba(128,128,128,.4); flex:none}
-    .mh-sw.sel{border:2px solid var(--m-headfg); outline:2px solid var(--m-accent); outline-offset:2px}
-    .mh-cur{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
-      flex:1; text-align:right}
-    .mcard{position:relative; display:block; width:100%; background:var(--m-paper); color:var(--m-ink);
+    /* 主页导航：主页 / 讨论区 / 登录（替代原配色切换行） */
+    #m-root .mh-nav{display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap}
+    #m-root .mh-nav button{font-family:var(--font-mono); font-size:10px; letter-spacing:.08em;
+      border:1px solid var(--m-hline); border-radius:999px; padding:7px 14px; color:var(--m-headfg)}
+    #m-root .mh-nav button.on{border-color:var(--m-accent); color:var(--m-accent); background:var(--m-soft)}
+    #m-root .mh-nav button:active{color:var(--m-accent); border-color:var(--m-accent)}
+    #m-root .mcard{position:relative; display:block; width:100%; background:var(--m-paper); color:var(--m-ink);
       border-radius:3px; padding:16px 14px 14px; margin-bottom:16px;
       box-shadow:0 2px 10px rgba(0,0,0,.18)}
-    .mcard:active{transform:translateY(1px)}
-    .mcard .pin{position:absolute; top:12px; left:-4px; width:9px; height:9px; border-radius:50%;
+    #m-root .mcard:active{transform:translateY(1px)}
+    #m-root .mcard .pin{position:absolute; top:12px; left:-4px; width:9px; height:9px; border-radius:50%;
       background:var(--m-stamp); box-shadow:0 1px 3px rgba(0,0,0,.35)}
-    .mcard-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; gap:10px}
-    .mcard-code{font-family:var(--font-mono); font-size:10px; color:var(--m-stamp); letter-spacing:.08em}
-    .mcard-stamp{width:38px; height:38px; border-radius:50%; border:1.5px solid var(--m-stamp);
+    #m-root .mcard-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; gap:10px}
+    #m-root .mcard-code{font-family:var(--font-mono); font-size:10px; color:var(--m-stamp); letter-spacing:.08em}
+    #m-root .mcard-stamp{width:38px; height:38px; border-radius:50%; border:1.5px solid var(--m-stamp);
       color:var(--m-stamp); font-size:9px; display:flex; align-items:center; justify-content:center;
       transform:rotate(-12deg); font-family:var(--font-mono); text-align:center; line-height:1.25; flex:none}
-    .mcard-title{font-size:17px; font-weight:500; margin-bottom:4px; color:var(--m-ink)}
-    .mcard-desc{font-size:11px; color:var(--m-ink2); line-height:1.5; margin-bottom:10px}
-    .mcard-bar{height:8px; background:var(--m-ink); width:58%; margin-bottom:4px; opacity:.92; border-radius:1px}
-    .mcard-bar.b2{width:34%; opacity:.75}
-    .mcard-foot{display:flex; justify-content:space-between; margin-top:12px; padding-top:8px;
+    #m-root .mcard-title{font-size:17px; font-weight:500; margin-bottom:4px; color:var(--m-ink)}
+    #m-root .mcard-desc{font-size:11px; color:var(--m-ink2); line-height:1.5; margin-bottom:10px}
+    #m-root .mcard-bar{height:8px; background:var(--m-ink); width:58%; margin-bottom:4px; opacity:.92; border-radius:1px}
+    #m-root .mcard-bar.b2{width:34%; opacity:.75}
+    #m-root .mcard-foot{display:flex; justify-content:space-between; margin-top:12px; padding-top:8px;
       border-top:1px dashed var(--m-line); font-family:var(--font-mono); font-size:10px}
-    .mcard-foot .l{color:var(--m-ink2)}
-    .mcard-foot .go{color:var(--m-stamp)}
-    .mh-auth{display:flex; justify-content:flex-end; margin-top:2px}
-    .mh-auth button{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
-      border:1px solid var(--m-hline); border-radius:999px; padding:5px 12px}
-    .mh-auth button:active{color:var(--m-accent); border-color:var(--m-accent)}
-    .mh-foot{font-family:var(--font-mono); font-size:9px; color:var(--m-headsub);
+    #m-root .mcard-foot .l{color:var(--m-ink2)}
+    #m-root .mcard-foot .go{color:var(--m-stamp)}
+    #m-root .mh-foot{font-family:var(--font-mono); font-size:9px; color:var(--m-headsub);
       text-align:center; letter-spacing:.2em; margin-top:6px; opacity:.7}
-    /* —— 卷内：文件夹 —— */
-    .ml-top{display:flex; align-items:center; gap:10px; margin-bottom:14px}
-    .ml-back{width:30px; height:30px; border-radius:50%; border:1px solid var(--m-accent);
+    /* —— 卷内：文件夹（远征档案）—— */
+    #m-root .ml-top{display:flex; align-items:center; gap:10px; margin-bottom:14px}
+    #m-root .ml-back{width:30px; height:30px; border-radius:50%; border:1px solid var(--m-accent);
       color:var(--m-accent); font-size:15px; display:flex; align-items:center; justify-content:center; flex:none}
-    .ml-head{flex:1; min-width:0}
-    .ml-title{font-size:14px; font-weight:500; color:var(--m-headfg);
+    #m-root .ml-head{flex:1; min-width:0}
+    #m-root .ml-title{font-size:14px; font-weight:500; color:var(--m-headfg);
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-    .ml-sub{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.1em;
+    #m-root .ml-sub{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.1em;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
-    .ml-thbtn{font-family:var(--font-mono); font-size:9px; color:var(--m-headsub);
-      border:1px solid var(--m-hline); border-radius:999px; padding:4px 9px; flex:none}
-    .ml-searchrow{display:flex; gap:14px; margin-bottom:12px; align-items:stretch}
-    .ml-holes{display:flex; flex-direction:column; gap:6px; padding:0 3px; justify-content:center; flex:none}
-    .ml-holes i{width:3px; height:3px; border-radius:50%; background:var(--m-headsub); opacity:.7; display:block}
-    .ml-search{flex:1; background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
+    #m-root .ml-searchrow{display:flex; gap:14px; margin-bottom:12px; align-items:stretch}
+    #m-root .ml-holes{display:flex; flex-direction:column; gap:6px; padding:0 3px; justify-content:center; flex:none}
+    #m-root .ml-holes i{width:3px; height:3px; border-radius:50%; background:var(--m-headsub); opacity:.7; display:block}
+    #m-root .ml-search{flex:1; background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
       padding:8px 12px; display:flex; align-items:center; gap:8px}
-    .ml-search input{background:transparent; border:0; outline:0; color:var(--m-ink);
-      font-family:var(--font-mono); font-size:11px; width:100%; padding:0}
-    .ml-search input::placeholder{color:var(--m-ink2); opacity:.65}
-    .ml-search .mag{color:var(--m-accent); font-family:var(--font-mono); font-size:12px; flex:none}
-    .ml-tabs{display:flex; gap:2px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
-    .ml-tabs::-webkit-scrollbar{display:none}
-    .ml-tab{flex:1 0 auto; min-width:60px; background:var(--m-paper); border:1px solid var(--m-line);
+    #m-root .ml-search input{background:transparent; border:0; outline:0; color:var(--m-ink);
+      font-family:var(--font-mono); font-size:11px; width:100%; padding:0; -webkit-appearance:none; appearance:none}
+    #m-root .ml-search input::placeholder{color:var(--m-ink2); opacity:.65}
+    #m-root .ml-search .mag{color:var(--m-accent); font-family:var(--font-mono); font-size:12px; flex:none}
+    #m-root .ml-tabs{display:flex; gap:2px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
+    #m-root .ml-tabs::-webkit-scrollbar{display:none}
+    #m-root .ml-tab{flex:1 0 auto; min-width:60px; background:var(--m-paper); border:1px solid var(--m-line);
       border-bottom:0; color:var(--m-ink2); font-family:var(--font-mono); font-size:9px;
       text-align:center; padding:6px 8px 4px; border-radius:3px 3px 0 0; white-space:nowrap}
-    .ml-tab.on{background:var(--m-accent); color:#fff; border-color:var(--m-accent)}
-    .mfile{display:block; width:100%; border:1px solid var(--m-line); background:var(--m-paper);
+    #m-root .ml-tab.on{background:var(--m-accent); color:#fff; border-color:var(--m-accent)}
+    #m-root .mfile{display:block; width:100%; border:1px solid var(--m-line); background:var(--m-paper);
       border-radius:4px; padding:12px 14px; margin-bottom:10px}
-    .mfile.sel{border-color:var(--m-accent); border-top:2px solid var(--m-accent)}
-    .mfile-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; gap:8px}
-    .mfile-code{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.08em}
-    .mfile-date{font-family:var(--font-mono); font-size:9px; color:var(--m-ink2); opacity:.8; flex:none}
-    .mfile-title{font-size:14px; font-weight:500; margin-bottom:3px; color:var(--m-ink)}
-    .mfile-desc{font-size:11px; color:var(--m-ink2); line-height:1.5;
+    #m-root .mfile.sel{border-color:var(--m-accent); border-top:2px solid var(--m-accent)}
+    #m-root .mfile-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; gap:8px}
+    #m-root .mfile-code{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.08em}
+    #m-root .mfile-date{font-family:var(--font-mono); font-size:9px; color:var(--m-ink2); opacity:.8; flex:none}
+    #m-root .mfile-title{font-size:14px; font-weight:500; margin-bottom:3px; color:var(--m-ink)}
+    #m-root .mfile-desc{font-size:11px; color:var(--m-ink2); line-height:1.5;
       display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-    .ml-foot{display:flex; gap:8px; margin-top:14px}
-    .ml-foot button{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px;
+    #m-root .ml-foot{display:flex; gap:8px; margin-top:14px}
+    #m-root .ml-foot button{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px;
       border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
-    .ml-foot button.on{background:var(--m-accent); color:#fff; border-color:var(--m-accent)}
-    /* 时间线视图：搬运原 .tl 结构，颜色适配主题 */
-    .mtl-head{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub); margin-bottom:10px}
-    .mtl-box{background:var(--m-paper); color:var(--m-ink); border:1px solid var(--m-line);
+    #m-root .ml-foot button.on{background:var(--m-accent); color:#fff; border-color:var(--m-accent)}
+    /* 时间线视图：搬运原 .tl 结构，颜色适配本屏配色 */
+    #m-root .mtl-head{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub); margin-bottom:10px}
+    #m-root .mtl-box{background:var(--m-paper); color:var(--m-ink); border:1px solid var(--m-line);
       border-radius:4px; padding:14px 14px 4px; margin-bottom:10px}
-    .mtl-box .tl-item p{color:var(--m-ink2)}
-    .mtl-box .tl-item .date, .mtl-box .tl-item .era{color:var(--m-accent)}
-    .mtl-box .tl-item h4{color:var(--m-ink)}
-    /* —— 详情：封面 + 文件内页 —— */
-    .md-back{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
+    #m-root .mtl-box .tl-item p{color:var(--m-ink2)}
+    #m-root .mtl-box .tl-item .date, #m-root .mtl-box .tl-item .era{color:var(--m-accent)}
+    #m-root .mtl-box .tl-item h4{color:var(--m-ink)}
+    /* —— 详情：封面 + 文件内页（学枢卷宗）—— */
+    #m-root .md-back{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
       margin-bottom:10px; display:flex; align-items:center; gap:6px}
-    .md-back b{width:22px; height:22px; border-radius:50%; border:1px solid var(--m-accent);
-      color:var(--m-accent); display:flex; align-items:center; justify-content:center;
+    #m-root .md-back b{width:22px; height:22px; border-radius:50%; border:1px solid var(--m-coversub);
+      color:var(--m-coversub); display:flex; align-items:center; justify-content:center;
       font-weight:normal; font-size:12px}
-    .md-cover{background:var(--m-cover); color:var(--m-coverfg); border-radius:10px 10px 0 0;
+    #m-root .md-cover{background:var(--m-cover); color:var(--m-coverfg); border-radius:10px 10px 0 0;
       padding:16px 14px 18px; position:relative; overflow:hidden}
-    .md-corner{position:absolute; top:0; right:0; width:0; height:0;
+    #m-root .md-corner{position:absolute; top:0; right:0; width:0; height:0;
       border-top:26px solid var(--m-canvas); border-left:26px solid transparent}
-    .md-coverrow{display:flex; justify-content:space-between; margin-bottom:12px;
+    #m-root .md-coverrow{display:flex; justify-content:space-between; margin-bottom:12px;
       font-family:var(--font-mono); font-size:9px; color:var(--m-coversub); letter-spacing:.12em}
-    .md-covermid{display:flex; align-items:center; gap:12px}
-    .md-emblem{width:52px; height:52px; border-radius:50%; border:1.5px solid var(--m-coversub);
+    #m-root .md-covermid{display:flex; align-items:center; gap:12px}
+    #m-root .md-emblem{width:52px; height:52px; border-radius:50%; border:1.5px solid var(--m-coversub);
       display:flex; align-items:center; justify-content:center; flex:none}
-    .md-emblem i{width:34px; height:34px; border-radius:50%; border:1px solid var(--m-coversub);
+    #m-root .md-emblem i{width:34px; height:34px; border-radius:50%; border:1px solid var(--m-coversub);
       display:block; transform:rotate(45deg)}
-    .md-cmid{min-width:0}
-    .md-ctitle{font-size:16px; font-weight:500; color:var(--m-coverfg); letter-spacing:.04em}
-    .md-csub{font-family:var(--font-mono); font-size:9px; color:var(--m-coversub);
+    #m-root .md-cmid{min-width:0}
+    #m-root .md-ctitle{font-size:16px; font-weight:500; color:var(--m-coverfg); letter-spacing:.04em}
+    #m-root .md-csub{font-family:var(--font-mono); font-size:9px; color:var(--m-coversub);
       margin-top:3px; letter-spacing:.08em;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-    .md-page{background:var(--m-paper); color:var(--m-ink); border-radius:0 0 10px 10px;
+    #m-root .md-page{background:var(--m-paper); color:var(--m-ink); border-radius:0 0 10px 10px;
       padding:16px 16px 14px; box-shadow:0 6px 18px rgba(0,0,0,.14)}
-    .md-tags{display:flex; gap:8px; font-family:var(--font-mono); font-size:9px; color:var(--m-accent);
+    #m-root .md-tags{display:flex; gap:8px; font-family:var(--font-mono); font-size:9px; color:var(--m-accent);
       border-bottom:1px solid var(--m-line); padding-bottom:8px; margin-bottom:12px; flex-wrap:wrap}
-    .md-tags span{background:var(--m-soft); padding:2px 8px; border-radius:2px}
-    .md-body{font-size:12.5px; line-height:1.8; color:var(--m-ink)}
-    .md-body p{margin:0 0 10px}
-    .md-body strong{color:var(--m-ink)}
-    .md-body img{max-width:100%}
-    .md-nav{display:flex; gap:8px; margin-top:16px; padding-top:12px; border-top:1px dashed var(--m-line)}
-    .md-nav button{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px}
-    .md-nav .b1{background:var(--m-accent); color:#fff; border:1px solid var(--m-accent)}
-    .md-nav .b2{border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
-    .md-nav .b2[disabled]{opacity:.35}
-    /* —— 主题弹层（卷内「主题」胶囊触发）—— */
-    .m-themepop{position:fixed; left:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:56;
-      background:var(--m-paper); color:var(--m-ink); border:0.5px solid var(--m-line); border-radius:10px;
-      padding:14px; width:min(250px,80vw); box-shadow:0 14px 40px rgba(0,0,0,.32)}
-    .m-themepop .t{font-family:var(--font-mono); font-size:10px; letter-spacing:.14em;
-      color:var(--m-ink2); margin-bottom:10px}
-    .m-themepop .grid{display:flex; gap:10px}
-    .m-themepop .sw{display:flex; flex-direction:column; align-items:center; gap:5px}
-    .m-themepop .sw i{width:32px; height:32px; border-radius:8px;
-      border:1px solid rgba(0,0,0,.25); display:block}
-    .m-themepop .sw.sel i{outline:2px solid var(--m-accent); outline-offset:2px}
-    .m-themepop .sw .nm{font-size:10px; color:var(--m-ink); white-space:nowrap}
+    #m-root .md-tags span{background:var(--m-soft); padding:2px 8px; border-radius:2px}
+    #m-root .md-body{font-size:12.5px; line-height:1.8; color:var(--m-ink)}
+    #m-root .md-body p{margin:0 0 10px}
+    #m-root .md-body strong{color:var(--m-ink)}
+    #m-root .md-body img{max-width:100%}
+    #m-root .md-nav{display:flex; gap:8px; margin-top:16px; padding-top:12px; border-top:1px dashed var(--m-line)}
+    #m-root .md-nav button{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px}
+    #m-root .md-nav .b1{background:var(--m-accent); color:#fff; border:1px solid var(--m-accent)}
+    #m-root .md-nav .b2{border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
+    #m-root .md-nav .b2[disabled]{opacity:.35}
+    /* —— 讨论区：话题卡列表（远征档案配色）—— */
+    #m-root .mf-new{font-family:var(--font-mono); font-size:10px; background:var(--m-accent); color:#fff;
+      border-radius:999px; padding:7px 12px; flex:none; letter-spacing:.06em}
+    #m-root .mf-meta{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
+      border-bottom:1px solid var(--m-hline); padding-bottom:10px; margin-bottom:14px}
+    #m-root .fcard{display:block; width:100%; background:var(--m-paper); border:1px solid var(--m-line);
+      border-radius:4px; padding:12px 14px; margin-bottom:10px; cursor:pointer}
+    #m-root .fcard:active{transform:translateY(1px)}
+    #m-root .fcard h4{font-size:14px; font-weight:500; color:var(--m-ink); margin:0 0 4px; line-height:1.4}
+    #m-root .fcard .fm{font-family:var(--font-mono); font-size:9px; color:var(--m-ink2); line-height:1.6}
+    #m-root .fcard .fm .t-chip{color:var(--m-accent)}
+    /* —— 话题页：帖子卡 + 回复（远征档案配色）—— */
+    #m-root .mt-card{background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
+      padding:14px; margin-bottom:12px; color:var(--m-ink)}
+    #m-root .mt-title{font-size:16px; font-weight:500; color:var(--m-ink); margin-bottom:8px; line-height:1.4}
+    #m-root .mt-meta{font-family:var(--font-mono); font-size:9px; color:var(--m-ink2); margin-bottom:10px;
+      border-bottom:1px dashed var(--m-line); padding-bottom:10px; display:flex; flex-wrap:wrap;
+      gap:6px; align-items:center}
+    #m-root .mt-meta button{font-family:var(--font-mono); font-size:9px; color:var(--m-accent);
+      border:1px solid var(--m-line); border-radius:999px; padding:2px 8px}
+    #m-root .mt-body{font-size:12.5px; line-height:1.8}
+    #m-root .mt-body img{max-width:100%}
+    #m-root .mt-body p{margin:0 0 10px}
+    #m-root .mt-atts{margin-top:10px}
+    #m-root .mt-atts img{max-width:100%}
+    #m-root .mt-head{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub); margin-bottom:10px}
+    #m-root .mt-cmts{background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
+      padding:6px 14px; color:var(--m-ink); font-size:12px}
+    #m-root .mt-cmts img{max-width:100%}
   }
 
   /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
@@ -3936,22 +3936,12 @@
   })();
 
   /* ===== 手机端独立渲染层：m-root 真实渲染 + 数据桥接 =====
-     视图：home=档案柜 / list=文件夹 / timeline=时间线 / detail=文件内页；
-     forum-open / thread-open 时加 body.m-legacy 回退原 DOM 视图（讨论区后续单独做卷宗风）。 */
-  var MTHEMES=[["bureau","收容局"],["expedition","远征档案"],["report","事故报告"],["synod","学枢卷宗"]];
-  var MCOLOR={bureau:"#a41e23",expedition:"#1f3fb8",report:"#111",synod:"#24338f"};
+     视图：home=档案柜 / list=文件夹 / timeline=时间线 / detail=文件内页 /
+     forum=讨论区 / thread=话题页。每屏固定配色（四合一），无主题切换、
+     无 legacy 回退——讨论区与话题页同样由 m-root 真实渲染。 */
   var mshellMQ=window.matchMedia("(max-width:1099px)");
-  function mThemeActive(){
-    var saved=null;
-    try{ saved=localStorage.getItem("cryeraMobileTheme"); }catch(ex){}
-    for(var i=0;i<MTHEMES.length;i++){ if(MTHEMES[i][0]===saved) return saved; }
-    return "bureau";
-  }
   function mShellApply(){
-    var on=mshellMQ.matches, b=document.body;
-    b.classList.toggle("mobile-shell", on);
-    MTHEMES.forEach(function(t){ b.classList.remove("m-t-"+t[0]); });
-    if(on) b.classList.add("m-t-"+mThemeActive());
+    document.body.classList.toggle("mobile-shell", mshellMQ.matches);
   }
   mShellApply();
   if(mshellMQ.addEventListener) mshellMQ.addEventListener("change", mShellApply);
@@ -3961,7 +3951,6 @@
     var root=document.createElement("div");
     root.id="m-root";
     document.body.appendChild(root);
-    var pop=null;
 
     function $(s){ return document.querySelector(s); }
     function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -3970,11 +3959,11 @@
     function screenName(){
       var b=document.body.classList;
       if(b.contains("inworld")){
-        if(b.contains("forum-open")) return "legacy";
         if(b.contains("entry-open")) return "detail";
         return b.contains("inworld-tl") ? "timeline" : "list";
       }
-      if(b.contains("forum-open")||b.contains("thread-open")) return "legacy";
+      if(b.contains("thread-open")) return "thread";
+      if(b.contains("forum-open")) return "forum";
       return "home";
     }
 
@@ -4012,33 +4001,33 @@
       var el=document.querySelector(sel);
       if(el) el.click();
     }
+    /* 克隆进 m-root 的按钮不带原事件：按顺序配对，点击转嫁回原节点 */
+    function pairButtons(copyRoot, origSel){
+      if(!copyRoot) return;
+      var cs=copyRoot.querySelectorAll("button");
+      var orig=document.querySelector(origSel);
+      if(!orig) return;
+      var os=orig.querySelectorAll("button");
+      for(var i=0;i<cs.length;i++){
+        (function(cb,ob){
+          if(ob) cb.addEventListener("click",function(ev){ ev.stopPropagation(); ob.click(); });
+        })(cs[i],os[i]);
+      }
+    }
 
     /* —— 视图渲染 —— */
-    function swatchRow(theme){
-      var html='<div class="mh-themes">';
-      MTHEMES.forEach(function(t){
-        html+='<button type="button" class="mh-sw'+(theme===t[0]?" sel":"")+'" data-t="'+t[0]+
-          '" style="background:'+MCOLOR[t[0]]+'" aria-label="'+t[1]+'"></button>';
-      });
-      html+='<span class="mh-cur mono">当前 · '+MTHEMES.filter(function(t){return t[0]===theme;})[0][1]+'</span></div>';
-      return html;
-    }
-    function bindSwatches(){
-      Array.prototype.forEach.call(root.querySelectorAll(".mh-sw"),function(s){
-        s.onclick=function(){
-          try{ localStorage.setItem("cryeraMobileTheme", s.getAttribute("data-t")); }catch(ex){}
-          mShellApply();
-        };
-      });
-    }
     function renderHome(){
-      var theme=mThemeActive();
       var worlds=readWorlds();
       var online=($("#home-online-n")||{}).textContent||"0";
       var countTxt=($("#home-count")||{}).textContent||"";
-      var h='<div class="mh-top"><span class="t1">灰色潮汐</span><span class="t2">CRYERA · BUREAU</span></div>';
+      var uc=(($("#userchip")||{}).textContent||"").trim();
+      var h='<div class="mv mv-home">';
+      h+='<div class="mh-top"><span class="t1">灰色潮汐</span><span class="t2">CRYERA · BUREAU</span></div>';
       h+='<div class="mh-meta">ARCHIVE ROOM · '+esc(countTxt)+' · 在线 '+esc(online)+'</div>';
-      h+='<div class="mh-th">▸ 室内配色 THEME</div>'+swatchRow(theme);
+      h+='<div class="mh-nav">'+
+        '<button type="button" class="on" data-act="home">主页</button>'+
+        '<button type="button" data-act="forum">讨论区</button>'+
+        '<button type="button" data-act="login">'+esc(uc||"登录")+'</button></div>';
       worlds.forEach(function(w){
         var badge=w.badge||"公开";
         var stamp=badge.indexOf("公开")>=0?"公开<br>APPROVED":esc(badge);
@@ -4052,16 +4041,19 @@
           '<div class="mcard-foot"><span class="l">'+esc(w.n)+' 条目 · '+esc(w.cats)+' 分类</span>'+
           '<span class="go">调阅 →</span></div></button>';
       });
-      var uc=($("#userchip")||{}).textContent||"";
-      if(uc) h+='<div class="mh-auth"><button type="button" data-act="user" class="mono">'+esc(uc)+'</button></div>';
-      h+='<div class="mh-foot">— CRYERA ARCHIVE · END —</div>';
+      h+='<div class="mh-foot">— CRYERA ARCHIVE · END —</div></div>';
       root.innerHTML=h;
-      bindSwatches();
-      var ub=root.querySelector('[data-act="user"]');
-      if(ub) ub.onclick=function(){
-        document.body.classList.add("m-useropen");
-        bridge("#userchip");
-      };
+      Array.prototype.forEach.call(root.querySelectorAll(".mh-nav button"),function(b){
+        b.onclick=function(){
+          var a=this.getAttribute("data-act");
+          if(a==="home") root.scrollTo(0,0);
+          else if(a==="forum") bridge("#forum-entry");
+          else if(a==="login"){
+            document.body.classList.add("m-useropen");
+            bridge("#userchip");
+          }
+        };
+      });
       Array.prototype.forEach.call(root.querySelectorAll(".mcard"),function(c){
         c.onclick=function(){
           var cards=document.querySelectorAll(".worldcard");
@@ -4070,52 +4062,15 @@
         };
       });
     }
-    function themePopHTML(){
-      var cur=mThemeActive();
-      var h='<div class="t">室内配色 · THEME</div><div class="grid">';
-      MTHEMES.forEach(function(t){
-        h+='<button type="button" class="sw'+(cur===t[0]?" sel":"")+'" data-t="'+t[0]+'">'+
-          '<i style="background:'+MCOLOR[t[0]]+'"></i><span class="nm">'+t[1]+'</span></button>';
-      });
-      return h+"</div>";
-    }
-    function closeThemePop(){
-      if(pop&&pop.parentNode) pop.parentNode.removeChild(pop);
-      pop=null;
-    }
-    function openThemePop(){
-      closeThemePop();
-      pop=document.createElement("div");
-      pop.className="m-themepop";
-      pop.innerHTML=themePopHTML();
-      Array.prototype.forEach.call(pop.querySelectorAll(".sw"),function(s){
-        s.onclick=function(ev){
-          ev.stopPropagation();
-          try{ localStorage.setItem("cryeraMobileTheme", s.getAttribute("data-t")); }catch(ex){}
-          mShellApply();
-          closeThemePop();
-        };
-      });
-      pop.onclick=function(ev){ ev.stopPropagation(); };
-      document.body.appendChild(pop);
-    }
-    document.addEventListener("click",function(ev){
-      if(document.body.classList.contains("m-useropen")){
-        var tr=document.querySelector(".topright");
-        if(tr && !tr.contains(ev.target)) document.body.classList.remove("m-useropen");
-      }
-      if(pop && !pop.contains(ev.target)) closeThemePop();
-    },true);
 
     function renderList(isTL){
-      var theme=mThemeActive();
       var head={ title:($("#wsb-title")||{}).textContent||"", code:($("#wsb-code")||{}).textContent||"" };
       var chips=readChips();
       var items=readItems();
-      var h='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
+      var h='<div class="mv mv-list">';
+      h+='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
         '<div class="ml-head"><div class="ml-title">'+esc(head.title)+'</div>'+
-        '<div class="ml-sub">ARCHIVE · '+esc(head.code)+'</div></div>'+
-        '<button type="button" class="ml-thbtn" data-act="theme">主题</button></div>';
+        '<div class="ml-sub">ARCHIVE · '+esc(head.code)+'</div></div></div>';
       h+='<div class="ml-searchrow"><div class="ml-holes"><i></i><i></i><i></i><i></i><i></i></div>'+
         '<div class="ml-search"><input id="m-q" type="text" placeholder="SEARCH THE FILES…" value="'+
         esc(($("#wsb-q")||{}).value||"")+'"><span class="mag">⌕</span></div></div>';
@@ -4143,7 +4098,7 @@
       h+='<div class="ml-foot">'+
         '<button type="button" data-act="toc"'+(!isTL?" class=\"on\"":"")+'>☰ 目录</button>'+
         '<button type="button" data-act="tl"'+(isTL?" class=\"on\"":"")+'>时间线</button>'+
-        '<button type="button" data-act="forum">↔ 讨论区</button></div>';
+        '<button type="button" data-act="forum">↔ 讨论区</button></div></div>';
       root.innerHTML=h;
       /* 搜索框：桥接原 #wsb-q 的 input 事件；保持焦点与光标 */
       var mq=$("#m-q"), wq=$("#wsb-q");
@@ -4157,7 +4112,6 @@
         b.onclick=function(){
           var a=this.getAttribute("data-act");
           if(a==="back") bridge("#wsb-back");
-          else if(a==="theme") openThemePop();
           else if(a==="toc") bridge("#wsb-toc");
           else if(a==="tl") bridge("#wsb-tl");
           else if(a==="forum") bridge("#wsb-forum");
@@ -4174,6 +4128,7 @@
         };
       });
     }
+
     function renderDetail(){
       var bread=(($("#wsd-bread")||{}).textContent||"").replace(/^‹\s*/,"").replace(/\s*$/,"");
       var parts=bread.split("/");
@@ -4184,7 +4139,8 @@
       var bodyHTML=($("#wsd-body")||{}).innerHTML||"";
       var code=(($("#wsb-code")||{}).textContent||"").trim();
       var alias=(($("#wsd-alias")||{}).textContent||"").trim();
-      var h='<button type="button" class="md-back" data-act="back"><b>‹</b>返回列表</button>';
+      var h='<div class="mv mv-detail">';
+      h+='<button type="button" class="md-back" data-act="back"><b>‹</b>返回列表</button>';
       h+='<div class="md-cover"><i class="md-corner"></i>'+
         '<div class="md-coverrow"><span>PERSONAL ARCHIVE</span><span>'+esc(code)+' / FILE '+esc(no)+'</span></div>'+
         '<div class="md-covermid"><div class="md-emblem"><i></i></div>'+
@@ -4200,7 +4156,7 @@
       var prev=cur>0?items[cur-1]:null, next=cur>=0&&cur<items.length-1?items[cur+1]:null;
       h+='<div class="md-nav">'+
         '<button type="button" class="b1" data-nav="prev"'+(prev?"":" disabled")+'>‹ 上一份</button>'+
-        '<button type="button" class="b2" data-nav="next"'+(next?"":" disabled")+'>下一份 ›</button></div></div>';
+        '<button type="button" class="b2" data-nav="next"'+(next?"":" disabled")+'>下一份 ›</button></div></div></div>';
       root.innerHTML=h;
       var bb=root.querySelector('[data-act="back"]');
       if(bb) bb.onclick=function(){ bridge("#wsd-close"); };
@@ -4213,6 +4169,70 @@
         };
       });
     }
+
+    function renderForum(){
+      var cnt=($("#forum-count")||{}).textContent||"";
+      var h='<div class="mv mv-list">';
+      h+='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
+        '<div class="ml-head"><div class="ml-title">'+esc(($("#forum-h2")||{}).textContent||"讨论区")+'</div>'+
+        '<div class="ml-sub">FORUM · 讨论区</div></div>'+
+        '<button type="button" class="mf-new" data-act="new">＋ 发话题</button></div>';
+      h+='<div class="mf-meta">'+esc(cnt)+'</div>';
+      var box=$("#forum-list");
+      var cards=box?box.querySelectorAll(".thread"):[];
+      if(!cards.length){
+        var note=box?(box.querySelector(".empty")||box.querySelector(".hint")):null;
+        h+='<div class="fcard" style="cursor:default"><h4 style="color:var(--m-ink2)">'+
+          (note?note.innerHTML:"正在加载…")+'</h4></div>';
+      }
+      Array.prototype.forEach.call(cards,function(t){
+        var tt=t.querySelector("h4"), tm=t.querySelector(".tmeta");
+        h+='<div class="fcard" data-tid="'+esc(t.getAttribute("data-tid")||"")+'">'+
+          '<h4>'+esc(tt?tt.textContent:"")+'</h4>'+
+          '<div class="fm">'+esc(tm?tm.textContent:"")+'</div></div>';
+      });
+      h+='</div>';
+      root.innerHTML=h;
+      Array.prototype.forEach.call(root.querySelectorAll("[data-act]"),function(b){
+        b.onclick=function(){
+          var a=this.getAttribute("data-act");
+          if(a==="back") bridge("#forum-back");
+          else if(a==="new") bridge("#thread-new");
+        };
+      });
+      Array.prototype.forEach.call(root.querySelectorAll(".fcard[data-tid]"),function(c){
+        c.onclick=function(){
+          var el=document.querySelector('#forum-list .thread[data-tid="'+this.getAttribute("data-tid")+'"]');
+          if(el) el.click();
+        };
+      });
+    }
+
+    function renderThread(){
+      var title=($("#td-title")||{}).textContent||"";
+      var meta=($("#td-meta")||{}).innerHTML||"";
+      var body=($("#td-body")||{}).innerHTML||"";
+      var atts=($("#td-atts")||{}).innerHTML||"";
+      var cnt=($("#td-count")||{}).textContent||"0";
+      var list=($("#td-list")||{}).innerHTML||"";
+      var h='<div class="mv mv-list">';
+      h+='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
+        '<div class="ml-head"><div class="ml-title">话题</div>'+
+        '<div class="ml-sub">THREAD · '+esc(cnt)+' 条回复</div></div></div>';
+      h+='<div class="mt-card"><div class="mt-title">'+esc(title)+'</div>'+
+        '<div class="mt-meta">'+meta+'</div>'+
+        '<div class="mt-body">'+body+'</div>'+
+        (atts?'<div class="mt-atts">'+atts+'</div>':"")+'</div>';
+      h+='<div class="mt-head">回复 · '+esc(cnt)+'</div>';
+      h+='<div class="mt-cmts">'+list+'</div></div>';
+      root.innerHTML=h;
+      var bb=root.querySelector('[data-act="back"]');
+      if(bb) bb.onclick=function(){ bridge("#td-back"); };
+      /* 元信息里的 删除/置顶/仅查看 与回复楼层里的按钮：转嫁回原节点 */
+      pairButtons(root.querySelector(".mt-meta"),"#td-meta");
+      pairButtons(root.querySelector(".mt-cmts"),"#td-list");
+    }
+
     function render(){
       /* 渲染前记录搜索框焦点与光标（渲染会重建 DOM） */
       var oldQ=root.querySelector("#m-q");
@@ -4222,16 +4242,11 @@
         if(isNaN(focusPos)) focusPos=oldQ.value.length;
       }
       var s=screenName();
-      if(s==="legacy"){
-        if(!document.body.classList.contains("m-legacy")) document.body.classList.add("m-legacy");
-        root.innerHTML="";
-        closeThemePop();
-        return;
-      }
-      if(document.body.classList.contains("m-legacy")) document.body.classList.remove("m-legacy");
       if(s==="home") renderHome();
       else if(s==="list") renderList(false);
       else if(s==="timeline") renderList(true);
+      else if(s==="forum") renderForum();
+      else if(s==="thread") renderThread();
       else renderDetail();
       /* 恢复焦点与光标位置 */
       if(focusPos>=0){
@@ -4248,9 +4263,10 @@
       raf=requestAnimationFrame(function(){ raf=0; render(); });
     }
     new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:["class"]});
-    ["home-grid","wsb-list","wsb-chips","wsd-body","ws-tl-list"].forEach(function(id){
+    ["home-grid","wsb-list","wsb-chips","wsd-body","ws-tl-list",
+     "forum-list","forum-count","td-title","td-meta","td-body","td-list"].forEach(function(id){
       var el=document.getElementById(id);
-      if(el) new MutationObserver(schedule).observe(el,{childList:true,subtree:true});
+      if(el) new MutationObserver(schedule).observe(el,{childList:true,subtree:true,characterData:true});
     });
     window.addEventListener("resize",schedule);
     render();
