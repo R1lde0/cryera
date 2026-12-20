@@ -1607,8 +1607,8 @@
     </form>
     <div class="hint" id="wl-status" style="margin-top:6px"></div>
     <div id="wl-list" style="margin-top:10px"></div>
-    <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-2)">
-      <label style="display:block; margin-bottom:8px">邀请码（持码者才能自助注册）</label>
+    <div id="wl-inv-sec" style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-2)">
+      <label style="display:block; margin-bottom:8px">邀请码（仅站长可生成；持码者注册即编辑者）</label>
       <div class="userline">
         <button type="button" class="btn primary" id="wl-inv-gen" style="flex:none">生成邀请码</button>
         <span class="hint" id="wl-inv-status" style="flex:1"></span>
@@ -3245,7 +3245,7 @@
     renderWl();
     $("wl-dlg").showModal();
   }
-  /* ---------- 邀请码（站长/管理员生成，持码者才能注册） ---------- */
+  /* ---------- 邀请码（仅站长生成，持码者注册即编辑者） ---------- */
   function genInviteCode(){
     var abc="ABCDEFGHJKMNPQRSTUVWXYZ23456789", s="";
     for(var i=0;i<6;i++) s+=abc.charAt(Math.floor(Math.random()*abc.length));
@@ -3254,6 +3254,11 @@
   function renderInvites(){
     var box=$("wl-inv-list");
     if(!box) return;
+    var sec=$("wl-inv-sec");
+    /* 仅站长可见邀请码区块 */
+    var owner=sbIsOwner();
+    if(sec) sec.style.display=owner?"":"none";
+    if(!owner){ box.innerHTML=""; return; }
     if(!sbReady){ box.innerHTML='<div class="hint">社区服务不可用。</div>'; return; }
     box.innerHTML='<div class="hint">邀请码加载中…</div>';
     sb.from("invite_codes").select("code,used_by,created_at,used_at").order("created_at",{ascending:false}).limit(30).then(function(r){
@@ -3274,7 +3279,7 @@
     });
   }
   $("wl-inv-gen").onclick=function(){
-    if(!sbIsMod()){ toast("仅站长/管理员可以生成邀请码"); return; }
+    if(!sbIsOwner()){ toast("仅站长可以生成邀请码"); return; }
     var code=genInviteCode();
     sb.from("invite_codes").insert({ code:code, created_by:myEmail() }).then(function(r){
       if(r.error){ $("wl-inv-status").textContent="生成失败："+r.error.message; return; }
