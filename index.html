@@ -895,22 +895,18 @@
       max-height:calc(100vh - 24px); overflow-y:auto}
   }
 
-  /* 分类筛选收成圆圈：常态只显示一枚计数圆钮，悬停/点按展开 chips 悬浮面板（盖在搜索行与列表上方，不挤动布局） */
-  .wsb-cats{position:relative; margin-bottom:10px; min-height:32px}
-  .wsb-cats-btn{width:30px; height:30px; border-radius:50%; border:0.5px solid var(--border-2);
-    background:var(--surface); color:var(--fg-2); font-family:var(--font-mono); font-size:11px;
-    cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
-  .wsb-cats-btn:hover{color:var(--accent); border-color:var(--accent)}
-  .wsb-cats.open .wsb-cats-btn{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
-  .wsb-chips{display:none; flex-wrap:wrap; gap:7px}
-  .wsb-cats:hover .wsb-chips, .wsb-cats.open .wsb-chips{
-    display:flex; position:absolute; top:0; left:0; z-index:40; margin:0;
-    background:var(--surface); border:0.5px solid var(--border); border-radius:14px;
-    padding:10px; width:max-content; max-width:min(340px, 82vw);
-    box-shadow:0 10px 26px rgba(0,0,0,.14)}
-  @media(hover:none){
-    /* 纯触屏设备没有 hover：点圆钮开合由 .open 类驱动，上面规则已覆盖 */
-  }
+  /* 分类 chips 逐枚圆圈化：常态每枚只显示计数圆圈，悬停在自身位置展开「名称 · 数量」胶囊（覆盖相邻 chips，不挤动布局） */
+  .wsb-chip{position:relative; width:30px; height:30px; min-height:0; padding:0;
+    justify-content:center; font-family:var(--font-mono); font-size:12px; z-index:1}
+  .wsb-chip:hover{z-index:6}
+  .wsb-chip::after{content:attr(data-full); position:absolute; left:0; top:0; height:30px;
+    display:flex; align-items:center; padding:0 13px; border-radius:999px;
+    background:var(--surface); border:0.5px solid var(--border-2); color:var(--fg-2);
+    font-family:var(--font-sans); font-size:12.5px; white-space:nowrap;
+    opacity:0; pointer-events:none; transition:opacity .15s;
+    box-shadow:0 6px 18px rgba(0,0,0,.13)}
+  .wsb-chip:hover::after{opacity:1}
+  .wsb-chip.on::after{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
 
 </style>
 </head>
@@ -1001,7 +997,7 @@
             <h2 id="wsb-title"></h2>
             <span class="wsb-code" id="wsb-code"></span>
           </div>
-          <div class="wsb-cats" id="wsb-cats"><button class="wsb-cats-btn" id="wsb-cats-btn" type="button" title="分类筛选" aria-expanded="false"></button><div class="wsb-chips" id="wsb-chips"></div></div>
+          <div class="wsb-chips" id="wsb-chips"></div>
           <div class="wsb-search"><input id="wsb-q" type="search" placeholder="搜索…" autocomplete="off"><div class="fabwrap"><button class="fab" id="fab" aria-label="操作菜单" title="操作菜单">＋</button><div class="popmenu" id="fab-menu"></div></div></div>
           <div class="wsb-list" id="wsb-list"></div>
           <div class="wsb-foot">
@@ -2038,13 +2034,14 @@
     $("wsb-code").textContent=archiveCode(w,state.world)+" · 长期有效";
     /* 分类 chips（计数始终按全卷统计，不随搜索变化） */
     var chips=$("wsb-chips"); chips.innerHTML="";
-    $("wsb-cats-btn").textContent=String(all.length);
     function cntOf(cid){ var n=0; all.forEach(function(e){ if((e.category||"")===cid) n++; }); return n; }
     function mkChip(cid,label,n){
       var b=document.createElement("button");
       b.className="wsb-chip"+(state.cat===cid?" on":"");
-      b.innerHTML=esc(label)+'<i>· '+n+"</i>";
-      b.onclick=function(){ state.cat=cid; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); renderTimeline(); closeCats(); };
+      b.textContent=String(n);
+      b.title=label+" · "+n;
+      b.setAttribute("data-full",label+" · "+n);
+      b.onclick=function(){ state.cat=cid; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); renderTimeline(); };
       chips.appendChild(b);
     }
     mkChip("all","全部",all.length);
@@ -2985,18 +2982,6 @@
     this.classList.toggle("on",!p.hidden);
     document.body.classList.toggle("inworld-tl",!p.hidden);
     if(!p.hidden){ renderTimeline(); }
-  };
-  /* 分类圆钮：触屏/点按开合（桌面另有 hover 展开）；选中分类后自动收起 */
-  function closeCats(){
-    var c=$("wsb-cats");
-    if(c) c.classList.remove("open");
-    var b=$("wsb-cats-btn");
-    if(b) b.setAttribute("aria-expanded","false");
-  }
-  $("wsb-cats-btn").onclick=function(){
-    var c=$("wsb-cats"); if(!c) return;
-    var open=c.classList.toggle("open");
-    this.setAttribute("aria-expanded",open?"true":"false");
   };
   $("wsb-q").addEventListener("input",function(){
     var v=this.value; state.q=v;
