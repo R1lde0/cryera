@@ -5223,7 +5223,7 @@
       if(ucLogged){
         var ava=ucAva?'<img src="'+esc(ucAva.getAttribute("src")||"")+'" alt="">'
           :'<span style="font-family:var(--font-mono);font-size:18px;color:#dfe6ff">'+esc((ucTxt?ucTxt.textContent:"档").trim().slice(0,1))+'</span>';
-        idbar='<button type="button" class="idbar">'+
+        idbar='<button type="button" class="idbar" data-logged="1">'+
           '<div class="ava">'+ava+'</div>'+
           '<div class="info"><div class="nm">'+esc(nick)+'</div>'+
           '<div class="rl">'+esc(roleEn)+' · REGISTERED</div>'+
@@ -5307,9 +5307,12 @@
           else if(a==="forum") bridge("#forum-entry");
         };
       });
-      /* 身份条：未登录→桥接 userchip 弹登录；已登录→mLoginTap 克隆用户菜单 */
+      /* 身份条：未登录→桥接 userchip 弹登录；已登录→直接进个人档案（设置中心） */
       Array.prototype.forEach.call(root.querySelectorAll(".idbar"),function(b){
-        b.onclick=function(){ mLoginTap(b); };
+        b.onclick=function(){
+          if(this.getAttribute("data-logged")==="1") location.href="./profile.html";
+          else mLoginTap(b);
+        };
       });
       Array.prototype.forEach.call(root.querySelectorAll(".dossier[data-wi]"),function(c){
         c.onclick=function(){
