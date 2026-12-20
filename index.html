@@ -944,6 +944,32 @@
     html[data-theme="archive"] .dos-photo{right:-2px; top:-10px}
     #theme-toggle{top:10px; right:10px; padding:4px 12px}
   }
+  /* 主页=独立纸文件直接摊在深色桌面上：home 态应用框隐身，卷宗是带投影的独立纸 */
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .frame{
+    background:transparent; border-color:transparent; padding-bottom:0}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) #site-title{
+    background:#ece7da; color:#2e2c27; border:0.5px solid #a9a394}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) #site-title .latin{color:#8b877c}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .home-online,
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .home-count{color:#9a9c9e}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .home-grid{
+    grid-template-columns:repeat(auto-fill,minmax(390px,1fr)); gap:46px 40px; padding-top:16px}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dossier{
+    background:#ece7da; border:0; padding:16px 18px 15px; min-height:300px;
+    box-shadow:0 18px 42px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.35)}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dossier:hover{
+    box-shadow:0 26px 52px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.4)}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-plate{font-size:11px; padding:6px 11px}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-no{font-size:26px}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-name{font-size:17px}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-fields{font-size:12px; margin-top:20px}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-fields .f{padding:5px 0}
+  html[data-theme="archive"] body:not(.inworld):not(.forum-open):not(.thread-open) .dos-photo{top:-16px; right:-14px; border-color:#3a3b3d; width:92px}
+  /* 图标栏融入桌面：透明底、浅色图标，像刻在桌沿上 */
+  html[data-theme="archive"] .rail{background:transparent; border-color:transparent}
+  html[data-theme="archive"] .rail .rl{color:#9a9c9e}
+  html[data-theme="archive"] .rail .rl:hover{background:rgba(236,231,218,.08); color:#ece7da}
+  html[data-theme="archive"] .rail .rl-logo{color:#ece7da}
 
 </style>
 <script>try{if(localStorage.getItem("cryera-theme")==="archive")document.documentElement.setAttribute("data-theme","archive")}catch(e){}</script>
