@@ -1613,6 +1613,8 @@
   };
 
   var state = null;
+  // 身份读取状态：false=还在读会话/资料，调阅证保持黑条遮挡；setPass/identityReady() 后才允许揭开
+  var identityReady = false;
 
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -1837,8 +1839,8 @@
       }
     }
 
-    // 调阅证编号打码：进度过半时揭开
-    if (p > .5) s.idEl.classList.add('open');
+    // 调阅证编号打码：进度过半且身份已读取（setPass/identityReady）后才揭开
+    if (p > .5 && identityReady) s.idEl.classList.add('open');
 
     var text = (!s.wantDone && elapsed > SLOW_MS) ? '加载较慢，请检查网络后刷新' : statusFor(p);
     if (text !== s.lastStatus) {
@@ -1854,6 +1856,8 @@
 
   function finish() {
     var s = state; s.exiting = true;
+    // 兜底：收尾扫开前必须揭开证件（身份信号万一丢失也不让黑条跟着飞走）
+    s.idEl.classList.add('open');
     s.waitEl.textContent = '已就绪 · READY';
     // 进度满值瞬间：「公开」章与最后一行「已确认」同帧盖下
     s.root.classList.add('stamped');
@@ -1892,9 +1896,13 @@
     show: show,
     progress: function (v) { if (state) state.manual = Math.max(state.manual, Math.min(.98, v)); },
     done: function () { if (state) state.wantDone = true; },
+    /* 身份读取完成（未登录也算读取完成=访客）：解除黑条遮挡资格 */
+    identityReady: function () { identityReady = true; },
     /* 站点接入：会话恢复后更新调阅证身份与编号（role 用 PASS_PRESETS 键名，reg 传注册日 YYYY-MM-DD…） */
     setPass: function (opts) {
-      if (!state || !opts) return;
+      if (!opts) return;
+      identityReady = true; /* 真实身份已到达，允许揭开黑条 */
+      if (!state) return;
       if (opts.role && PASS_PRESETS[opts.role]) {
         var pr = PASS_PRESETS[opts.role];
         pass.role = pr.role; pass.perm = pr.perm; pass.handler = pr.role; pass.lv = pr.lv;
@@ -3734,13 +3742,16 @@
     });
   }
   /* 恢复登录态（等资料同步完再回调） */
+  function notifyIdentityDone(){
+    if(window.CryeraLoader&&CryeraLoader.identityReady) CryeraLoader.identityReady();
+  }
   function sbRestore(cb){
-    if(!sbReady){ cb(null); return; }
+    if(!sbReady){ notifyIdentityDone(); cb(null); return; }
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
-      if(sbUser){ syncNickFromProfile().then(function(){ cb(sbUser); }); }
-      else cb(null);
-    }).catch(function(){ cb(null); });
+      if(sbUser){ syncNickFromProfile().then(function(){ notifyIdentityDone(); cb(sbUser); }); }
+      else { notifyIdentityDone(); cb(null); } /* 未登录=访客身份，读取完成 */
+    }).catch(function(){ notifyIdentityDone(); cb(null); });
   }
   /* ---------- 登录墙：站点数据走云端，未登录/未授权不上锁不放行 ---------- */
   var siteLoaded=false;
