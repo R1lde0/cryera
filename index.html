@@ -907,6 +907,12 @@
   .wsb-chip.exp{max-width:240px}
   .wsb-chip.exp .lbl{opacity:1}
 
+  /* 分类圆圈一行排布：展开溢出时不换行，整排向左平移、最左侧圆圈滑出视野（JS 计算 shift） */
+  @media(min-width:1100px){
+    /* flex-shrink:0 防止浏览卡 flex 列布局把 chips 行压缩（overflow:hidden 会取消内容最小高度保护） */
+    .wsb-chips{flex-wrap:nowrap; overflow:hidden; flex-shrink:0; transition:transform .22s ease}
+  }
+
   /* 卷内滚动条悬浮弱化：轨道全透明（去掉原生粗轨道与箭头的生硬分界），圆角细拇指悬浮，悬停列表时加深 */
   .wsb-list, .ws-detail{scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
   .wsb-list::-webkit-scrollbar, .ws-detail::-webkit-scrollbar{width:9px; background:transparent}
@@ -2055,6 +2061,7 @@
     $("wsb-code").textContent=archiveCode(w,state.world)+" · 长期有效";
     /* 分类 chips（计数始终按全卷统计，不随搜索变化） */
     var chips=$("wsb-chips"); chips.innerHTML="";
+    chips.style.transform="";
     function cntOf(cid){ var n=0; all.forEach(function(e){ if((e.category||"")===cid) n++; }); return n; }
     function mkChip(cid,label,n){
       var b=document.createElement("button");
@@ -3034,7 +3041,18 @@
         if(curEl && curEl.isConnected) curEl.classList.remove("exp");
         if(hitEl) hitEl.classList.add("exp");
         curEl=hitEl;
+        fitRow();
       }
+    }
+    /* 展开溢出时整排左移（隐藏最左侧），收起后回位 */
+    function fitRow(){
+      var ks=kids(), total=0;
+      for(var i=0;i<ks.length;i++){
+        total += (ks[i]===curEl && curEl ? curEl.scrollWidth : 30);
+      }
+      total += Math.max(0, ks.length-1)*7;
+      var shift=Math.max(0, total-box.clientWidth);
+      box.style.transform = (curEl && shift>0) ? "translateX("+(-shift)+"px)" : "";
     }
     var extra0=0; /* 展开增量（scrollWidth 不受 max-width 过渡影响，稳定） */
     function onMove(ev){
@@ -3052,6 +3070,7 @@
     box.addEventListener("mouseleave",function(){
       if(curEl && curEl.isConnected) curEl.classList.remove("exp");
       curEl=null;
+      box.style.transform="";
     });
   })();
   $("wsb-q").addEventListener("input",function(){
