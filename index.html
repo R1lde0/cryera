@@ -1023,8 +1023,8 @@
     </section>
     <section class="view" id="view-forum" hidden>
       <div class="world-head">
-        <h2>讨论区</h2>
-        <span class="desc">朋友们的话题与回帖——设定讨论、闲聊灌水都在这里</span>
+        <h2 id="forum-h2">讨论区</h2>
+        <span class="desc" id="forum-desc">朋友们的话题与回帖——设定讨论、闲聊灌水都在这里</span>
         <span class="count" id="forum-count"></span>
         <span class="desc" id="forum-online" style="font-family:var(--font-mono);font-size:12px;color:var(--accent)"></span>
       </div>
@@ -1345,6 +1345,7 @@
       <button class="dlg-close" data-close="thread-new-dlg" aria-label="关闭">×</button>
     </div>
     <form class="form" id="thread-form">
+      <div class="hint" id="tf-scope" style="font-size:11px;color:var(--accent);margin:-4px 0 6px"></div>
       <label>标题 *</label>
       <input type="text" id="tf-title" required placeholder="想聊点什么？">
       <label>标签（可选，空格分隔，最多 4 个）</label>
@@ -1379,7 +1380,7 @@
   var LS_DATA="cryera-data", LS_WORLD="cryera-world", LS_TOKEN="cryera-token", LS_SESSION="cryera-session";
 
   var META={}, WORLDS=[], USERS=[];
-  var state={ world:0, cat:"all", q:"", view:"catalog", screen:"home", user:null, viewForum:null, viewThread:null, sel:"" };
+  var state={ world:0, cat:"all", q:"", view:"catalog", screen:"home", user:null, viewForum:null, viewThread:null, sel:"", forumWorld:null };
   var pendingThreadId=null;
   var hasDraft=false;
 
@@ -1597,7 +1598,7 @@
   }
   function goHome(){
     if(state.screen==="home" && !state.viewForum){ try{ history.replaceState(null,"","#/"); }catch(e){} return; }
-    state.screen="home"; state.cat="all"; state.viewForum=null; state.viewThread=null;
+    state.screen="home"; state.cat="all"; state.viewForum=null; state.viewThread=null; state.forumWorld=null;
     state.q=""; $("q").value=""; $("clear").classList.remove("on");
     syncView(); renderTabs();
     window.scrollTo(0,0);
@@ -2427,6 +2428,7 @@
   var SB_KEY="sb_publishable_qEkMSpyum4VwRHCMY0MSkQ_6SJcDhxh";
   var LS_NICK="cryera-nick";
   var sb=null, sbUser=null, sbReady=false, sbIsAdmin=false, sbRole="", sbAvatar="";
+  var sbThreadsWorld=true; /* threads 表是否已有 world 列（卷内讨论区）；查询报缺失列后降级为 false */
   var avatarCache={}; /* user_id -> 头像 dataURL（讨论区显示作者头像用） */
   /* 三级角色：站长(owner) > 管理员(admin) > 编辑者(editor)；sbIsAdmin 兼容旧代码=管理员级 */
   function roleLabel(r){ return r==="owner"?"站长": r==="admin"?"管理员": r==="editor"?"编辑者":""; }
@@ -2890,16 +2892,39 @@
   }
 
   /* ----- 讨论区 ----- */
-  function openForum(){
+  /* 每卷讨论区相互独立：openForum(wid) 打开某卷专属讨论区，openForum() 为主页公共讨论区 */
+  function forumHeadText(){
+    var fw=state.forumWorld, w=null;
+    if(fw){ for(var i=0;i<WORLDS.length;i++){ if(WORLDS[i].id===fw) w=WORLDS[i]; } }
+    if(w){
+      $("forum-h2").textContent=w.name+" · 卷内讨论区";
+      $("forum-desc").textContent="「"+w.name+"」的专属讨论区——只收纳与这一卷相关的话题，主页公共讨论区看不到它们";
+    }else{
+      $("forum-h2").textContent="讨论区";
+      $("forum-desc").textContent="朋友们的话题与回帖——设定讨论、闲聊灌水都在这里";
+    }
+  }
+  function openForum(wid){
+    if(typeof wid!=="string") wid=null; /* onclick 直接绑定时会传入事件对象，只认字符串卷 id */
     if(state.viewForum==="forum"){ try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){} return; }
-    state.viewForum="forum"; state.q="";
+    state.forumWorld=wid||null;
+    state.viewForum="forum"; state.screen="home"; state.q="";
     try{ $("q").value=""; $("clear").classList.remove("on"); }catch(e){}
+    forumHeadText();
+    var sc=$("tf-scope"); if(sc) sc.textContent=state.forumWorld? "本话题将发布到「当前卷」的卷内讨论区":"本话题将发布到主页公共讨论区";
     syncView(); renderForum();
     window.scrollTo(0,0);
     try{ if(location.hash!=="#/forum") location.hash="#/forum"; }catch(e){}
   }
   function closeForum(){
-    state.viewForum=null; syncView(); renderHome();
+    var fw=state.forumWorld;
+    state.viewForum=null; state.forumWorld=null;
+    if(fw){
+      /* 从卷内讨论区返回：回到这一卷，而不是主页 */
+      var idx=-1; for(var i=0;i<WORLDS.length;i++){ if(WORLDS[i].id===fw) idx=i; }
+      if(idx>=0){ enterWorld(idx); return; }
+    }
+    syncView(); renderHome();
     window.scrollTo(0,0);
     try{ if(location.hash==="#/forum") history.replaceState(null,"","#/"); }catch(e){}
   }
@@ -2921,7 +2946,7 @@
   $("forum-back").onclick=closeForum;
   /* 卷内 v2：浏览卡底部按钮 */
   $("wsb-back").onclick=goHome;
-  $("wsb-forum").onclick=function(){ goHome(); openForum(); };
+  $("wsb-forum").onclick=function(){ openForum(curWorld().id); };
   $("wsb-toc").onclick=openToc;
   $("wsb-tl").onclick=function(){
     var p=$("ws-tl"); p.hidden=!p.hidden;
@@ -2968,6 +2993,7 @@
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     if(!sbUser){ communityIntent="thread"; openCommunityLogin(); return; }
     $("thread-form").reset(); $("tf-status").textContent="";
+    var sc=$("tf-scope"); if(sc) sc.textContent=state.forumWorld? "本话题将发布到「当前卷」的卷内讨论区":"本话题将发布到主页公共讨论区";
     tfAtts=[]; tfRefresh();
     $("thread-new-dlg").showModal();
   };
@@ -2989,7 +3015,18 @@
       });
     });
     seq.then(function(){
-      return sb.from("threads").insert({ title:title, body:body, tags:tags, attachments:done, user_id:sbUser.id, nickname:sbNick() }).select();
+      var trow={ title:title, body:body, tags:tags, attachments:done, user_id:sbUser.id, nickname:sbNick() };
+      if(state.forumWorld && sbThreadsWorld) trow.world=state.forumWorld;
+      return sb.from("threads").insert(trow).select().then(function(r){
+        if(r.error && trow.world){ /* world 列不存在：去掉后重发到公共讨论区，并提示 */
+          delete trow.world; sbThreadsWorld=false;
+          return sb.from("threads").insert(trow).select().then(function(r2){
+            if(!r2.error) toast("云端缺少卷关联字段，话题已发到公共讨论区（请站长执行 migration11）");
+            return r2;
+          });
+        }
+        return r;
+      });
     }).then(function(r){
       if(r.error){ $("tf-status").textContent="发布失败："+r.error.message; toast("发布失败："+r.error.message); return; }
       tfAtts=[]; tfRefresh();
@@ -3042,14 +3079,30 @@
     var box=$("forum-list");
     if(!sbReady){ box.innerHTML='<div class="empty"><strong>社区服务暂时不可用</strong><span>稍后再来看看。</span></div>'; return; }
     box.innerHTML='<div class="hint">正在加载…</div>';
-    sb.from("threads").select("id,title,nickname,created_at,bumped_at,tags,pinned,posts(count)")
+    var fw=state.forumWorld;
+    var SEL_WORLD="id,title,nickname,created_at,bumped_at,tags,pinned,world,posts(count)";
+    var SEL_PLAIN="id,title,nickname,created_at,bumped_at,tags,pinned,posts(count)";
+    sb.from("threads").select(sbThreadsWorld?SEL_WORLD:SEL_PLAIN)
       .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100)
       .then(function(r){
+        if(r.error && sbThreadsWorld){ /* 云端还没加 world 列：降级为不过滤并记住，之后不再带 world 查询 */
+          sbThreadsWorld=false;
+          return sb.from("threads").select(SEL_PLAIN)
+            .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100);
+        }
+        return r;
+      })
+      .then(function(r){
         if(state.viewForum!=="forum") return;
-        var list=r.data||[];
+        if(r.error){ box.innerHTML='<div class="empty"><strong>加载失败</strong><span>'+esc(r.error.message)+'</span></div>'; return; }
+        var all=r.data||[];
+        var list=all.filter(function(t){ return fw? t.world===fw : !t.world; });
         $("forum-count").textContent=list.length+" 个话题";
         box.innerHTML="";
-        if(!list.length){ box.innerHTML='<div class="empty"><strong>还没有话题</strong><span>点上方「发新话题」起个头。</span></div>'; return; }
+        if(!list.length){
+          box.innerHTML='<div class="empty"><strong>'+(fw?"这一卷还没有话题":"还没有话题")+'</strong><span>点上方「发新话题」起个头。</span></div>';
+          return;
+        }
         list.forEach(function(t){
           var n=(t.posts&&t.posts[0]&&t.posts[0].count)||0;
           var chips=(t.tags||[]).length? '<span class="t-chips">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</span>' : "";
@@ -3070,6 +3123,7 @@
     sb.from("threads").select("*").eq("id",id).maybeSingle().then(function(r){
       if(r.error||!r.data){ toast("话题加载失败"); return; }
       var t=r.data;
+      if(t.world && t.world!==state.forumWorld){ state.forumWorld=t.world; forumHeadText(); }
       curThread={ id:t.id, uid:t.user_id, view_only:!!t.view_only };
       var prevOn=document.querySelector("#forum-list .thread.vt-on"); if(prevOn) prevOn.classList.remove("vt-on");
       var onBtn=document.querySelector('#forum-list .thread[data-tid="'+t.id+'"]'); if(onBtn) onBtn.classList.add("vt-on");
