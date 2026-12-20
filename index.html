@@ -958,6 +958,10 @@
     /* —— 渲染层本体（inset 拆成四个方向写，兼容旧版 iOS Safari）—— */
     #m-root{position:fixed; top:0; right:0; bottom:0; left:0; z-index:55;
       overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+      /* 必须显式 auto：html 的 scroll-behavior:smooth 会继承下来，
+        程序化 scrollTop 跳转变成长距离动画，途中被「保持滚动位置」的
+        下一次渲染钉在半程（发送后滚不到底 / 切屏时画面穿过内容） */
+      scroll-behavior:auto;
       background:#e8e7e1; font-family:var(--font-sans); font-size:14px; line-height:1.5}
     #m-root *{box-sizing:border-box}
     #m-root button{font-family:inherit; cursor:pointer; background:none; border:0; color:inherit;
@@ -1282,7 +1286,9 @@
     #m-root .mt-cmts img{max-width:100%}
     /* —— 话题页聊天框：原 .ts-editor（含＋附件/语音/发送全套）整体搬进渲染层，仅换肤 ——
        全部走 --m-* 变量（带浅色回退值），深色主题由 mv-list 深色调色板接管 */
-    #m-root .mv-thread{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    /* --kb-overlap：iOS 键盘抬起量（fitKB 动态写入 html）。计入底部内边距，
+      否则滚到底=滚到键盘后面，刚发的回复被键盘盖住看不见 */
+    #m-root .mv-thread{padding-bottom:calc(96px + env(safe-area-inset-bottom) + var(--kb-overlap,0px))}
     #m-root .ts-editor{background:var(--m-chatbg,#e7e3da); border-top:1px solid var(--m-chatline,#c9c4b8); z-index:75;
       box-shadow:0 -8px 24px rgba(0,0,0,.08)}
     #m-root .ts-editor .cmt-editor{max-width:none; padding:0 12px}
@@ -4433,8 +4439,13 @@
     if(!vv||!ed) return;
     function fitKB(){
       var overlap=document.documentElement.clientHeight - vv.height - vv.offsetTop;
-      if(overlap>5){ ed.style.transform="translateY(-"+overlap+"px)"; }
-      else{ ed.style.transform=""; }
+      if(overlap>5){
+        ed.style.transform="translateY(-"+overlap+"px)";
+        document.documentElement.style.setProperty("--kb-overlap", overlap+"px");
+      }else{
+        ed.style.transform="";
+        document.documentElement.style.setProperty("--kb-overlap","0px");
+      }
     }
     vv.addEventListener("resize",fitKB);
     vv.addEventListener("scroll",fitKB);
