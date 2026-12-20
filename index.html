@@ -895,18 +895,16 @@
       max-height:calc(100vh - 24px); overflow-y:auto}
   }
 
-  /* 分类 chips 逐枚圆圈化：常态每枚只显示计数圆圈，悬停在自身位置展开「名称 · 数量」胶囊（覆盖相邻 chips，不挤动布局） */
-  .wsb-chip{position:relative; width:30px; height:30px; min-height:0; padding:0;
-    justify-content:center; font-family:var(--font-mono); font-size:12px; z-index:1}
-  .wsb-chip:hover{z-index:6}
-  .wsb-chip::after{content:attr(data-full); position:absolute; left:0; top:0; height:30px;
-    display:flex; align-items:center; padding:0 13px; border-radius:999px;
-    background:var(--surface); border:0.5px solid var(--border-2); color:var(--fg-2);
-    font-family:var(--font-sans); font-size:12.5px; white-space:nowrap;
-    opacity:0; pointer-events:none; transition:opacity .15s;
-    box-shadow:0 6px 18px rgba(0,0,0,.13)}
-  .wsb-chip:hover::after{opacity:1}
-  .wsb-chip.on::after{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
+  /* 分类 chips 逐枚圆圈化 v2：常态每枚只显示计数圆圈，悬停时自身宽度平滑展开露出名称，右侧圆圈跟着推移 */
+  .wsb-chip{box-sizing:border-box; display:inline-flex; align-items:center; height:30px;
+    padding:0; border-radius:999px; overflow:hidden; white-space:nowrap;
+    max-width:30px; transition:max-width .22s ease, background .15s, border-color .15s, color .15s}
+  .wsb-chip .cnt{flex:none; width:30px; text-align:center;
+    font-family:var(--font-mono); font-size:12px}
+  .wsb-chip .lbl{flex:none; font-size:12.5px; padding:0 13px 0 2px;
+    opacity:0; transition:opacity .18s}
+  .wsb-chip:hover{max-width:240px}
+  .wsb-chip:hover .lbl{opacity:1}
 
 </style>
 </head>
@@ -2038,9 +2036,7 @@
     function mkChip(cid,label,n){
       var b=document.createElement("button");
       b.className="wsb-chip"+(state.cat===cid?" on":"");
-      b.textContent=String(n);
-      b.title=label+" · "+n;
-      b.setAttribute("data-full",label+" · "+n);
+      b.innerHTML='<span class="cnt">'+n+'</span><span class="lbl">'+esc(label)+"</span>";
       b.onclick=function(){ state.cat=cid; state.view="catalog"; syncView(); renderTabs(); renderCatalog(); renderTimeline(); };
       chips.appendChild(b);
     }
