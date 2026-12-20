@@ -869,7 +869,7 @@
     --mark:#e9e2cc; --danger:#a33d2e; --danger-soft:#eed9d2;
   }
   html[data-theme="archive"] body{background:#24262a}
-  html[data-theme="archive"] body>.frame{margin:26px 32px 26px 98px; border-radius:10px; border-color:#a9a394;
+  html[data-theme="archive"] body>.frame{margin:26px 32px 26px 32px; border-radius:10px; border-color:#a9a394;
     min-height:0; padding-bottom:26px}
   /* 主页耳帖：桌面档案馆由 header 内 .home-tabs 承担（贴纸顶边），旧按钮条仅手机保留 */
   .home-tabs{display:none}
@@ -1017,11 +1017,8 @@
   html[data-theme="archive"] body.inworld main{
     background:var(--surface); border:0.5px solid #a9a394; border-top:0;
     border-radius:0 6px 6px 6px; padding:14px 18px 18px}
-  /* 图标栏融入桌面：透明底、浅色图标，像刻在桌沿上 */
-  html[data-theme="archive"] .rail{background:transparent; border-color:transparent}
-  html[data-theme="archive"] .rail .rl{color:#9a9c9e}
-  html[data-theme="archive"] .rail .rl:hover{background:rgba(236,231,218,.08); color:#ece7da}
-  html[data-theme="archive"] .rail .rl-logo{color:#ece7da}
+  /* 图标栏在档案馆主题下整个退役：导航走耳帖，登录/头像独立挂载不受影响 */
+  html[data-theme="archive"] .rail{display:none}
 
 </style>
 <script>try{if(localStorage.getItem("cryera-theme")==="archive")document.documentElement.setAttribute("data-theme","archive")}catch(e){}</script>
