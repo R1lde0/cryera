@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>灰色潮汐 Cryera · 个人档案</title>
+<script src="./supabase.min.js"></script>
+<style>
+  :root{
+    /* 品牌色：两套主题共用 */
+    --blue:#1b34b8; --blue-lt:#2f52d6; --blue-deep:#0f2380;
+    --red:#b0231c; --red-lt:#d8382f;
+    --mono:"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+    --serif:"Noto Serif SC","Songti SC","STSong",SimSun,serif;
+    --hand:"Kaiti SC","STKaiti","KaiTi","DFKai-SB",cursive,serif;
+    /* ===== 深色（默认） ===== */
+    --bg:#0e0e10; --bg-glow:#1c1c22;
+    --fg:#f4f2ea; --fg-strong:#e8e6df; --fg-bright:#c9ccd4; --fg-head:#d7d9df;
+    --fg-body:#adb0b8; --fg-mut:#86898f; --fg-dim:#6f727a;
+    --deco:#5a5d66; --deco-2:#8a8d95; --status-dot:#4ad08a;
+    --line:#34343a; --card-a:#1e1f24; --card-b:#17181c; --card-shadow:rgba(0,0,0,.55);
+    --fig-bg:#111216; --fig-line:#3a3b42; --fig-dash:#303138;
+    --tape:rgba(212,208,192,.26); --tape-line:rgba(255,255,255,.1);
+    --code:#9aa0c8; --wire:#6a7fe4;
+    --nav-bg:#e8e6df; --nav-fg:#26282c; --nav-line:transparent;
+    --input-bg:#141418; --input-line:#33343a;
+  }
+  :root[data-theme="light"]{
+    /* ===== 浅色 ===== */
+    --bg:#e8e7e1; --bg-glow:#f7f6f1;
+    --fg:#1e2026; --fg-strong:#262830; --fg-bright:#3a3d45; --fg-head:#2a2c33;
+    --fg-body:#4e5159; --fg-mut:#6d7078; --fg-dim:#8b8e96;
+    --deco:#a3a6ad; --deco-2:#7e8189; --status-dot:#2fa866;
+    --line:#c7c3b5; --card-a:#fbfaf5; --card-b:#f3f1e9; --card-shadow:rgba(50,45,30,.16);
+    --fig-bg:#f0eee5; --fig-line:#ccc7b9; --fig-dash:#d4cfc1;
+    --tape:rgba(110,100,80,.15); --tape-line:rgba(0,0,0,.07);
+    --code:#2f42a0; --wire:#2b409f;
+    --nav-bg:#ffffff; --nav-fg:#2a2c33; --nav-line:#bdb9ac;
+    --input-bg:#f6f4ec; --input-line:#c7c3b5;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100%}
+  body{background:radial-gradient(120% 60% at 50% 0%, var(--bg-glow) 0%, var(--bg) 55%);
+    background-attachment:fixed;color:var(--fg);min-height:100vh;padding-bottom:96px;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+  .stage{max-width:540px;margin:0 auto;padding:22px 20px 0;position:relative}
+
+  /* 顶部技术栏 */
+  .sig-top{display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--fg-mut);
+    border-top:1px solid var(--line);padding-top:11px}
+  .sig-top b{color:var(--fg-bright);font-weight:600}
+  .sig-top .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--status-dot);
+    margin-right:6px;box-shadow:0 0 8px var(--status-dot)}
+  .sig-right{display:flex;align-items:center;gap:12px}
+  .theme-btn{font-family:var(--mono);font-size:14px;line-height:1;width:24px;height:24px;
+    border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--fg);
+    cursor:pointer;display:grid;place-content:center;padding:0;transition:border-color .2s,color .2s}
+  .theme-btn:hover{border-color:var(--blue-lt);color:var(--blue-lt)}
+
+  /* 返回 */
+  .back{display:inline-flex;align-items:center;gap:6px;margin-top:18px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--fg-mut);
+    text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:3px}
+  .back:hover{color:var(--blue-lt);border-color:var(--blue-lt)}
+
+  /* 页眉 */
+  .hero{position:relative;margin:22px 0 22px}
+  .hero .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.32em;color:var(--fg-dim)}
+  .hero h1{margin-top:8px;font-family:var(--mono);font-weight:900;font-size:clamp(40px,12vw,62px);
+    line-height:.98;letter-spacing:.02em;
+    background:repeating-linear-gradient(180deg,var(--fg) 0 4px,transparent 4px 6px);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .cn{margin-top:10px;font-family:var(--serif);font-weight:900;font-size:20px;
+    letter-spacing:.3em;color:var(--fg-strong)}
+  .hero .tag{margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--fg-mut)}
+  .hero .fp{position:absolute;right:-6px;top:6px;width:104px;height:104px;color:var(--deco);opacity:.5}
+  .hero .cross{position:absolute;right:14px;bottom:-6px;width:26px;height:26px;color:var(--deco-2);opacity:.7}
+
+  /* 身份档案卡（大号） */
+  .pcard{background:linear-gradient(150deg,var(--card-a),var(--card-b));
+    border:1px solid var(--line);border-radius:2px;box-shadow:0 16px 32px var(--card-shadow);position:relative}
+  .pcard .bar{display:flex;justify-content:space-between;align-items:center;
+    background:var(--blue);color:#fff;padding:8px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .pcard .main{display:grid;grid-template-columns:80px 1fr 70px;gap:14px;padding:16px;align-items:center}
+  .pcard .avatar{width:80px;height:80px;border:1px solid var(--blue-lt);background:var(--blue-deep);
+    display:grid;place-content:center;position:relative;overflow:hidden}
+  .pcard .avatar svg{width:60px;height:60px}
+  .pcard .avatar img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .pcard .who .nm{font-family:var(--serif);font-size:22px;font-weight:900;color:var(--fg-strong);letter-spacing:.04em;
+    max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard .who .rl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--fg-mut);margin-top:3px}
+  .pcard .who .lv{display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    border:1px solid var(--blue);padding:3px 9px;border-radius:1px}
+  .pcard .who .lv i{width:7px;height:7px;background:var(--status-dot);border-radius:1px}
+  .pcard .who .lv span{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--blue-lt)}
+  .pcard .bc{height:44px;background:repeating-linear-gradient(90deg,
+    var(--code) 0 2px,transparent 2px 4px,var(--code) 4px 5px,transparent 5px 8px);opacity:.8}
+  .pcard .fields{display:grid;grid-template-columns:auto 1fr;gap:0;margin:0 16px;
+    border-top:1px dashed var(--line)}
+  .pcard .fields dt,.pcard .fields dd{font-family:var(--mono);font-size:10px;letter-spacing:.06em;
+    padding:8px 0;border-bottom:1px dashed var(--line)}
+  .pcard .fields dt{color:var(--fg-dim);padding-right:14px}
+  .pcard .fields dd{color:var(--fg-body);text-align:right}
+  .pcard .fields dd .stamp{margin-right:8px}
+  /* 认证章：作为字段表末行右侧的状态标记，不压任何文字 */
+  .pcard .stamp{display:inline-grid;place-content:center;text-align:center;color:var(--blue);
+    border:1.5px solid var(--blue);border-radius:50%;width:34px;height:34px;
+    transform:rotate(-13deg);opacity:.9;vertical-align:middle}
+  .pcard .stamp b{font-size:9px;letter-spacing:.06em;padding-left:.06em;line-height:1}
+  .pcard .stamp small{font-family:var(--mono);font-size:4.5px;margin-top:1px}
+
+  /* 数据统计 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+  .stat{border:1px solid var(--line);background:linear-gradient(150deg,var(--card-a),var(--card-b));
+    padding:12px 6px;text-align:center}
+  .stat b{display:block;font-family:var(--serif);font-size:22px;color:var(--blue-lt);line-height:1}
+  .stat span{display:block;margin-top:6px;font-family:var(--mono);font-size:8px;letter-spacing:.08em;color:var(--fg-dim)}
+
+  /* 区块标题 */
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 11px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--fg-mut)}
+  .sec-head b{color:var(--fg-head);font-weight:600}
+  .sec-head .n{color:var(--blue-lt)}
+
+  /* 可折叠区块：我的卷宗 */
+  .fold-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:color .2s}
+  .fold-head:hover,.fold-head:focus-visible{color:var(--fg-head);outline:none}
+  .fold-head .fold-ico{display:inline-grid;place-content:center;width:15px;height:15px;
+    border:1px solid var(--line);margin-right:9px;vertical-align:middle;
+    font-family:var(--mono);font-size:12px;line-height:1;color:var(--blue-lt);transition:border-color .2s,background .2s}
+  .fold-head:hover .fold-ico,.fold-head:focus-visible .fold-ico{border-color:var(--blue-lt);background:rgba(27,52,184,.10)}
+  .fold-wrap{overflow:hidden;transition:height .38s cubic-bezier(.4,0,.2,1),opacity .3s}
+  .fold-wrap.open{overflow:visible}
+  .fold-wrap.collapsed{opacity:0}
+  @media (prefers-reduced-motion:reduce){.fold-wrap{transition:none}}
+
+  /* 统一档案卡模板（与首页同一套） */
+  .archives{display:flex;flex-direction:column;gap:18px}
+  .dossier{position:relative;align-self:var(--al,stretch);width:var(--w,100%);
+    transform:rotate(var(--rot,0deg));background:linear-gradient(150deg,var(--card-a),var(--card-b));
+    border:1px solid var(--line);border-radius:2px;box-shadow:0 16px 32px var(--card-shadow)}
+  .dossier::after{content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;
+    border-radius:50%;background:var(--blue-lt);box-shadow:0 0 8px var(--blue-lt);transform:translateY(-50%)}
+  .dossier .tape{position:absolute;top:-10px;left:46%;transform:translateX(-50%) rotate(-2.5deg);
+    width:82px;height:19px;background:var(--tape);border:1px solid var(--tape-line);
+    box-shadow:0 1px 3px var(--card-shadow);z-index:3}
+  .dossier .dp-top{display:flex;justify-content:space-between;align-items:center;
+    background:var(--blue);color:#fff;padding:8px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .dossier .dp-top .no{font-weight:700}
+  .dossier .dp-top .st{display:inline-flex;align-items:center;gap:6px;
+    border:1px solid rgba(255,255,255,.6);padding:2px 8px;border-radius:1px}
+  .dossier .dp-top .st i{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .dossier .dp-body{display:grid;grid-template-columns:1fr 92px;gap:14px;padding:15px 15px 13px;align-items:start}
+  .dossier h2{font-family:var(--serif);font-size:21px;font-weight:900;color:var(--fg-strong);letter-spacing:.04em}
+  .dossier .en{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--fg-mut);margin-top:2px}
+  .dossier .desc{font-size:11.5px;line-height:1.72;color:var(--fg-body);margin-top:10px}
+  .dossier .meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--fg-dim);margin-top:10px}
+  .dossier .fig{width:92px;height:92px;border:1px solid var(--fig-line);background:var(--fig-bg);
+    color:var(--wire);display:grid;place-content:center;position:relative}
+  .dossier .fig::before{content:"";position:absolute;inset:4px;border:1px dashed var(--fig-dash)}
+  .dossier .fig svg{width:74px;height:74px}
+  .dossier .dp-foot{display:flex;justify-content:space-between;align-items:center;
+    padding:10px 15px;border-top:1px solid var(--fig-dash);font-family:var(--mono);font-size:10px;
+    color:var(--fg-mut);letter-spacing:.08em}
+  .dossier .dp-foot code{color:var(--code)}
+  .dossier .go{color:#fff;border:1px solid var(--blue-lt);background:var(--blue);
+    padding:6px 14px;border-radius:1px;text-decoration:none}
+  .archives-empty{border:1px dashed var(--line);padding:18px;text-align:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--fg-dim)}
+
+  /* 设置区 */
+  .set-block{background:linear-gradient(150deg,var(--card-a),var(--card-b));
+    border:1px solid var(--line);border-radius:2px;box-shadow:0 16px 32px var(--card-shadow);
+    margin-bottom:14px;overflow:hidden}
+  .set-block .sh{display:flex;justify-content:space-between;align-items:center;
+    background:var(--blue);color:#fff;padding:8px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .set-block .sh em{font-style:normal;font-size:9px;opacity:.8}
+  .set-block .sb{padding:15px}
+  .set-label{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--fg-dim);margin-bottom:9px}
+  .avatars{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .avatars .av{width:46px;height:46px;border:1px solid var(--line);background:var(--input-bg);
+    display:grid;place-content:center;cursor:pointer;transition:.15s}
+  .avatars .av svg{width:30px;height:30px}
+  .avatars .av.now{width:72px;height:72px;position:relative;overflow:hidden}
+  .avatars .av.now img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .avatars .av.now svg{width:46px;height:46px}
+  .avatars .av.now::after{content:"更换 ▸";position:absolute;bottom:0;left:0;right:0;
+    background:rgba(0,0,0,.55);color:#fff;font-family:var(--mono);font-size:8px;
+    letter-spacing:.08em;text-align:center;padding:3px 0}
+  .field-row{display:flex;gap:8px;margin-top:6px}
+  .field-row input{flex:1;min-width:0;background:var(--input-bg);border:1px solid var(--input-line);
+    color:var(--fg);font-family:var(--mono);font-size:11px;padding:9px 10px;border-radius:1px;outline:none}
+  .field-row input:focus{border-color:var(--blue)}
+  .btn-save{background:var(--blue);color:#fff;border:1px solid var(--blue-lt);border-radius:1px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:0 14px;cursor:pointer}
+  .btn-save:hover{background:var(--blue-lt)}
+  .hint{font-family:var(--mono);font-size:9px;color:var(--status-dot);margin-top:8px;min-height:12px}
+  .hint.err{color:var(--red-lt)}
+
+  /* 成员名单（只读） */
+  .members{display:flex;flex-direction:column}
+  .member{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;
+    padding:10px 0;border-bottom:1px dashed var(--line)}
+  .member:last-child{border-bottom:0}
+  .member .mav{width:26px;height:26px;border:1px solid var(--blue-lt);background:var(--blue-deep);
+    border-radius:50%;display:grid;place-content:center;color:#fff;font-family:var(--mono);font-size:11px;overflow:hidden}
+  .member .mav img{width:100%;height:100%;object-fit:cover}
+  .member .mnm{font-family:var(--mono);font-size:11px;color:var(--fg-body);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .member .mnm small{display:block;color:var(--fg-dim);font-size:8.5px;margin-top:2px}
+  .member .mrole{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--blue-lt);
+    border:1px solid var(--blue);padding:3px 8px;border-radius:1px;white-space:nowrap}
+  .admin-note{font-family:var(--mono);font-size:9px;color:var(--fg-dim);margin-bottom:10px}
+
+  .footnote{margin-top:26px;text-align:center;font-family:var(--mono);font-size:9px;
+    letter-spacing:.16em;color:var(--fg-dim)}
+</style>
+</head>
+<body>
+  <div class="stage">
+
+    <div class="sig-top">
+      <span><span class="dot"></span><b>CRYERA</b> / PERSONNEL DOSSIER</span>
+      <span class="sig-right"><span>ID — 001</span><button class="theme-btn" id="themeBtn" type="button">◐</button></span>
+    </div>
+
+    <a class="back" href="./">← 返回档案库</a>
+
+    <header class="hero">
+      <div class="eyebrow">PERSONNEL FILE / 人员档案</div>
+      <h1>PROFILE</h1>
+      <div class="cn">个人档案</div>
+      <div class="tag" id="heroTag">PERSONNEL DOSSIER</div>
+      <svg class="fp" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.2">
+        <path d="M50 14c-19 0-34 15-34 34 0 9 3 17 8 23"/>
+        <path d="M50 22c-15 0-26 12-26 27 0 8 2 15 6 21"/>
+        <path d="M50 30c-11 0-18 8-18 19 0 7 2 12 5 17"/>
+        <path d="M50 38c-7 0-11 5-11 12 0 5 1 8 3 12"/>
+        <path d="M50 46c-3 0-5 2-5 6"/>
+        <path d="M50 14c19 0 34 15 34 34 0 9-3 17-8 23"/>
+        <path d="M50 22c15 0 26 12 26 27 0 8-2 15-6 21"/>
+        <path d="M50 30c11 0 18 8 18 19 0 7-2 12-5 17"/>
+        <path d="M50 38c7 0 11 5 11 12 0 5-1 8-3 12"/>
+        <path d="M50 46c3 0 5 2 5 6"/>
+        <path d="M14 70c4 8 10 14 18 18M86 70c-4 8-10 14-18 18"/>
+      </svg>
+      <svg class="cross" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1">
+        <circle cx="15" cy="15" r="9"/><path d="M15 0v30M0 15h30"/>
+      </svg>
+    </header>
+
+    <!-- 身份档案卡 -->
+    <section class="pcard">
+      <div class="bar"><span>ARCHIVE PASS · <span id="pcCode">CX-······</span></span></div>
+      <div class="main">
+        <div class="avatar" id="whoAva">
+          <svg viewBox="0 0 60 60" fill="none" stroke="#dfe6ff" stroke-width="1.5">
+            <circle cx="30" cy="22" r="11"/><path d="M9 56c0-12 9-18 21-18s21 6 21 18"/>
+            <path d="M19 21h22M19 27h22" stroke-width=".8" opacity=".6"/>
+          </svg>
+        </div>
+        <div class="who">
+          <div class="nm" id="whoName">—</div>
+          <div class="rl" id="whoRole">LOADING…</div>
+          <div class="lv"><i></i><span id="whoLv">—</span></div>
+        </div>
+        <div class="bc"></div>
+      </div>
+      <dl class="fields">
+        <dt>身份 ROLE</dt><dd id="fRole">—</dd>
+        <dt>权限 PERM</dt><dd id="fPerm">—</dd>
+        <dt>加入 DATE</dt><dd id="fDate">—</dd>
+        <dt>状态 STATUS</dt><dd id="fStatus"><span class="stamp"><b>认证</b><small>VERIFIED</small></span> —</dd>
+      </dl>
+    </section>
+
+    <!-- 数据统计 -->
+    <div class="stats">
+      <div class="stat"><b id="stWorlds">··</b><span>收录世界</span></div>
+      <div class="stat"><b id="stEntries">···</b><span>编纂条目</span></div>
+      <div class="stat"><b id="stMine">·</b><span>我的卷宗</span></div>
+      <div class="stat"><b id="stDays">···</b><span>加入天数</span></div>
+    </div>
+
+    <!-- 我的卷宗（可点击标题收起 / 展开） -->
+    <div class="sec-head fold-head" id="foldMyDossiers" role="button" tabindex="0" aria-expanded="true" aria-controls="myArchives">
+      <span><span class="fold-ico">−</span><b>MY DOSSIERS</b> / 我的卷宗</span><span class="n" id="mineCount">0 FILES</span>
+    </div>
+    <div class="fold-wrap open" id="myArchives">
+    <div class="archives" id="mineArchives">
+      <div class="archives-empty">正在调阅你在册的卷宗…</div>
+    </div>
+    </div>
+
+    <!-- 设置区 -->
+    <div class="sec-head"><span><b>SETTINGS</b> / 账号设置</span><span class="n">03</span></div>
+
+    <section class="set-block" id="setAvatar">
+      <div class="sh"><span>01 / 更换头像</span><em>AVATAR</em></div>
+      <div class="sb">
+        <div class="set-label">点击头像上传新图片（自动居中裁剪为方形）</div>
+        <div class="avatars" id="avatars">
+          <div class="av now" id="avNow" title="点击更换头像">
+            <svg viewBox="0 0 40 40" fill="none" stroke="#9aa0c8" stroke-width="1.5"><circle cx="20" cy="14" r="7"/><path d="M7 38c0-8 6-12 13-12s13 4 13 12"/></svg>
+          </div>
+        </div>
+        <div class="hint" id="avHint"></div>
+      </div>
+    </section>
+
+    <section class="set-block" id="setNick">
+      <div class="sh"><span>02 / 修改昵称</span><em>DISPLAY NAME</em></div>
+      <div class="sb">
+        <div class="set-label">当前昵称</div>
+        <div class="field-row">
+          <input id="nickInput" type="text" value="" maxlength="24" aria-label="昵称">
+          <button class="btn-save" id="nickSave">保存</button>
+        </div>
+        <div class="hint" id="nickHint"></div>
+      </div>
+    </section>
+
+    <section class="set-block" id="setPass">
+      <div class="sh"><span>03 / 设置密码</span><em>SECURITY</em></div>
+      <div class="sb">
+        <div class="set-label">登录已验证的账号后可直接更新密码</div>
+        <div class="field-row"><input type="password" placeholder="新密码" aria-label="新密码" id="pwNew" autocomplete="new-password"></div>
+        <div class="field-row"><input type="password" placeholder="确认新密码" aria-label="确认新密码" id="pwNew2" autocomplete="new-password"></div>
+        <div class="hint" id="passHint"></div>
+        <div class="field-row"><button class="btn-save" id="passSave" style="margin-top:6px">更新密码</button></div>
+      </div>
+    </section>
+
+    <section class="set-block" id="setMembers" hidden>
+      <div class="sh"><span>04 / 成员名单</span><em>MEMBERS</em></div>
+      <div class="sb">
+        <div class="admin-note">成员角色由邀请码注册时决定 · 站长可在档案库主页「＋ → 成员管理」生成邀请码</div>
+        <div class="members" id="membersBox"></div>
+        <div class="hint" id="memHint"></div>
+      </div>
+    </section>
+
+    <div class="footnote">END OF DOSSIER · CRYERA ARCHIVE BUREAU</div>
+  </div>
+
+<script>
+/* 主题：auto 跟随系统 / light 固定浅色 / dark 固定深色；与首页共用 cryera-theme */
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  var mq=window.matchMedia('(prefers-color-scheme: light)');
+  var ORDER=['auto','light','dark'];
+  var ICON={auto:'\u25D0',light:'\u2600',dark:'\u263E'};
+  var LABEL={auto:'\u8ddf\u968f\u7cfb\u7edf',light:'\u56fa\u5b9a\u6d45\u8272',dark:'\u56fa\u5b9a\u6df1\u8272'};
+  var mode='auto';
+  try{mode=localStorage.getItem('cryera-theme')||'auto'}catch(e){}
+  if(ORDER.indexOf(mode)<0) mode='auto';
+  function apply(){
+    var t = mode==='auto' ? (mq.matches?'light':'dark') : mode;
+    root.setAttribute('data-theme',t);
+    btn.textContent=ICON[mode];
+    btn.title='\u4e3b\u9898\uff1a'+LABEL[mode]+'\uff08\u70b9\u51fb\u5207\u6362\uff09';
+    btn.setAttribute('aria-label',btn.title);
+  }
+  btn.addEventListener('click',function(){
+    mode=ORDER[(ORDER.indexOf(mode)+1)%3];
+    try{localStorage.setItem('cryera-theme',mode)}catch(e){}
+    apply();
+  });
+  if(mq.addEventListener) mq.addEventListener('change',function(){ if(mode==='auto') apply() });
+  else if(mq.addListener) mq.addListener(function(){ if(mode==='auto') apply() });
+  apply();
+})();
+/* 我的卷宗：点击标题收起 / 展开 */
+(function(){
+  var head=document.getElementById('foldMyDossiers'), wrap=document.getElementById('myArchives');
+  if(!head||!wrap) return;
+  var ico=head.querySelector('.fold-ico'), timer=null;
+  function expand(){
+    clearTimeout(timer);
+    wrap.classList.remove('open');
+    wrap.style.height=wrap.scrollHeight+'px';
+    wrap.classList.remove('collapsed');
+    head.setAttribute('aria-expanded','true');
+    ico.textContent='−';
+    timer=setTimeout(function(){ wrap.style.height='auto'; wrap.classList.add('open'); },400);
+  }
+  function collapse(){
+    clearTimeout(timer);
+    wrap.classList.remove('open');
+    wrap.style.height=wrap.scrollHeight+'px';
+    void wrap.offsetHeight;
+    wrap.classList.add('collapsed');
+    wrap.style.height='0px';
+    head.setAttribute('aria-expanded','false');
+    ico.textContent='+';
+  }
+  function toggle(){ wrap.classList.contains('collapsed') ? expand() : collapse(); }
+  head.addEventListener('click',toggle);
+  head.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); }
+  });
+})();
+</script>
+<script>
+/* ===== 数据对接：Supabase 真实账号（与 index.html 同一套凭据/约定） ===== */
+(function(){
+  var SB_URL="https://eqhhloschlnluhsmacyd.supabase.co";
+  var SB_KEY="sb_publishable_qEkMSpyum4VwRHCMY0MSkQ_6SJcDhxh";
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  var sb;
+  try{ sb=window.supabase.createClient(SB_URL,SB_KEY); }catch(e){ location.href="./"; return; }
+
+  /* 角色映射（与站点权限模型一致） */
+  var ROLES={
+    owner:{cn:"站长",en:"OWNER",perm:"全站管理 / ROOT",lv:"O",legacy:"站长 OWNER"},
+    admin:{cn:"管理员",en:"ADMIN",perm:"全部卷宗 / ALL ACCESS",lv:"A",legacy:"管理员 ADMIN"},
+    editor:{cn:"编辑者",en:"EDITOR",perm:"编辑 / EDIT",lv:"E",legacy:"编辑者 EDITOR"},
+    member:{cn:"会员",en:"MEMBER",perm:"调阅 / BORROW",lv:"M",legacy:"会员 MEMBER"}
+  };
+  function roleOf(r){ return ROLES[r]||ROLES.member; }
+
+  /* 调阅证编号：CX-注册年月日-等级字母+2位流水（与开场加载页同一算法） */
+  function seeded(seed){ return function(){ seed=(seed*9301+49297)%233280; return seed/233280; }; }
+  function passCode(regStr,lv){
+    var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(regStr||""));
+    if(!m) m=[null,"2026","03","14"];
+    var rnd=seeded((+m[1])*10000+(+m[2])*100+(+m[3]));
+    return "CX-"+m[1].slice(2)+m[2]+m[3]+"-"+lv+Math.floor(rnd()*36*36).toString(36).toUpperCase().padStart(2,"0");
+  }
+  /* 卷登记号：与 index.html archiveCode 同一套（CX-创建日期-缩写+顺序号） */
+  function volCode(w,i){
+    var m=String(w.code||"");
+    if(!m){
+      var src=String(w.name||""), words=src.replace(/[^a-zA-Z]+/g," ").trim().split(/\s+/).filter(Boolean);
+      if(!words.length){ src=String(w.id||""); words=src.replace(/[^a-zA-Z]+/g," ").trim().split(/\s+/).filter(Boolean); }
+      if(words.length>=2) m=words.slice(0,2).map(function(s){return s[0].toUpperCase();}).join("");
+      else if(words.length===1) m=words[0].slice(0,2).toUpperCase();
+    }
+    m=String(m).replace(/[^A-Za-z]/g,"").toUpperCase().slice(0,3);
+    if(m.length<2) m="CR";
+    var dt=String(w.created||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return "CX-"+(dt?dt[1].slice(2)+dt[2]+dt[3]:"000000")+"-"+m+String(i+1);
+  }
+  /* 卷状态徽章：与首页同规则（7 天受控 → 14 天已录入 → 14 天起公开） */
+  function volStatus(created){
+    var d=created?new Date(String(created).replace(/-/g,"/")):null;
+    var days=d&&!isNaN(d.getTime())?(Date.now()-d.getTime())/864e5:-1;
+    if(days>=14) return {k:"OPEN",zh:"公开",c:"#7fe3a8"};
+    if(days>=7)  return {k:"INDEXED",zh:"已录入",c:"#e0b451"};
+    if(days>=0)  return {k:"CLASSIFIED",zh:"受控",c:"#ff6b5e"};
+    return {k:"OPEN",zh:"公开",c:"#7fe3a8"};
+  }
+  /* 线稿图框：w.fig 指定（URL 或关键字），未选按卷序自动匹配（与首页同一套） */
+  var FIG_SVGS=[
+    '<svg viewBox="0 0 74 74" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="8" y="10" width="58" height="54"/><path d="M8 20h58M18 20v44" stroke-width=".8"/><rect x="24" y="27" width="26" height="5" fill="currentColor" stroke="none"/><path d="M24 38h38M24 45h32M24 52h36" stroke-width=".7"/><rect x="24" y="58" width="12" height="3" fill="currentColor" stroke="none"/></svg>',
+    '<svg viewBox="0 0 74 74" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M6 24c12-4 20 3 31-2s22-8 31-2" stroke-width=".7"/><path d="M6 40c12-4 20 3 31-2s22-8 31-2" stroke-width=".7"/><path d="M6 56c12-4 20 3 31-2s22-8 31-2" stroke-width=".7"/><path d="M40 8l-7 18 9 12-8 28" stroke-width="1.4"/><circle cx="42" cy="38" r="6"/><path d="M42 28v20M32 38h20"/></svg>',
+    '<svg viewBox="0 0 74 74" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M37 8l24 9v20c0 14-10 23-24 29C23 60 13 51 13 37V17z"/><path d="M37 18l15 6v13c0 9-6 15-15 19-9-4-15-10-15-19V24z" stroke-width=".7"/><circle cx="37" cy="34" r="6"/><path d="M28 45c0-6 4-9 9-9s9 3 9 9" stroke-width=".8"/><path d="M13 66h48" stroke-width=".5" stroke-dasharray="2 3"/></svg>',
+    '<svg viewBox="0 0 74 74" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="10" y="18" width="54" height="40" rx="2"/><path d="M10 30h54" stroke-width=".8"/><path d="M22 18v-4h30v4" stroke-width=".8"/><circle cx="37" cy="44" r="8"/><path d="M37 40v8M33 44h8" stroke-width=".9"/><path d="M10 64h54" stroke-width=".5" stroke-dasharray="2 3"/></svg>'
+  ];
+  var FIG_MAP={doc:0,file:0,wave:1,waves:1,shield:2,vault:3};
+  function figHTML(w,i){
+    var f=String(w.fig||"").toLowerCase();
+    var inner;
+    if(/^https?:\/\//.test(String(w.fig||""))){
+      inner='<img src="'+esc(w.fig)+'" alt="" style="width:74px;height:74px;object-fit:cover">';
+    }else if(f && FIG_MAP[f]!==undefined){ inner=FIG_SVGS[FIG_MAP[f]]; }
+    else{ inner=FIG_SVGS[i%FIG_SVGS.length]; }
+    return '<div class="fig">'+inner+'</div>';
+  }
+  function pad2(n){ n=String(n); while(n.length<2) n="0"+n; return n; }
+
+  var my=null, myEmail="", myRole="member", myProf=null;
+  function dcn(s){ if(!s) return ""; var d=new Date(s); if(isNaN(d.getTime())) d=new Date(String(s).replace(/-/g,"/")); return isNaN(d.getTime())?"":d.getFullYear()+"."+pad2(d.getMonth()+1)+"."+pad2(d.getDate()); }
+  function daysSince(s){ if(!s) return null; var d=new Date(s); if(isNaN(d.getTime())) d=new Date(String(s).replace(/-/g,"/")); if(isNaN(d.getTime())) return null; return Math.max(1,Math.floor((Date.now()-d.getTime())/864e5)+1); }
+
+  function fillProfile(prof, user){
+    myProf=prof;
+    var R=roleOf(myRole);
+    var name=(prof&&prof.nickname)||(user.email||"").split("@")[0]||"档案员";
+    $("whoName").textContent=name;
+    $("whoRole").textContent="REGISTERED "+R.en;
+    $("whoLv").textContent=R.cn+" "+R.en+" · LV. "+R.lv;
+    $("heroTag").textContent=R.cn+" "+R.en+" · LV. "+R.lv+" · "+passCode(prof&&prof.created_at,R.lv);
+    $("pcCode").textContent=passCode(prof&&prof.created_at,R.lv);
+    $("fRole").textContent=R.cn+" "+R.en;
+    $("fPerm").textContent=R.perm;
+    $("fDate").textContent=dcn(prof&&prof.created_at)||"—";
+    var ok=!!(user.email_confirmed_at||user.confirmed_at);
+    $("fStatus").innerHTML='<span class="stamp"><b>'+(ok?"认证":"待验")+'</b><small>'+(ok?"VERIFIED":"UNVERIFIED")+'</small></span> '+(ok?"已认证 / VERIFIED":"待验证 / UNVERIFIED");
+    $("nickInput").value=name;
+    var av=prof&&prof.avatar;
+    if(av){ $("whoAva").innerHTML='<img src="'+esc(av)+'" alt="">'; $("avNow").innerHTML='<img src="'+esc(av)+'" alt="">'; }
+    /* 加入天数 */
+    var ds=daysSince(prof&&prof.created_at);
+    $("stDays").textContent=ds!==null?ds:"—";
+    if(!av) $("avNow").title="点击上传头像";
+  }
+
+  /* 头像上传：居中裁剪 128px jpeg → profiles.avatar（与首页设置头像同一套） */
+  $("avNow").addEventListener("click",function(){
+    if(!my){ return; }
+    var inp=document.createElement("input");
+    inp.type="file"; inp.accept="image/*";
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0]; if(!f) return;
+      var rd=new FileReader();
+      rd.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+          var S=128, cv=document.createElement("canvas");
+          cv.width=S; cv.height=S;
+          var ctx=cv.getContext("2d");
+          var side=Math.min(img.width,img.height);
+          ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,S,S);
+          var data=cv.toDataURL("image/jpeg",0.85);
+          /* 必须带上 nickname：Postgres 在冲突检查前先做非空校验 */
+          sb.from("profiles").upsert({ id:my.id, nickname:$("nickInput").value.trim()||"朋友", avatar:data })
+            .then(function(r){
+              if(r.error){ $("avHint").textContent="头像保存失败："+r.error.message; $("avHint").classList.add("err"); return; }
+              $("whoAva").innerHTML='<img src="'+esc(data)+'" alt="">';
+              $("avNow").innerHTML='<img src="'+esc(data)+'" alt="">';
+              $("avHint").classList.remove("err");
+              $("avHint").textContent="头像已更新";
+            });
+        };
+        img.src=rd.result;
+      };
+      rd.readAsDataURL(f);
+    };
+    inp.click();
+  });
+
+  /* 昵称保存 */
+  $("nickSave").addEventListener("click",function(){
+    var v=$("nickInput").value.trim();
+    var h=$("nickHint"); h.classList.remove("err");
+    if(!v){ h.textContent="昵称不能为空"; h.classList.add("err"); return; }
+    if(!my){ h.textContent="未登录"; h.classList.add("err"); return; }
+    sb.from("profiles").upsert({ id:my.id, nickname:v, avatar:(myProf&&myProf.avatar)||null }).then(function(r){
+      if(r.error){ h.textContent="保存失败："+r.error.message; h.classList.add("err"); return; }
+      $("whoName").textContent=v;
+      h.textContent='昵称已保存为「'+v+'」';
+    });
+  });
+
+  /* 密码更新（已登录会话，无需旧密码） */
+  $("passSave").addEventListener("click",function(){
+    var a=$("pwNew").value, b=$("pwNew2").value;
+    var h=$("passHint"); h.classList.remove("err");
+    if(!a||a.length<6){ h.textContent="新密码至少 6 位"; h.classList.add("err"); return; }
+    if(a!==b){ h.textContent="两次输入的新密码不一致"; h.classList.add("err"); return; }
+    sb.auth.updateUser({ password:a }).then(function(r){
+      if(r.error){ h.textContent="更新失败："+r.error.message; h.classList.add("err"); return; }
+      $("pwNew").value=""; $("pwNew2").value="";
+      h.textContent="密码已更新，下次登录请使用新密码";
+    });
+  });
+
+  /* 统计 + 我的卷宗（site_data 公开可读） */
+  function loadMine(worlds){
+    var mine=[], tot=0;
+    (worlds||[]).forEach(function(w,i){
+      tot+=(w.entries||[]).length;
+      var creators=((w.created_by||"")+"").toLowerCase()===myEmail;
+      var eds=(w.editors||[]).map(function(e){return String(e).toLowerCase();});
+      if(creators||eds.indexOf(myEmail)>=0){
+        mine.push({w:w, i:i, created:creators, joined:!creators&&eds.indexOf(myEmail)>=0});
+      }
+    });
+    $("stWorlds").textContent=pad2((worlds||[]).length);
+    $("stEntries").textContent=tot;
+    $("stMine").textContent=mine.length;
+    $("mineCount").textContent=mine.length+" FILES";
+    var box=$("mineArchives");
+    if(!mine.length){
+      box.innerHTML='<div class="archives-empty">暂无你在册的卷宗 · 由邀请码注册的编辑者可建卷</div>';
+      return;
+    }
+    var h="";
+    mine.forEach(function(m,k){
+      var w=m.w, st=volStatus(w.created), code=volCode(w,m.i);
+      var cats=(w.categories||[]).length, ens=(w.entries||[]).length;
+      var rel=m.created?"我创建":"我主编";
+      var link="./#/"+encodeURIComponent(w.id||String(m.i));
+      var rot=(k%2? 1.3 : -1.4), wdt=(k%2? "90%":"94%"), al=(k%2? "flex-end":"flex-start");
+      h+='<article class="dossier" style="--al:'+al+';--w:'+wdt+';--rot:'+rot+'deg">'
+        +'<span class="tape"></span>'
+        +'<div class="dp-top"><span class="no">CASE FILE · '+esc(code)+'</span>'
+        +'<span class="st"><i style="background:'+st.c+'"></i>'+st.k+' / '+st.zh+'</span></div>'
+        +'<div class="dp-body"><div class="dc-text">'
+        +'<h2>'+esc(w.name||"未命名卷")+'</h2>'
+        +'<div class="en">'+esc(w.en||"ARCHIVE VOLUME")+'</div>'
+        +'<p class="desc">'+esc(w.desc||"")+'</p>'
+        +'<div class="meta">'+ens+' 条目 · '+pad2(cats)+' 分类 · '+rel+'</div>'
+        +'</div>'+figHTML(w,m.i)+'</div>'
+        +'<div class="dp-foot"><code>'+esc(code)+'</code>'
+        +'<a class="go" href="'+link+'">调阅 →</a></div>'
+        +'</article>';
+    });
+    box.innerHTML=h;
+  }
+
+  /* 成员名单（只读；读不到整表时仅站长可见提示） */
+  function loadMembers(){
+    sb.from("profiles").select("email,nickname,role,avatar,created_at").order("created_at",{ascending:true}).limit(100)
+      .then(function(r){
+        if(r.error||!r.data){
+          $("setMembers").hidden=false;
+          $("membersBox").innerHTML='<div class="archives-empty">成员名单仅站长可调阅</div>';
+          return;
+        }
+        $("setMembers").hidden=false;
+        var h="";
+        r.data.forEach(function(p){
+          var R=roleOf(p.role);
+          var nm=p.nickname||(String(p.email||"").split("@")[0])||"—";
+          var av=p.avatar?'<img src="'+esc(p.avatar)+'" alt="">':esc(nm.slice(0,1).toUpperCase());
+          h+='<div class="member"><div class="mav">'+av+'</div>'
+            +'<div class="mnm">'+esc(nm)+'<small>'+esc(p.email||"")+'</small></div>'
+            +'<div class="mrole">'+esc(R.legacy)+'</div></div>';
+        });
+        $("membersBox").innerHTML=h;
+        $("memHint").textContent="共 "+r.data.length+" 名在册成员";
+      });
+  }
+
+  /* 启动：会话 → 资料 → 数据 */
+  sb.auth.getSession().then(function(r){
+    var u=r&&r.data&&r.data.session&&r.data.session.user;
+    if(!u){ location.href="./"; return null; }
+    my=u; myEmail=(u.email||"").toLowerCase();
+    return sb.from("profiles").select("nickname,role,email,avatar,created_at").eq("id",u.id).maybeSingle();
+  }).then(function(pr){
+    if(!my) return;
+    var prof=pr&&pr.data;
+    myRole=(prof&&prof.role)||"member";
+    fillProfile(prof, my);
+    loadMembers();
+    return sb.from("site_data").select("data").limit(1).then(function(sr){
+      var d=sr&&sr.data&&sr.data[0]&&sr.data[0].data;
+      try{ if(d&&typeof d==="string") d=JSON.parse(d); }catch(e){ d=null; }
+      loadMine(d&&d.worlds||[]);
+    });
+  }).catch(function(){ location.href="./"; });
+})();
+</script>
+</body>
+</html>
