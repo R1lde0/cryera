@@ -906,7 +906,16 @@
     opacity:0; transition:opacity .18s}
   .wsb-chip.exp{max-width:240px}
   .wsb-chip.exp .lbl{opacity:1}
-  .wsb-chips.noanim .wsb-chip{transition:none !important}
+
+  /* 卷内滚动条悬浮弱化：轨道全透明（去掉原生粗轨道与箭头的生硬分界），圆角细拇指悬浮，悬停列表时加深 */
+  .wsb-list, .ws-detail{scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .wsb-list::-webkit-scrollbar, .ws-detail::-webkit-scrollbar{width:9px; background:transparent}
+  .wsb-list::-webkit-scrollbar-track, .ws-detail::-webkit-scrollbar-track{background:transparent}
+  .wsb-list::-webkit-scrollbar-thumb, .ws-detail::-webkit-scrollbar-thumb{
+    background:var(--border-2); border-radius:999px; border:2px solid transparent; background-clip:padding-box}
+  .wsb-list:hover::-webkit-scrollbar-thumb, .ws-detail:hover::-webkit-scrollbar-thumb{
+    background:var(--fg-3); border-radius:999px; border:2px solid transparent; background-clip:padding-box}
+  .wsb-list::-webkit-scrollbar-button, .ws-detail::-webkit-scrollbar-button{display:none}
 
 </style>
 </head>
