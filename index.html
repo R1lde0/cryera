@@ -551,9 +551,10 @@
     background:var(--surface); border:0.5px solid var(--border-2); border-radius:14px;
     box-shadow:0 10px 30px rgba(0,0,0,.2); padding:6px}
   .lp-menu.on{display:block}
-  .lp-menu button{display:block; width:100%; text-align:left; font:inherit; font-size:13.5px;
+  .lp-menu button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; font-size:13.5px;
     padding:9px 14px; border:0; background:transparent; color:var(--fg);
     border-radius:9px; cursor:pointer; white-space:nowrap}
+  .lp-menu button svg{width:17px; height:17px; flex:none; opacity:.72}
   .lp-menu button:hover{background:var(--surface-2)}
   .lp-menu button.danger{color:var(--danger)}
   .reply.lp-hold{background:var(--surface-2)}
@@ -1165,6 +1166,24 @@
     #m-root .ts-editor .hint{color:#5d5f64; font-size:12px}
     #m-root .att-chip{background:#fbfaf7; border:1px solid #c9c4b8; color:#5d5f64}
     #m-root .quote-preview{background:#fbfaf7; border:1px solid #c9c4b8; color:#242528}
+    /* 回复气泡：暖纸色（替代桌面冷灰蓝 var(--surface-2)），与米黄档案风协调 */
+    #m-root .mt-cmts .cmt{background:#eae6d9; border:1px solid #d9d4c5; border-radius:10px; margin-bottom:8px}
+    #m-root .mt-cmts .cmt:last-child{margin-bottom:2px}
+    #m-root .mt-cmts .cmt-top b{color:#242528}
+    #m-root .mt-cmts .cmt-top{color:#8a867b}
+    #m-root .mt-cmts .cmt-body{color:#33312c}
+    #m-root .mt-cmts .cmt-del{color:#a49f92}
+    /* 发送键符号白色 */
+    #m-root .rp-send{color:#fff}
+    /* ＋拓展菜单：加大加宽、整行可点、档案纸面风（防误触） */
+    #m-root .rp-pill>.lp-menu{min-width:216px; background:#fbfaf7; border:1px solid #c9c4b8;
+      border-radius:16px; padding:8px; box-shadow:0 16px 44px rgba(30,30,25,.22)}
+    #m-root .rp-pill>.lp-menu button{min-height:46px; font-size:14.5px; padding:11px 14px;
+      border-radius:11px; gap:12px; color:#242528}
+    #m-root .rp-pill>.lp-menu button svg{width:19px; height:19px; opacity:1; color:#5a564e}
+    #m-root .rp-pill>.lp-menu button:active{background:#e7e3da}
+    #m-root .rp-pill>.lp-menu button.danger{color:#a41e23}
+    #m-root .rp-pill>.lp-menu button.danger svg{color:#a41e23}
   }
 
   /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
@@ -2077,6 +2096,27 @@
     var m=$("rp-menu");
     if(!m){ m=document.createElement("div"); m.id="rp-menu"; m.className="lp-menu"; document.body.appendChild(m); }
     return m;
+  }
+  /* ＋拓展菜单的线条图标（档案风 1.6px 描边，替代 emoji） */
+  function rpIcon(name){
+    var d={
+      img:'<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M3.5 17.5l5-5.5 4 4.5 3-3 5 5"/>',
+      file:'<path d="M6.5 3.5h7.5l4 4v13h-11.5z"/><path d="M14 3.5v4h4"/><path d="M9.5 12.5h5M9.5 16h5"/>',
+      mic:'<rect x="9.5" y="3" width="5" height="10.5" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0"/><path d="M12 17v3.5"/>',
+      stop:'<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+      id:'<circle cx="12" cy="8.5" r="3.2"/><path d="M5.5 19.5c1.2-3.4 3.8-4.8 6.5-4.8s5.3 1.4 6.5 4.8"/>',
+      out:'<path d="M13.5 4.5H6.5v15h7"/><path d="M10.5 12h9.5"/><path d="M17 8.5l3.5 3.5-3.5 3.5"/>'
+    }[name]||"";
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  }
+  function rpMenuItem(m,label,fn,cls,icon){
+    var b=document.createElement("button"); if(cls) b.className=cls;
+    b.type="button";
+    if(icon){ b.innerHTML=rpIcon(icon)+"<span>"+esc(label)+"</span>"; }
+    else{ b.innerHTML="<span>"+esc(label)+"</span>"; }
+    b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
+    m.appendChild(b);
+    return b;
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
@@ -3439,14 +3479,9 @@
       if(m.classList.contains("on")){ closeMenus(); return; }
       closeMenus();
       m.innerHTML="";
-      function item(label,fn,cls){
-        var b=document.createElement("button"); if(cls) b.className=cls;
-        b.type="button"; b.textContent=label;
-        b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
-        m.appendChild(b);
-      }
-      item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
-      item("退出登录",communityLogout,"danger");
+      function item(label,fn,cls,icon){ rpMenuItem(m,label,fn,cls,icon); }
+      item("以 "+(sbNick()||"…")+" 发言",renamePrompt,"","id");
+      item("退出登录",communityLogout,"danger","out");
       m.style.left=""; m.style.top="";
       bar.appendChild(m);
       m.classList.add("on");
@@ -4148,17 +4183,12 @@
       if(m.classList.contains("on")){ closeMenus(); return; }
       closeMenus();
       m.innerHTML="";
-      function item(label,fn,cls){
-        var b=document.createElement("button"); if(cls) b.className=cls;
-        b.type="button"; b.textContent=label;
-        b.onclick=function(e){ e.stopPropagation(); closeMenus(); fn(); };
-        m.appendChild(b);
-      }
-      item("📷 图片",function(){ imgIn.click(); });
-      item("📎 文件",function(){ fileIn.click(); });
-      item(rec.active? "■ 结束录音":"🎤 语音",recStartFn);
-      item("以 "+(sbNick()||"…")+" 发言",renamePrompt);
-      item("退出登录",communityLogout,"danger");
+      function item(label,fn,cls,icon){ rpMenuItem(m,label,fn,cls,icon); }
+      item("图片",function(){ imgIn.click(); },"","img");
+      item("文件",function(){ fileIn.click(); },"","file");
+      item(rec.active? "结束录音":"语音",recStartFn,"",rec.active?"stop":"mic");
+      item("以 "+(sbNick()||"…")+" 发言",renamePrompt,"","id");
+      item("退出登录",communityLogout,"danger","out");
       /* 挂进胶囊内做 absolute 锚定，随键盘抬升自动跟随；清掉历史内联坐标 */
       m.style.left=""; m.style.top="";
       bar.appendChild(m);
