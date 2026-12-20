@@ -937,16 +937,15 @@
      数据全部从原 DOM 读取，交互通过桥接原元素 click/input 回写。桌面端零影响。 */
   #m-root{display:none}
   @media(max-width:1099px){
-    body.mobile-shell{background:#161616}
+    body.mobile-shell{background:#8f9094}
     body.mobile-shell .frame{display:none}
     body.mobile-shell #m-root{display:block}
-    body.mobile-shell:not(.m-useropen) .topright{display:none}
-    body.mobile-shell.m-useropen .topright{display:flex; z-index:60}
+    body.mobile-shell .topright{display:none}
     body.mobile-shell .home-fabwrap{z-index:60}
     /* —— 渲染层本体（inset 拆成四个方向写，兼容旧版 iOS Safari）—— */
     #m-root{position:fixed; top:0; right:0; bottom:0; left:0; z-index:55;
       overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
-      background:#161616; font-family:var(--font-sans); font-size:14px; line-height:1.5}
+      background:#8f9094; font-family:var(--font-sans); font-size:14px; line-height:1.5}
     #m-root *{box-sizing:border-box}
     #m-root button{font-family:inherit; cursor:pointer; background:none; border:0; color:inherit;
       padding:0; margin:0; text-align:left; -webkit-tap-highlight-color:transparent}
@@ -954,12 +953,13 @@
     /* —— 每屏配色作用域：.mv 铺满视口并下发本屏变量。
        组件选择器一律带 #m-root 前缀，压过 button 重置里的 background:none
        （旧版裸 .mcard 会被 (1,0,1) 的重置击败，纸面背景丢失、字看不清）—— */
-    #m-root .mv{min-height:100%; background:var(--m-canvas); color:var(--m-headfg);
+    #m-root #m-view{min-height:100%}
+    #m-root .mv{min-height:100vh; background:var(--m-canvas); color:var(--m-headfg);
       padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
     #m-root .mv-home{
-      --m-canvas:#161616; --m-headfg:#e8e4da; --m-headsub:#8a8a8a; --m-hline:#3a3a3a;
-      --m-paper:#f2efe9; --m-ink:#1c1c1c; --m-ink2:#5a564e; --m-line:#d8d2c4;
-      --m-accent:#a41e23; --m-soft:rgba(164,30,35,.10); --m-stamp:#a41e23}
+      --m-canvas:#8f9094; --m-headfg:#f6f4ee; --m-headsub:rgba(255,255,255,.72); --m-hline:rgba(255,255,255,.38);
+      --m-paper:#f0eee7; --m-ink:#242528; --m-ink2:#5d5f64; --m-line:#d8d4c8;
+      --m-accent:#1e4cc0; --m-soft:rgba(30,76,192,.10); --m-stamp:#1e4cc0}
     #m-root .mv-list{
       --m-canvas:#e7e3da; --m-headfg:#222222; --m-headsub:#77726a; --m-hline:#c9c4b8;
       --m-paper:#fbfaf7; --m-ink:#222222; --m-ink2:#666666; --m-line:#d5d0c4;
@@ -981,6 +981,23 @@
       border:1px solid var(--m-hline); border-radius:999px; padding:7px 14px; color:var(--m-headfg)}
     #m-root .mh-nav button.on{border-color:var(--m-accent); color:var(--m-accent); background:var(--m-soft)}
     #m-root .mh-nav button:active{color:var(--m-accent); border-color:var(--m-accent)}
+    /* 登录钮：登录后变「头像圆片 + 昵称·身份」胶囊，宽度随内容自动延伸 */
+    #m-root .mh-nav button.mh-auth{display:flex; align-items:center; gap:7px}
+    #m-root .mh-nav button.mh-auth.with-ava{padding:3px 13px 3px 3px}
+    #m-root .mh-ava{width:22px; height:22px; border-radius:50%; object-fit:cover; flex:none; display:block}
+    #m-root .mh-ava-txt{width:22px; height:22px; border-radius:50%; background:var(--m-accent); color:#fff;
+      font-size:11px; display:flex; align-items:center; justify-content:center; flex:none}
+    #m-root .mh-id{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:46vw}
+    /* 用户菜单：内容克隆自原 #user-menu，按钮事件按序配对转嫁 */
+    #m-root .m-menu{position:fixed; z-index:70; background:#fbfaf7; border:1px solid #c9c4b8; border-radius:10px;
+      box-shadow:0 10px 28px rgba(0,0,0,.22); min-width:150px; padding:6px; color:#242528}
+    #m-root .m-menu .pm-label{font-family:var(--font-mono); font-size:10px; color:#5d5f64;
+      padding:7px 10px 5px; border-bottom:1px dashed #d8d4c8; margin-bottom:4px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:64vw}
+    #m-root .m-menu button{display:block; width:100%; text-align:left; font-size:12.5px;
+      padding:9px 10px; border-radius:6px; color:#242528}
+    #m-root .m-menu button:active{background:rgba(30,76,192,.10)}
+    #m-root .m-menu button.danger{color:#a41e23}
     #m-root .mcard{position:relative; display:block; width:100%; background:var(--m-paper); color:var(--m-ink);
       border-radius:3px; padding:16px 14px 14px; margin-bottom:16px;
       box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -1111,6 +1128,20 @@
     #m-root .mt-cmts{background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
       padding:6px 14px; color:var(--m-ink); font-size:12px}
     #m-root .mt-cmts img{max-width:100%}
+    /* —— 话题页聊天框：原 .ts-editor（含＋附件/语音/发送全套）整体搬进渲染层，仅换肤 —— */
+    #m-root .mv-thread{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    #m-root .ts-editor{background:#e7e3da; border-top:1px solid #c9c4b8; z-index:75;
+      box-shadow:0 -8px 24px rgba(0,0,0,.08)}
+    #m-root .ts-editor .cmt-editor{max-width:none; padding:0 12px}
+    #m-root .rp-pill{background:#fbfaf7; border-color:#c9c4b8}
+    #m-root .rp-pill textarea{color:#222222}
+    #m-root .rp-send{background:#1f3fb8}
+    #m-root .rp-plus{color:#666666}
+    #m-root .rp-plus:active{background:#d8d4c8}
+    #m-root .ts-editor .btn{background:#1f3fb8; color:#fff; border:0; border-radius:999px; padding:8px 14px}
+    #m-root .ts-editor .hint{color:#5d5f64; font-size:12px}
+    #m-root .att-chip{background:#fbfaf7; border:1px solid #c9c4b8; color:#5d5f64}
+    #m-root .quote-preview{background:#fbfaf7; border:1px solid #c9c4b8; color:#242528}
   }
 
   /* 话题页：main 的 padding-bottom:96px 在长话题下把页面撑出 96px 多余滚动量，
@@ -3942,6 +3973,7 @@
   var mshellMQ=window.matchMedia("(max-width:1099px)");
   function mShellApply(){
     document.body.classList.toggle("mobile-shell", mshellMQ.matches);
+    if(!mshellMQ.matches && window.mEdRestoreHook) window.mEdRestoreHook();
   }
   mShellApply();
   if(mshellMQ.addEventListener) mshellMQ.addEventListener("change", mShellApply);
@@ -3950,7 +3982,22 @@
   (function(){
     var root=document.createElement("div");
     root.id="m-root";
+    root.innerHTML='<div id="m-view"></div><div id="m-edslot"></div>';
     document.body.appendChild(root);
+    var view=root.querySelector("#m-view");
+    /* 原桌面回复编辑器（.ts-editor）搬移管理：话题页搬进渲染层换肤，离开搬回原位 */
+    var edSaved=null;
+    function mEdGrab(){
+      var ed=document.querySelector(".ts-editor");
+      if(!ed||!ed.parentNode||ed.parentNode.id==="m-edslot") return;
+      if(!edSaved) edSaved={ p:ed.parentNode, n:ed.nextSibling };
+      root.querySelector("#m-edslot").appendChild(ed);
+    }
+    function mEdRestore(){
+      var ed=document.querySelector(".ts-editor");
+      if(ed&&edSaved&&ed.parentNode&&ed.parentNode.id==="m-edslot") edSaved.p.insertBefore(ed,edSaved.n);
+    }
+    window.mEdRestoreHook=mEdRestore;
 
     function $(s){ return document.querySelector(s); }
     function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -4015,19 +4062,66 @@
       }
     }
 
+    /* 登录钮：未登录→桥接原 userchip（弹社区登录 dialog）；
+       已登录→触发原菜单构建后把内容搬进手机端下拉，按钮事件按序配对转嫁 */
+    function closeMMenu(){
+      var m=root.querySelector(".m-menu");
+      if(m&&m.parentNode) m.parentNode.removeChild(m);
+    }
+    function mLoginTap(btn){
+      closeMMenu();
+      bridge("#userchip");
+      var om=$("#user-menu");
+      if(!om||!om.classList.contains("on")) return; /* 未登录：原逻辑已弹登录框 */
+      var m=document.createElement("div");
+      m.className="m-menu";
+      var lab=om.querySelector(".pm-label");
+      if(lab){ var d=document.createElement("div"); d.className="pm-label"; d.textContent=lab.textContent; m.appendChild(d); }
+      var obs=om.querySelectorAll("button");
+      Array.prototype.forEach.call(obs,function(ob){
+        var b=document.createElement("button");
+        b.type="button";
+        b.textContent=ob.textContent;
+        if(ob.className) b.className=ob.className;
+        b.addEventListener("click",function(ev){ ev.stopPropagation(); closeMMenu(); ob.click(); });
+        m.appendChild(b);
+      });
+      root.appendChild(m);
+      var r=btn.getBoundingClientRect();
+      m.style.top=(r.bottom+8)+"px";
+      m.style.right=Math.max(10, window.innerWidth-r.right)+"px";
+    }
+    document.addEventListener("click",function(ev){
+      if(ev.target.closest&&(ev.target.closest(".m-menu")||ev.target.closest(".mh-auth"))) return;
+      closeMMenu();
+    });
+
     /* —— 视图渲染 —— */
     function renderHome(){
       var worlds=readWorlds();
       var online=($("#home-online-n")||{}).textContent||"0";
       var countTxt=($("#home-count")||{}).textContent||"";
-      var uc=(($("#userchip")||{}).textContent||"").trim();
+      var ucEl=$("#userchip");
+      var ucAva=ucEl?ucEl.querySelector(".chip-ava"):null;
+      var ucTxt=ucEl?ucEl.querySelector(".chip-ava-txt"):null;
+      var ucLogged=!!(ucAva||ucTxt);
+      var ucFull=ucEl?((ucEl.getAttribute("title")||"").trim()):"";
+      var authBtn;
+      if(ucLogged){
+        authBtn='<button type="button" class="mh-auth with-ava" data-act="login">'+
+          (ucAva?'<img class="mh-ava" src="'+esc(ucAva.getAttribute("src")||"")+'" alt="">'
+                :'<span class="mh-ava-txt">'+esc((ucTxt.textContent||"档").trim().slice(0,1))+'</span>')+
+          '<span class="mh-id">'+esc(ucFull||"已登录")+'</span></button>';
+      }else{
+        authBtn='<button type="button" class="mh-auth" data-act="login">登录</button>';
+      }
       var h='<div class="mv mv-home">';
       h+='<div class="mh-top"><span class="t1">灰色潮汐</span><span class="t2">CRYERA · BUREAU</span></div>';
       h+='<div class="mh-meta">ARCHIVE ROOM · '+esc(countTxt)+' · 在线 '+esc(online)+'</div>';
       h+='<div class="mh-nav">'+
         '<button type="button" class="on" data-act="home">主页</button>'+
         '<button type="button" data-act="forum">讨论区</button>'+
-        '<button type="button" data-act="login">'+esc(uc||"登录")+'</button></div>';
+        authBtn+'</div>';
       worlds.forEach(function(w){
         var badge=w.badge||"公开";
         var stamp=badge.indexOf("公开")>=0?"公开<br>APPROVED":esc(badge);
@@ -4042,16 +4136,13 @@
           '<span class="go">调阅 →</span></div></button>';
       });
       h+='<div class="mh-foot">— CRYERA ARCHIVE · END —</div></div>';
-      root.innerHTML=h;
+      view.innerHTML=h;
       Array.prototype.forEach.call(root.querySelectorAll(".mh-nav button"),function(b){
         b.onclick=function(){
           var a=this.getAttribute("data-act");
           if(a==="home") root.scrollTo(0,0);
           else if(a==="forum") bridge("#forum-entry");
-          else if(a==="login"){
-            document.body.classList.add("m-useropen");
-            bridge("#userchip");
-          }
+          else if(a==="login") mLoginTap(this);
         };
       });
       Array.prototype.forEach.call(root.querySelectorAll(".mcard"),function(c){
@@ -4099,7 +4190,7 @@
         '<button type="button" data-act="toc"'+(!isTL?" class=\"on\"":"")+'>☰ 目录</button>'+
         '<button type="button" data-act="tl"'+(isTL?" class=\"on\"":"")+'>时间线</button>'+
         '<button type="button" data-act="forum">↔ 讨论区</button></div></div>';
-      root.innerHTML=h;
+      view.innerHTML=h;
       /* 搜索框：桥接原 #wsb-q 的 input 事件；保持焦点与光标 */
       var mq=$("#m-q"), wq=$("#wsb-q");
       if(mq&&wq){
@@ -4157,7 +4248,7 @@
       h+='<div class="md-nav">'+
         '<button type="button" class="b1" data-nav="prev"'+(prev?"":" disabled")+'>‹ 上一份</button>'+
         '<button type="button" class="b2" data-nav="next"'+(next?"":" disabled")+'>下一份 ›</button></div></div></div>';
-      root.innerHTML=h;
+      view.innerHTML=h;
       var bb=root.querySelector('[data-act="back"]');
       if(bb) bb.onclick=function(){ bridge("#wsd-close"); };
       Array.prototype.forEach.call(root.querySelectorAll("[data-nav]"),function(b){
@@ -4192,7 +4283,7 @@
           '<div class="fm">'+esc(tm?tm.textContent:"")+'</div></div>';
       });
       h+='</div>';
-      root.innerHTML=h;
+      view.innerHTML=h;
       Array.prototype.forEach.call(root.querySelectorAll("[data-act]"),function(b){
         b.onclick=function(){
           var a=this.getAttribute("data-act");
@@ -4215,7 +4306,7 @@
       var atts=($("#td-atts")||{}).innerHTML||"";
       var cnt=($("#td-count")||{}).textContent||"0";
       var list=($("#td-list")||{}).innerHTML||"";
-      var h='<div class="mv mv-list">';
+      var h='<div class="mv mv-list mv-thread">';
       h+='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
         '<div class="ml-head"><div class="ml-title">话题</div>'+
         '<div class="ml-sub">THREAD · '+esc(cnt)+' 条回复</div></div></div>';
@@ -4225,7 +4316,7 @@
         (atts?'<div class="mt-atts">'+atts+'</div>':"")+'</div>';
       h+='<div class="mt-head">回复 · '+esc(cnt)+'</div>';
       h+='<div class="mt-cmts">'+list+'</div></div>';
-      root.innerHTML=h;
+      view.innerHTML=h;
       var bb=root.querySelector('[data-act="back"]');
       if(bb) bb.onclick=function(){ bridge("#td-back"); };
       /* 元信息里的 删除/置顶/仅查看 与回复楼层里的按钮：转嫁回原节点 */
@@ -4234,6 +4325,7 @@
     }
 
     function render(){
+      closeMMenu(); /* 导航/重渲染时收起用户菜单（菜单不在观察范围，无循环风险） */
       /* 渲染前记录搜索框焦点与光标（渲染会重建 DOM） */
       var oldQ=root.querySelector("#m-q");
       var focusPos=-1;
@@ -4246,8 +4338,9 @@
       else if(s==="list") renderList(false);
       else if(s==="timeline") renderList(true);
       else if(s==="forum") renderForum();
-      else if(s==="thread") renderThread();
+      else if(s==="thread"){ renderThread(); if(mshellMQ.matches) mEdGrab(); }
       else renderDetail();
+      if(s!=="thread") mEdRestore();
       /* 恢复焦点与光标位置 */
       if(focusPos>=0){
         var nq=root.querySelector("#m-q");
@@ -4264,7 +4357,7 @@
     }
     new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:["class"]});
     ["home-grid","wsb-list","wsb-chips","wsd-body","ws-tl-list",
-     "forum-list","forum-count","td-title","td-meta","td-body","td-list"].forEach(function(id){
+     "forum-list","forum-count","td-title","td-meta","td-body","td-list","userchip"].forEach(function(id){
       var el=document.getElementById(id);
       if(el) new MutationObserver(schedule).observe(el,{childList:true,subtree:true,characterData:true});
     });
