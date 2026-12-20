@@ -195,6 +195,11 @@
   .btn-save{background:var(--blue);color:#fff;border:1px solid var(--blue-lt);border-radius:1px;
     font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:0 14px;cursor:pointer}
   .btn-save:hover{background:var(--blue-lt)}
+  .btn-logout{background:transparent;color:var(--red-lt,#c0392b);border:1px solid var(--red-lt,#c0392b);
+    border-radius:1px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+    padding:10px 0;transition:all .2s;width:100%}
+  .btn-logout:hover{background:var(--red-lt,#c0392b);color:#fff}
+  .btn-logout[disabled]{opacity:.55;cursor:default}
   .hint{font-family:var(--mono);font-size:9px;color:var(--status-dot);margin-top:8px;min-height:12px}
   .hint.err{color:var(--red-lt)}
 
@@ -341,6 +346,14 @@
       </div>
     </section>
 
+    <section class="set-block" id="setLogout">
+      <div class="sh"><span>05 / 退出登录</span><em>LOGOUT</em></div>
+      <div class="sb">
+        <div class="set-label">退出后可随时从主页身份条重新登录</div>
+        <div class="field-row" style="margin-top:8px"><button class="btn-logout" id="logoutBtn" type="button">退出登录</button></div>
+      </div>
+    </section>
+
     <div class="footnote">END OF DOSSIER · CRYERA ARCHIVE BUREAU</div>
   </div>
 
@@ -370,6 +383,16 @@
   if(mq.addEventListener) mq.addEventListener('change',function(){ if(mode==='auto') apply() });
   else if(mq.addListener) mq.addListener(function(){ if(mode==='auto') apply() });
   apply();
+})();
+/* 返回档案库：优先 history.back()（秒回，不整页重载）；无来路时保留原链接 */
+(function(){
+  var a=document.querySelector('.back');
+  if(!a) return;
+  var ok=false;
+  try{
+    ok=!!(document.referrer&&history.length>1&&new URL(document.referrer).origin===location.origin);
+  }catch(e){}
+  if(ok) a.addEventListener('click',function(e){ e.preventDefault(); history.back(); });
 })();
 /* 我的卷宗：点击标题收起 / 展开 */
 (function(){
@@ -556,6 +579,20 @@
       $("pwNew").value=""; $("pwNew2").value="";
       h.textContent="密码已更新，下次登录请使用新密码";
     });
+  });
+
+  /* 退出登录（二次确认；退出后回档案库主页） */
+  $("logoutBtn").addEventListener("click",function(){
+    var b=this;
+    if(!my || b.disabled) return;
+    if(b.getAttribute("data-armed")!=="1"){
+      b.setAttribute("data-armed","1");
+      b.textContent="再点一次确认退出";
+      return;
+    }
+    b.disabled=true; b.textContent="正在退出…";
+    sb.auth.signOut().then(function(){ location.href="./"; })
+      .catch(function(){ b.disabled=false; b.removeAttribute("data-armed"); b.textContent="退出失败，请重试"; });
   });
 
   /* 统计 + 我的卷宗（site_data 公开可读） */
