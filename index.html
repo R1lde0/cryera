@@ -811,8 +811,8 @@
   .wsb-chip i{font-style:normal; opacity:.65}
   .wsb-chip.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
   .wsb-chip:hover{border-color:var(--accent)}
-  .wsb-search{margin-bottom:10px}
-  .wsb-search input{width:100%; box-sizing:border-box; font:inherit; font-size:13.5px; padding:8px 14px;
+  .wsb-search{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+  .wsb-search input{flex:1; min-width:0; width:auto; box-sizing:border-box; font:inherit; font-size:13.5px; padding:8px 14px;
     border-radius:999px; border:0.5px solid var(--border-2); background:var(--surface-2); color:var(--fg); outline:none;
     -webkit-appearance:none; appearance:none}
   .wsb-search input:focus{border-color:var(--accent)}
@@ -879,11 +879,8 @@
 
   /* 在线徽章去重：卷内/讨论区只留工具栏可点击的那枚（能打开成员列表），header 呼吸灯仅主页显示 */
   body.inworld .home-online, body.forum-open .home-online, body.thread-open .home-online{display:none}
-  /* 卷内顶栏彻底精简：搜索框与在线徽章退役（浏览卡内已有搜索），只留右上角 ＋ */
-  body.inworld #online-badge{display:none}
-  body.inworld .toolbar .search{display:none}
-  /* 顶栏只剩 ＋ 时保持右对齐（否则会失去占位飞到左上角） */
-  body.inworld .toolbar .wrap{justify-content:flex-end}
+  /* 卷内顶栏整个退役：搜索/在线徽章/＋都由浏览卡承载 */
+  body.inworld .toolbar{display:none}
 
 </style>
 </head>
@@ -947,10 +944,6 @@
       <input type="search" id="q" placeholder="搜索…" autocomplete="off">
       <button class="clear" id="clear" aria-label="清除搜索">×</button>
     </div>
-    <div class="fabwrap">
-      <button class="fab" id="fab" aria-label="操作菜单" title="操作菜单">＋</button>
-      <div class="popmenu" id="fab-menu"></div>
-    </div>
     <div class="tabs" id="tabs" role="tablist"></div>
   </div>
 </div>
@@ -979,7 +972,7 @@
             <span class="wsb-code" id="wsb-code"></span>
           </div>
           <div class="wsb-chips" id="wsb-chips"></div>
-          <div class="wsb-search"><input id="wsb-q" type="search" placeholder="搜索…" autocomplete="off"></div>
+          <div class="wsb-search"><input id="wsb-q" type="search" placeholder="搜索…" autocomplete="off"><div class="fabwrap"><button class="fab" id="fab" aria-label="操作菜单" title="操作菜单">＋</button><div class="popmenu" id="fab-menu"></div></div></div>
           <div class="wsb-list" id="wsb-list"></div>
           <div class="wsb-foot">
             <button id="wsb-toc">☰ 目录</button>
