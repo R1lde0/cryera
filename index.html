@@ -971,15 +971,16 @@
       --m-cover:#24338f; --m-coverfg:#ffffff; --m-coversub:#8fa3e8}
     /* —— 主页：档案柜（收容局）—— */
     #m-root .mh-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px}
-    #m-root .mh-top .t1{font-size:15px; font-weight:500; letter-spacing:.06em; color:var(--m-headfg)}
-    #m-root .mh-top .t2{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub)}
-    #m-root .mh-meta{font-family:var(--font-mono); font-size:10px; color:var(--m-headsub);
-      border-bottom:1px solid var(--m-hline); padding-bottom:10px; margin-bottom:14px}
-    /* 主页导航：主页 / 讨论区 / 登录（替代原配色切换行） */
+    #m-root .mh-top .t1{font-size:20px; font-weight:600; letter-spacing:.08em; color:var(--m-headfg)}
+    #m-root .mh-top .t2{font-family:var(--font-mono); font-size:10.5px; color:var(--m-headsub)}
+    #m-root .mh-meta{font-family:var(--font-mono); font-size:11px; color:var(--m-headsub);
+      border-bottom:1px solid var(--m-hline); padding-bottom:12px; margin-bottom:16px}
+    /* 主页导航：实心胶囊 主页 / 讨论区 / 登录（当前页蓝底白字） */
     #m-root .mh-nav{display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap}
-    #m-root .mh-nav button{font-family:var(--font-mono); font-size:10px; letter-spacing:.08em;
-      border:1px solid var(--m-hline); border-radius:999px; padding:7px 14px; color:var(--m-headfg)}
-    #m-root .mh-nav button.on{border-color:var(--m-accent); color:var(--m-accent); background:var(--m-soft)}
+    #m-root .mh-nav button{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.08em;
+      border:1px solid var(--m-paper); border-radius:999px; padding:8px 16px; color:var(--m-ink);
+      background:var(--m-paper)}
+    #m-root .mh-nav button.on{border-color:var(--m-accent); color:#fff; background:var(--m-accent)}
     #m-root .mh-nav button:active{color:var(--m-accent); border-color:var(--m-accent)}
     /* 登录钮：登录后变「头像圆片 + 昵称·身份」胶囊，宽度随内容自动延伸 */
     #m-root .mh-nav button.mh-auth{display:flex; align-items:center; gap:7px}
@@ -1150,6 +1151,35 @@
   @media(min-width:1100px){
     body.thread-open main{padding-bottom:0}
   }
+
+  /* ===== 社区登录弹窗：BASE CAMP 标签卡风格 ===== */
+  #community-login-dlg{width:340px; max-width:calc(100vw - 32px)}
+  #community-login-dlg .dlg-inner{background:#f7f5f0; color:#242528; border-radius:14px;
+    border:1px solid #d8d4c8; box-shadow:0 24px 60px rgba(0,0,0,.35); max-width:340px;
+    padding:14px 22px 14px; font-family:var(--font-sans)}
+  #community-login-dlg .bc-closerow{display:flex; justify-content:flex-end}
+  #community-login-dlg .dlg-close{background:transparent; color:#8a8d96}
+  #community-login-dlg .dlg-close:hover{color:#242528}
+  #community-login-dlg .bc-logo{display:flex; justify-content:center; margin-top:2px}
+  #community-login-dlg .bc-title{text-align:center; font-size:19px; font-weight:600;
+    letter-spacing:.06em; color:#1e2c5c; margin-top:8px}
+  #community-login-dlg .bc-sub{font-family:var(--font-mono); font-size:9px; letter-spacing:.16em;
+    color:#5d5f64; text-align:center; margin:5px 0 12px}
+  #community-login-dlg .bc-bar{height:26px; margin-bottom:14px; border-radius:3px;
+    background:repeating-linear-gradient(90deg,#242528 0 2px,transparent 2px 5px,
+      #242528 5px 6px,transparent 6px 10px,#242528 10px 13px,transparent 13px 16px)}
+  #community-login-dlg .bc-tabs{display:flex; gap:6px; margin-bottom:14px}
+  #community-login-dlg .bc-tabs button{flex:1; font-size:12px; text-align:center; padding:8px 0;
+    border-radius:8px; border:1px solid #c9c4b8; color:#5d5f64; background:transparent; font-family:inherit}
+  #community-login-dlg .bc-tabs button.on{background:#1e4cc0; border-color:#1e4cc0; color:#fff}
+  #community-login-dlg .form label{color:#3a3c42}
+  #community-login-dlg .form input{background:#ffffff; border:1px solid #c9c4b8; color:#242528}
+  #community-login-dlg .form input:focus{border-color:#1e4cc0}
+  #community-login-dlg .hint{color:#5d5f64}
+  #community-login-dlg .btn{background:#ffffff; border:1px solid #c9c4b8; color:#242528}
+  #community-login-dlg .btn.primary{background:#1e4cc0; border-color:#1e4cc0; color:#fff}
+  #community-login-dlg .bc-coord{font-family:var(--font-mono); font-size:8.5px; color:#8a8d96;
+    text-align:center; letter-spacing:.14em; margin-top:14px}
 
 </style>
 </head>
@@ -1559,12 +1589,32 @@
 
 <dialog id="community-login-dlg">
   <div class="dlg-inner">
-    <div class="dlg-top">
-      <div><h2>社区登录</h2></div>
-      <button class="dlg-close" data-close="community-login-dlg" aria-label="关闭">×</button>
+    <div class="bc-closerow"><button class="dlg-close" data-close="community-login-dlg" aria-label="关闭">×</button></div>
+    <div class="bc-logo">
+      <svg width="56" height="30" viewBox="0 0 56 30"><path d="M2 28 L17 5 L25 18 L32 9 L54 28 Z" fill="none" stroke="#1e4cc0" stroke-width="2" stroke-linejoin="round"/><path d="M17 5 L21 11 L17 11 Z" fill="#1e4cc0"/></svg>
     </div>
-    <form class="form" id="cl-form1">
-      <div style="font-size:13.5px;color:var(--fg-2)">
+    <div class="bc-title">BASE CAMP</div>
+    <div class="bc-sub">EXPEDITION LOGIN · 登录补给站</div>
+    <div class="bc-bar"></div>
+    <div class="bc-tabs">
+      <button type="button" id="cl-tab-pw" class="on">密码登录</button>
+      <button type="button" id="cl-tab-otp">验证码</button>
+      <button type="button" id="cl-tab-reg">注册</button>
+    </div>
+    <form class="form" id="cl-form3">
+      <label>邮箱 *</label>
+      <input type="email" id="cl-pw-email" required placeholder="you@example.com" autocomplete="email">
+      <label>密码 *</label>
+      <input type="password" id="cl-pw" required placeholder="········" autocomplete="current-password">
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary" id="cl-pw-go">登 录</button>
+        <button type="button" class="btn" data-close="community-login-dlg">取消</button>
+      </div>
+      <div class="hint" id="cl-status3" style="margin-top:10px"></div>
+      <div class="hint" style="margin-top:4px">从没设过密码？切「验证码登录」先登一次，然后在头像菜单里「设置密码」。</div>
+    </form>
+    <form class="form" id="cl-form1" hidden>
+      <div style="font-size:13px;color:#3a3c42">
         输入邮箱，我们会发一个验证码。没有用过也会自动创建账号——仅用于评论和讨论区，与网站编辑权限无关。
       </div>
       <label>邮箱 *</label>
@@ -1576,7 +1626,7 @@
       <div class="hint" id="cl-status1" style="margin-top:10px"></div>
     </form>
     <form class="form" id="cl-form2" hidden>
-      <div style="font-size:13.5px;color:var(--fg-2)">验证码已发送到 <b id="cl-sentto"></b>，请查收邮件。</div>
+      <div style="font-size:13px;color:#3a3c42">验证码已发送到 <b id="cl-sentto"></b>，请查收邮件。</div>
       <label>验证码 *</label>
       <input type="text" id="cl-code" required inputmode="numeric" autocomplete="one-time-code" placeholder="输入邮件里的验证码">
       <label>昵称（首次使用请填写）</label>
@@ -1587,6 +1637,23 @@
       </div>
       <div class="hint" id="cl-status" style="margin-top:10px"></div>
     </form>
+    <form class="form" id="cl-form4" hidden>
+      <div style="font-size:13px;color:#3a3c42">自选用户名和密码注册。权限等同邮箱白名单成员：评论、讨论区发帖回帖与编辑协作。</div>
+      <label>用户名 *</label>
+      <input type="text" id="cl-reg-name" required maxlength="24" placeholder="评论区里显示的名字">
+      <label>邮箱 *</label>
+      <input type="email" id="cl-reg-email" required placeholder="you@example.com" autocomplete="email">
+      <label>密码 *（至少 6 位）</label>
+      <input type="password" id="cl-reg-pw" required minlength="6" placeholder="········" autocomplete="new-password">
+      <label>确认密码 *</label>
+      <input type="password" id="cl-reg-pw2" required minlength="6" placeholder="再输一遍" autocomplete="new-password">
+      <div class="dlg-foot">
+        <button type="submit" class="btn primary" id="cl-reg-go">注 册</button>
+        <button type="button" class="btn" data-close="community-login-dlg">取消</button>
+      </div>
+      <div class="hint" id="cl-status4" style="margin-top:10px"></div>
+    </form>
+    <div class="bc-coord">27°41'N · 98°56'E — CRYERA BASE</div>
   </div>
 </dialog>
 
@@ -2031,6 +2098,8 @@
     if(sb){
       var b1a=document.createElement("button"); b1a.textContent="设置头像";
       b1a.onclick=function(){ closeMenus(); pickAvatar(); }; m.appendChild(b1a);
+      var b1c=document.createElement("button"); b1c.textContent="设置密码";
+      b1c.onclick=function(){ closeMenus(); setPasswordFlow(); }; m.appendChild(b1c);
       var b1b=document.createElement("button"); b1b.textContent="退出社区登录";
       b1b.onclick=function(){ closeMenus(); sb.auth.signOut().then(function(){ location.reload(); }); }; m.appendChild(b1b);
     }
@@ -2862,7 +2931,12 @@
     var hasLocal=false;
     try{ hasLocal=!!localStorage.getItem(LS_NICK); }catch(e){}
     return sb.from("profiles").select("nickname,role,email,avatar").eq("id",sbUser.id).maybeSingle().then(function(r){
-      if(r.error || !r.data){ return; }
+      if(r.error || !r.data){
+        /* 注册用户首次登录：profiles 还没建档，用注册时填的用户名自动建档后重取 */
+        var mn=sbUser&&sbUser.user_metadata? (sbUser.user_metadata.nickname||""):"";
+        if(!mn) return;
+        return sb.from("profiles").upsert({ id:sbUser.id, nickname:mn }).then(function(){ return syncNickFromProfile(); });
+      }
       sbRole=r.data.role||"editor";
       sbAvatar=r.data.avatar||"";
       sbIsAdmin=sbIsMod(); /* 兼容旧代码：管理员级 */
@@ -2947,14 +3021,102 @@
     });
   }
 
-  /* ----- 社区登录（邮箱验证码） ----- */
+  /* ----- 社区登录（BASE CAMP：密码登录 / 邮箱验证码） ----- */
   var clEmail="", communityIntent=null;
+  /* 按邮箱查 profiles 既有昵称（老用户重登不再强制填昵称） */
+  function profileNickByEmail(email){
+    return sb.from("profiles").select("nickname").eq("email",email).maybeSingle()
+      .then(function(r){ return (r&&r.data&&r.data.nickname)||""; })
+      .catch(function(){ return ""; });
+  }
+  function communityDone(){
+    $("community-login-dlg").close();
+    renderCmtEditor(); renderTReplyEditor();
+    toast("社区登录成功，"+(sbNick()||"朋友"));
+    if(communityIntent==="thread"){
+      communityIntent=null;
+      $("thread-form").reset(); $("tf-status").textContent="";
+      tfAtts=[]; tfRefresh();
+      $("thread-new-dlg").showModal();
+      return;
+    }
+    if(!siteLoaded){ syncNickFromProfile().then(function(){ bootAuth(function(){}); }); }
+  }
+  function clTab(which){
+    $("cl-tab-pw").classList.toggle("on",which==="pw");
+    $("cl-tab-otp").classList.toggle("on",which==="otp");
+    $("cl-tab-reg").classList.toggle("on",which==="reg");
+    $("cl-form3").hidden = which!=="pw";
+    $("cl-form1").hidden = which!=="otp";
+    $("cl-form2").hidden = true;
+    $("cl-form4").hidden = which!=="reg";
+    $("cl-status").textContent=""; $("cl-status1").textContent=""; $("cl-status3").textContent=""; $("cl-status4").textContent="";
+  }
+  $("cl-tab-pw").onclick=function(){ clTab("pw"); };
+  $("cl-tab-otp").onclick=function(){ clTab("otp"); };
+  $("cl-tab-reg").onclick=function(){ clTab("reg"); };
   function openCommunityLogin(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
-    $("cl-form1").hidden=false; $("cl-form2").hidden=true;
-    $("cl-status").textContent=""; $("cl-status1").textContent="";
+    clTab("pw");
     $("cl-email").value=""; $("cl-code").value=""; $("cl-nick").value="";
+    $("cl-pw-email").value=""; $("cl-pw").value="";
+    $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value="";
     $("community-login-dlg").showModal();
+  }
+  /* 自助注册：用户名+密码；首次登录自动按用户名建档 */
+  $("cl-form4").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var st=$("cl-status4");
+    var un=$("cl-reg-name").value.trim();
+    var em=$("cl-reg-email").value.trim();
+    var pw=$("cl-reg-pw").value, pw2=$("cl-reg-pw2").value;
+    if(!un){ st.textContent="请填写用户名"; return; }
+    if(!em||!pw||!pw2){ st.textContent="请填写邮箱和密码"; return; }
+    if(pw.length<6){ st.textContent="密码至少 6 位"; return; }
+    if(pw!==pw2){ st.textContent="两次输入的密码不一致"; return; }
+    clEmail=em;
+    st.textContent="正在注册…";
+    sb.auth.signUp({ email:em, password:pw, options:{ data:{ nickname:un } } }).then(function(r){
+      if(r.error){ st.textContent="注册失败："+r.error.message; return; }
+      if(r.data.session){
+        sbUser=r.data.user;
+        setNick(un);
+        syncNickFromProfile().then(communityDone);
+      }else{
+        st.textContent="注册成功！确认邮件已发到 "+em+"，点击邮件里的确认链接后，用「密码登录」进入即可。";
+      }
+    }).catch(function(){ st.textContent="注册失败，请稍后再试"; });
+  });
+  /* 密码登录 */
+  $("cl-form3").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var st=$("cl-status3");
+    var em=$("cl-pw-email").value.trim(), pw=$("cl-pw").value;
+    if(!em||!pw){ st.textContent="请填写邮箱和密码"; return; }
+    clEmail=em;
+    st.textContent="正在登录…";
+    sb.auth.signInWithPassword({ email:em, password:pw }).then(function(r){
+      if(r.error){
+        var m=r.error.message||"";
+        st.textContent=/Invalid login credentials/i.test(m)
+          ? "邮箱或密码不对。若该邮箱从没设过密码，请切「验证码登录」登一次，然后在头像菜单里「设置密码」。"
+          : ("登录失败："+m);
+        return;
+      }
+      sbUser=r.data.user;
+      syncNickFromProfile().then(communityDone);
+    }).catch(function(){ st.textContent="登录失败，请稍后再试"; });
+  });
+  /* 设置密码（登录后的菜单入口；给验证码注册的老用户补设密码） */
+  function setPasswordFlow(){
+    if(!sbUser){ toast("请先登录社区账号"); return; }
+    var pw=prompt("设置社区登录密码（至少 6 位）：");
+    if(pw===null) return;
+    pw=pw.trim();
+    if(pw.length<6){ toast("密码太短（至少 6 位）"); return; }
+    sb.auth.updateUser({ password:pw }).then(function(r){
+      toast(r.error ? ("设置失败："+r.error.message) : "密码已设置，下次可用「密码登录」");
+    });
   }
   $("cl-form1").addEventListener("submit",function(ev){
     ev.preventDefault();
@@ -2966,6 +3128,8 @@
       $("cl-form1").hidden=true; $("cl-form2").hidden=false;
       $("cl-sentto").textContent=clEmail;
       $("cl-nick").value=sbNick();
+      /* 本地没有昵称缓存（退出登录会清）：按邮箱查 profiles 里的既有昵称预填 */
+      if(!sbNick()){ profileNickByEmail(clEmail).then(function(n){ if(n && !$("cl-nick").value) $("cl-nick").value=n; }); }
       setTimeout(function(){ $("cl-code").focus(); },60);
     });
   });
@@ -2975,35 +3139,34 @@
     var st=$("cl-status");
     var code=$("cl-code").value.trim();
     var nick=$("cl-nick").value.trim();
-    if(!nick && !sbNick()){ st.textContent="请填写昵称（首次使用需要）"; return; }
-    st.textContent="正在验证…";
-    sb.auth.verifyOtp({ email:clEmail, token:code, type:"email" }).then(function(r){
-      if(r.error){
-        /* 新用户收到的可能是「确认邮箱」模板的验证码，需用 signup 类型重试 */
-        return sb.auth.verifyOtp({ email:clEmail, token:code, type:"signup" }).then(function(r2){
-          if(r2.error){ st.textContent="验证失败："+(r2.error.message||r.error.message); return; }
-          afterVerify(r2);
-        });
-      }
-      afterVerify(r);
-    }).catch(function(){ st.textContent="验证失败，请稍后再试"; });
-    function afterVerify(r){
-      sbUser=r.data.user;
-      if(nick) setNick(nick); else syncNickFromProfile();
-      $("community-login-dlg").close();
-      renderCmtEditor(); renderTReplyEditor();
-      toast("社区登录成功，"+(sbNick()||"朋友"));
-      if(communityIntent==="thread"){
-        communityIntent=null;
-        $("thread-form").reset(); $("tf-status").textContent="";
-        tfAtts=[]; tfRefresh();
-        $("thread-new-dlg").showModal();
-        return;
-      }
-      if(!siteLoaded){
-        syncNickFromProfile().then(function(){ bootAuth(function(){}); });
+    function proceed(effNick){
+      st.textContent="正在验证…";
+      sb.auth.verifyOtp({ email:clEmail, token:code, type:"email" }).then(function(r){
+        if(r.error){
+          /* 新用户收到的可能是「确认邮箱」模板的验证码，需用 signup 类型重试 */
+          return sb.auth.verifyOtp({ email:clEmail, token:code, type:"signup" }).then(function(r2){
+            if(r2.error){ st.textContent="验证失败："+(r2.error.message||r.error.message); return; }
+            afterVerify(r2);
+          });
+        }
+        afterVerify(r);
+      }).catch(function(){ st.textContent="验证失败，请稍后再试"; });
+      function afterVerify(r){
+        sbUser=r.data.user;
+        if(effNick) setNick(effNick); else syncNickFromProfile();
+        communityDone();
       }
     }
+    /* 老用户不强制填昵称：本地缓存没有就查 profiles 里该邮箱的既有昵称 */
+    if(!nick && !sbNick()){
+      st.textContent="正在核对已有昵称…";
+      profileNickByEmail(clEmail).then(function(n){
+        if(n){ $("cl-nick").value=n; proceed(n); }
+        else st.textContent="请填写昵称（首次使用需要）";
+      });
+      return;
+    }
+    proceed(nick||sbNick());
   });
   /* ---------- 成员管理（白名单+角色） ---------- */
   function openWl(){
