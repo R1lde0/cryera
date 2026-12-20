@@ -1038,6 +1038,18 @@
       font-family:var(--font-mono); font-size:11px; width:100%; padding:0; -webkit-appearance:none; appearance:none}
     #m-root .ml-search input::placeholder{color:var(--m-ink2); opacity:.65}
     #m-root .ml-search .mag{color:var(--m-accent); font-family:var(--font-mono); font-size:12px; flex:none}
+    /* 卷内顶栏吸顶：下滑后简化为单行（返回 + 搜索框） */
+    #m-root .ml-fixed{position:sticky; top:0; z-index:6;
+      margin:-18px -16px 2px; padding:12px 16px 8px;
+      background:linear-gradient(to bottom, var(--m-canvas) 88%, rgba(0,0,0,0));
+      display:flex; flex-wrap:wrap; align-items:center}
+    #m-root .ml-fixed .ml-top{flex:0 0 100%; margin-bottom:10px}
+    #m-root .ml-fixed .ml-searchrow{flex:0 0 100%; margin-bottom:0}
+    #m-root .ml-fixed.shrunk{flex-wrap:nowrap; padding-bottom:12px}
+    #m-root .ml-fixed.shrunk .ml-top{flex:none; margin-bottom:0}
+    #m-root .ml-fixed.shrunk .ml-head{display:none}
+    #m-root .ml-fixed.shrunk .ml-holes{display:none}
+    #m-root .ml-fixed.shrunk .ml-searchrow{flex:1; margin-bottom:0}
     #m-root .ml-tabs{display:flex; gap:2px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
     #m-root .ml-tabs::-webkit-scrollbar{display:none}
     #m-root .ml-tab{flex:1 0 auto; min-width:60px; background:var(--m-paper); border:1px solid var(--m-line);
@@ -4440,12 +4452,13 @@
       var chips=readChips();
       var items=readItems();
       var h='<div class="mv mv-list">';
-      h+='<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
+      h+='<div class="ml-fixed'+(mListShrunk?" shrunk":"")+'">'+
+        '<div class="ml-top"><button type="button" class="ml-back" data-act="back">‹</button>'+
         '<div class="ml-head"><div class="ml-title">'+esc(head.title)+'</div>'+
-        '<div class="ml-sub">ARCHIVE · '+esc(head.code)+'</div></div></div>';
-      h+='<div class="ml-searchrow"><div class="ml-holes"><i></i><i></i><i></i><i></i><i></i></div>'+
+        '<div class="ml-sub">ARCHIVE · '+esc(head.code)+'</div></div></div>'+
+        '<div class="ml-searchrow"><div class="ml-holes"><i></i><i></i><i></i><i></i><i></i></div>'+
         '<div class="ml-search"><input id="m-q" type="text" placeholder="SEARCH THE FILES…" value="'+
-        esc(($("#wsb-q")||{}).value||"")+'"><span class="mag">⌕</span></div></div>';
+        esc(($("#wsb-q")||{}).value||"")+'"><span class="mag">⌕</span></div></div></div>';
       h+='<div class="ml-tabs">';
       chips.forEach(function(c){
         h+='<button type="button" class="ml-tab'+(c.on?" on":"")+'" data-ci="'+c.idx+'">'+
@@ -4643,6 +4656,15 @@
       if(el) new MutationObserver(schedule).observe(el,{childList:true,subtree:true,characterData:true});
     });
     window.addEventListener("resize",schedule);
+    /* 卷内顶栏吸顶：下滑收缩为单行（返回+搜索框），状态跨渲染保留。
+       注意 #m-root 自身是 fixed 内滚容器，滚动事件在它身上而非 window */
+    var mListShrunk=false;
+    root.addEventListener("scroll",function(){
+      var f=root.querySelector(".ml-fixed");
+      if(!f) return;
+      var s=root.scrollTop>64;
+      if(s!==mListShrunk){ mListShrunk=s; f.classList.toggle("shrunk",s); }
+    },{passive:true});
     render();
   })();
 })();
