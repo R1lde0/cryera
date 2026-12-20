@@ -862,10 +862,12 @@
   /* 手机端条目详情独立窗口：点条目全屏打开、自带返回键与滚动；≥1100px 桌面端仍为内嵌右栏 */
   .wsd-close{display:none}
   @media(max-width:1099px){
+    /* 手机端内嵌详情卡整体退役（会留在列表底部露出内容），详情只走独立窗口 */
+    .ws-detail{display:none}
     body.entry-open{overflow:hidden}
     body.entry-open .fabwrap{display:none}
     .ws-detail.entry-win{
-      position:fixed; inset:0; z-index:58; overflow-y:auto; -webkit-overflow-scrolling:touch;
+      display:block; position:fixed; inset:0; z-index:58; overflow-y:auto; -webkit-overflow-scrolling:touch;
       background:var(--bg); border:none; border-radius:0; min-height:100vh;
       padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
     }
