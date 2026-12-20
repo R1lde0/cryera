@@ -1024,32 +1024,37 @@
     #m-root .ml-top{display:flex; align-items:center; gap:10px; margin-bottom:14px}
     #m-root .ml-back{width:30px; height:30px; border-radius:50%; border:1px solid var(--m-accent);
       color:var(--m-accent); font-size:15px; display:flex; align-items:center; justify-content:center; flex:none}
-    #m-root .ml-head{flex:1; min-width:0}
+    #m-root .ml-head{flex:1; min-width:0; max-height:44px; opacity:1; overflow:hidden;
+      transition:max-height .28s ease, opacity .22s ease}
     #m-root .ml-title{font-size:14px; font-weight:500; color:var(--m-headfg);
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
     #m-root .ml-sub{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.1em;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
-    #m-root .ml-searchrow{display:flex; gap:14px; margin-bottom:12px; align-items:stretch}
-    #m-root .ml-holes{display:flex; flex-direction:column; gap:6px; padding:0 3px; justify-content:center; flex:none}
+    #m-root .ml-searchrow{display:flex; gap:14px; margin-bottom:12px; align-items:center}
+    #m-root .ml-holes{display:flex; flex-direction:column; gap:6px; padding:0 3px; justify-content:center; flex:none;
+      max-width:16px; opacity:1; overflow:hidden;
+      transition:max-width .28s ease, opacity .22s ease, padding .28s ease}
     #m-root .ml-holes i{width:3px; height:3px; border-radius:50%; background:var(--m-headsub); opacity:.7; display:block}
     #m-root .ml-search{flex:1; background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
-      padding:8px 12px; display:flex; align-items:center; gap:8px}
+      padding:6px 10px; display:flex; align-items:center; gap:8px;
+      transition:padding .28s ease}
     #m-root .ml-search input{background:transparent; border:0; outline:0; color:var(--m-ink);
       font-family:var(--font-mono); font-size:11px; width:100%; padding:0; -webkit-appearance:none; appearance:none}
     #m-root .ml-search input::placeholder{color:var(--m-ink2); opacity:.65}
     #m-root .ml-search .mag{color:var(--m-accent); font-family:var(--font-mono); font-size:12px; flex:none}
-    /* 卷内顶栏吸顶：下滑后简化为单行（返回 + 搜索框） */
+    /* 卷内顶栏吸顶：下滑后简化为单行（返回 + 搜索框），页签行一并吸顶 */
     #m-root .ml-fixed{position:sticky; top:0; z-index:6;
-      margin:-18px -16px 2px; padding:12px 16px 8px;
-      background:linear-gradient(to bottom, var(--m-canvas) 88%, rgba(0,0,0,0));
+      margin:-18px -16px 2px; padding:12px 16px 6px;
+      background:linear-gradient(to bottom, var(--m-canvas) 92%, rgba(0,0,0,0));
       display:flex; flex-wrap:wrap; align-items:center}
-    #m-root .ml-fixed .ml-top{flex:0 0 100%; margin-bottom:10px}
-    #m-root .ml-fixed .ml-searchrow{flex:0 0 100%; margin-bottom:0}
-    #m-root .ml-fixed.shrunk{flex-wrap:nowrap; padding-bottom:12px}
+    #m-root .ml-fixed .ml-top{flex:0 0 100%; margin-bottom:10px; transition:margin-bottom .28s ease}
+    #m-root .ml-fixed .ml-searchrow{flex:0 0 100%; margin-bottom:10px}
+    #m-root .ml-fixed .ml-tabs{flex:0 0 100%; margin-bottom:0}
+    #m-root .ml-fixed.shrunk{padding-bottom:12px}
     #m-root .ml-fixed.shrunk .ml-top{flex:none; margin-bottom:0}
-    #m-root .ml-fixed.shrunk .ml-head{display:none}
-    #m-root .ml-fixed.shrunk .ml-holes{display:none}
-    #m-root .ml-fixed.shrunk .ml-searchrow{flex:1; margin-bottom:0}
+    #m-root .ml-fixed.shrunk .ml-head{max-height:0; opacity:0}
+    #m-root .ml-fixed.shrunk .ml-holes{max-width:0; opacity:0; padding:0}
+    #m-root .ml-fixed.shrunk .ml-searchrow{flex:1; margin-bottom:10px}
     #m-root .ml-tabs{display:flex; gap:2px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
     #m-root .ml-tabs::-webkit-scrollbar{display:none}
     #m-root .ml-tab{flex:1 0 auto; min-width:60px; background:var(--m-paper); border:1px solid var(--m-line);
@@ -4458,13 +4463,13 @@
         '<div class="ml-sub">ARCHIVE · '+esc(head.code)+'</div></div></div>'+
         '<div class="ml-searchrow"><div class="ml-holes"><i></i><i></i><i></i><i></i><i></i></div>'+
         '<div class="ml-search"><input id="m-q" type="text" placeholder="SEARCH THE FILES…" value="'+
-        esc(($("#wsb-q")||{}).value||"")+'"><span class="mag">⌕</span></div></div></div>';
+        esc(($("#wsb-q")||{}).value||"")+'"><span class="mag">⌕</span></div></div>';
       h+='<div class="ml-tabs">';
       chips.forEach(function(c){
         h+='<button type="button" class="ml-tab'+(c.on?" on":"")+'" data-ci="'+c.idx+'">'+
           esc(c.label)+' '+esc(c.cnt)+'</button>';
       });
-      h+='</div>';
+      h+='</div></div>';
       if(isTL){
         var tlBox=$("#ws-tl-list");
         h+='<div class="mtl-head">TIMELINE · 时间线视图</div>'+
