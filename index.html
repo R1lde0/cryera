@@ -1603,8 +1603,8 @@
 
   /* ---------- 主页：世界合集（存档证卡片） ---------- */
   function archiveCode(w,i){
-    /* 编号统一为世界观英文缩写：英文名/id 各词首字母（Willson Family→WF、crystal-erosion→CE、beyond→BE）。
-       数据里给了 code 字段则优先用。 */
+    /* 编号 = 前缀 + 顺序号：前缀为世界观英文缩写（名称/id 各词首字母，数据 w.code 可覆盖，
+       用户只需填前缀），顺序号 -NNN 由创建顺序自动生成，标识入档次序。 */
     var m=(w.code||"");
     if(!m){
       var src=(w.name||"");
@@ -1615,7 +1615,7 @@
     }
     m=String(m).replace(/[^A-Za-z]/g,"").toUpperCase().slice(0,3);
     if(m.length<2) m="CR";
-    return m;
+    return m+"-"+String(i+1).padStart(3,"0");
   }
   function renderHome(){
     var g=$("home-grid"); g.innerHTML="";
