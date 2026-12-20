@@ -1017,6 +1017,8 @@
   /* 恢复被旧桌面规则隐藏的卷内顶栏按钮（v2 改版遗留 display:none） */
   html[data-theme="archive"] body.inworld .toolbar .backbtn{display:inline-block}
   html[data-theme="archive"] body.inworld #forum-entry{display:inline-block; margin-left:0}
+  /* 目录帖同样取消 margin-left:auto，耳帖一律左对齐成排 */
+  html[data-theme="archive"] body.inworld #toc-btn{margin-left:0}
   html[data-theme="archive"] body.inworld .toolbar .search{margin-left:auto}
   html[data-theme="archive"] body.inworld .toolbar .fab{clip-path:polygon(0% 100%, 7% 0%, 93% 0%, 100% 100%);
     background:#b5b0a2; color:#5c584e; border:0; border-radius:0; width:auto; height:auto;
@@ -1056,6 +1058,29 @@
   }
   /* 图标栏在档案馆主题下整个退役：导航走耳帖，登录/头像独立挂载不受影响 */
   html[data-theme="archive"] .rail{display:none}
+
+  /* ── 档案馆补漏（12-20）────────────────────────────
+     1) 存档证锁屏：深色桌面上不能用墨色变量，黑底黑字看不见
+     2) 窄屏卷内顶栏去重：搜索框/分类 tabs 与纸面卡里的搜索、chips 完全重复
+     3) 顶行给右上角「标准界面」胶囊让位，不再叠在页签上 */
+  html[data-theme="archive"] .lock-inner{color:#b5b0a2}
+  html[data-theme="archive"] .lock-inner h1{color:#e8e4da}
+  html[data-theme="archive"] .lock-pass{color:#8b877c}
+  html[data-theme="archive"] .spinner{border-color:#3d4046; border-top-color:#b5b0a2}
+  @media(max-width:1099px){
+    html[data-theme="archive"] body.inworld .toolbar .search,
+    html[data-theme="archive"] body.inworld .toolbar .tabs{display:none}
+    html[data-theme="archive"] .title-row{padding-right:96px}
+  }
+  html[data-theme="archive"] body.inworld .toolbar .wrap{padding-right:96px}
+  /* 手机卷内：黑品牌太宽会把「目录」挤成孤行，手机上收起品牌牌 */
+  @media(max-width:680px){
+    html[data-theme="archive"] body.inworld .tb-plaque{display:none}
+  }
+  /* 纸面配件：话题卡比纸浅一号；话题页吸顶返回条/底部回复条跟随纸色，不再露深色底 */
+  html[data-theme="archive"] body.forum-open .thread{background:var(--surface-2)}
+  html[data-theme="archive"] body.thread-open .ts-head{background:var(--surface)}
+  html[data-theme="archive"] body.thread-open .ts-editor{background:var(--surface); border-top:0.5px solid var(--border)}
 
 </style>
 <script>try{if(localStorage.getItem("cryera-theme")==="archive")document.documentElement.setAttribute("data-theme","archive")}catch(e){}</script>
