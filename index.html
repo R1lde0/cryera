@@ -859,6 +859,22 @@
     body.inworld .toolbar .tabs{display:none}
   }
 
+  /* 手机端条目详情独立窗口：点条目全屏打开、自带返回键与滚动；≥1100px 桌面端仍为内嵌右栏 */
+  .wsd-close{display:none}
+  @media(max-width:1099px){
+    body.entry-open{overflow:hidden}
+    body.entry-open .fabwrap{display:none}
+    .ws-detail.entry-win{
+      position:fixed; inset:0; z-index:58; overflow-y:auto; -webkit-overflow-scrolling:touch;
+      background:var(--bg); border:none; border-radius:0; min-height:100vh;
+      padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+    }
+    .ws-detail.entry-win .wsd-close{display:inline-block; margin:0 0 14px; padding:7px 16px;
+      border-radius:999px; background:transparent; border:0.5px solid var(--border);
+      color:var(--fg-2); font-size:13px; cursor:pointer}
+    .ws-detail.entry-win .wsd-close:active{color:var(--accent); border-color:var(--accent)}
+  }
+
 </style>
 </head>
 <body>
@@ -962,6 +978,7 @@
           </div>
         </div>
         <div class="ws-detail" id="ws-detail">
+          <button class="wsd-close" id="wsd-close" type="button">‹ 返回列表</button>
           <div class="wsd-bread" id="wsd-bread"></div>
           <div class="wsd-meta"><span class="wsd-no" id="wsd-no"></span><span id="wsd-alias" style="font-family:var(--font-mono);font-size:11.5px;color:var(--fg-3)"></span></div>
           <h3 class="wsd-title" id="wsd-title"></h3>
@@ -1523,6 +1540,7 @@
     $("tl-world").textContent=w.name||"";
     document.body.classList.toggle("editing", canEdit());
     document.body.classList.toggle("canedit", canEdit());
+    if(home) closeEntryWin();
     renderWSide();
   }
 
@@ -1565,6 +1583,7 @@
   }
   function enterWorld(i){
     state.world=i; state.screen="world"; state.cat="all"; state.viewThread=null; state.sel="";
+    closeEntryWin();
     state.q=""; $("q").value=""; $("clear").classList.remove("on");
     try{ localStorage.setItem(LS_WORLD,String(i)); }catch(e){}
     syncView(); renderWorldSelect(); renderTabs(); renderCatalog(); renderTimeline();
@@ -2017,16 +2036,26 @@
     renderEntryDetail(valid? valid.id : null);
   }
 
-  /* 选中条目：列表高亮 + 右栏渲染详情 */
+  /* 选中条目：列表高亮 + 右栏渲染详情（手机端弹全屏独立窗口） */
+  function openEntryWin(){
+    if(window.innerWidth>=1100) return;
+    var d=$("ws-detail");
+    d.classList.add("entry-win");
+    document.body.classList.add("entry-open");
+    try{ d.scrollTop=0; }catch(e){}
+  }
+  function closeEntryWin(){
+    $("ws-detail").classList.remove("entry-win");
+    document.body.classList.remove("entry-open");
+  }
+  $("wsd-close").onclick=closeEntryWin;
   function selectEntry(id){
     state.sel=id;
     Array.prototype.forEach.call(document.querySelectorAll("#wsb-list .wsb-item"),function(el){
       el.classList.toggle("sel", el.getAttribute("data-id")===id);
     });
     renderEntryDetail(id);
-    if(window.innerWidth<1100){
-      try{ $("ws-detail").scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
-    }
+    openEntryWin();
   }
 
   /* 条目详情内嵌渲染（v2：替代原弹窗） */
@@ -2034,6 +2063,7 @@
     var w=curWorld();
     var e=null; (w.entries||[]).forEach(function(x){ if(x.id===id) e=x; });
     var cs=$("cmt-sec");
+    if($("ws-detail").classList.contains("entry-win")){ try{ $("ws-detail").scrollTop=0; }catch(ex){} }
     if(!e){
       $("wsd-bread").textContent="";
       $("wsd-no").textContent="";
@@ -2109,6 +2139,7 @@
     if(!inList) state.cat="all";
     state.sel=e.id;
     syncView(); renderTabs(); renderCatalog(); renderTimeline();
+    openEntryWin();
   }
 
   /* ---------- 条目编辑 ---------- */
