@@ -878,8 +878,24 @@
     background:#b5b0a2; color:#5c584e; border:0; border-radius:0; box-shadow:none;
     font-family:inherit; font-size:12px; padding:9px 22px 7px; cursor:pointer}
   html[data-theme="archive"] .home-tabs .htab:hover{background:#d5cfc0; color:#2e2c27}
-  html[data-theme="archive"] .home-tabs .htab.cur{background:var(--surface); color:var(--fg); cursor:default}
-  html[data-theme="archive"] .home-tabs .htab.cur:hover{background:var(--surface)}
+  /* 活动页签按状态切换：主页摊开时主页页签活动，讨论区/话题打开时讨论区页签活动 */
+  html[data-theme="archive"] body:not(.forum-open):not(.thread-open):not(.inworld) .home-tabs #htab-home{
+    background:var(--surface); color:var(--fg); cursor:default}
+  html[data-theme="archive"] body:not(.forum-open):not(.thread-open):not(.inworld) .home-tabs #htab-home:hover{
+    background:var(--surface); color:var(--fg)}
+  html[data-theme="archive"] body.forum-open .home-tabs #htab-forum,
+  html[data-theme="archive"] body.thread-open .home-tabs #htab-forum{
+    background:var(--surface); color:var(--fg); cursor:default}
+  /* 讨论区返回键退役：耳帖的「主页」就是回去的路 */
+  html[data-theme="archive"] #forum-back{display:none}
+  /* 卷内顶栏黑品牌帖（与主页 site-title 同款） */
+  .tb-plaque{display:none}
+  html[data-theme="archive"] body.inworld .tb-plaque{display:flex; align-items:center;
+    clip-path:polygon(0% 100%, 7% 0%, 93% 0%, 100% 100%);
+    background:#1b1c1e; color:#e8e4da; border:0; border-radius:0;
+    font-family:var(--font-mono); font-size:11px; font-weight:500; letter-spacing:2px;
+    padding:10px 16px 8px}
+  html[data-theme="archive"] body.inworld .tb-plaque i{font-style:normal; font-size:9px; color:#b5b0a2; letter-spacing:3px}
   .home-tabs #htab-new{display:none}
   body.canedit .home-tabs #htab-new{display:block}
   html[data-theme="archive"] .home-actions{display:none}
@@ -1017,6 +1033,27 @@
   html[data-theme="archive"] body.inworld main{
     background:var(--surface); border:0.5px solid #a9a394; border-top:0;
     border-radius:0 6px 6px 6px; padding:14px 18px 18px}
+  /* 讨论区/话题=同一套耳帖语义：框透明、main 成纸面，活动页签贴纸顶边 */
+  html[data-theme="archive"] body.forum-open .frame, html[data-theme="archive"] body.thread-open .frame{
+    background:transparent; border-color:transparent; padding-bottom:0}
+  html[data-theme="archive"] body.forum-open header, html[data-theme="archive"] body.thread-open header{
+    background:transparent; border-bottom:0; padding:0}
+  html[data-theme="archive"] body.forum-open .eyebrow, html[data-theme="archive"] body.forum-open .lede,
+  html[data-theme="archive"] body.forum-open .meta-row,
+  html[data-theme="archive"] body.thread-open .eyebrow, html[data-theme="archive"] body.thread-open .lede,
+  html[data-theme="archive"] body.thread-open .meta-row{display:none}
+  html[data-theme="archive"] body.forum-open .home-online, html[data-theme="archive"] body.forum-open .home-count,
+  html[data-theme="archive"] body.thread-open .home-online, html[data-theme="archive"] body.thread-open .home-count{
+    color:#9a9c9e; padding-bottom:8px}
+  html[data-theme="archive"] body.forum-open main{
+    background:var(--surface); border:0.5px solid #a9a394; border-top:0;
+    border-radius:0 6px 6px 6px; padding:14px 18px 18px}
+  html[data-theme="archive"] body.thread-open main{
+    background:var(--surface); border:0.5px solid #a9a394; border-top:0;
+    border-radius:0 6px 6px 6px; padding:14px 18px 96px}
+  @media(max-width:1099px){
+    html[data-theme="archive"] body.thread-open main{padding-bottom:100px}
+  }
   /* 图标栏在档案馆主题下整个退役：导航走耳帖，登录/头像独立挂载不受影响 */
   html[data-theme="archive"] .rail{display:none}
 
@@ -1054,7 +1091,7 @@
     <div class="title-row">
       <h1 id="site-title">灰色潮汐 <span class="latin">Cryera</span></h1>
       <nav class="home-tabs" id="home-tabs" aria-label="主页导航">
-        <button type="button" class="htab cur">主页</button>
+        <button type="button" class="htab" id="htab-home">主页</button>
         <button type="button" class="htab" id="htab-forum">讨论区</button>
         <button type="button" class="htab" id="htab-new">＋ 新建卷</button>
       </nav>
@@ -1077,6 +1114,7 @@
 
 <div class="toolbar">
   <div class="wrap">
+    <span class="tb-plaque" aria-hidden="true">灰色潮汐 <i>CRYERA</i></span>
     <button class="btn backbtn" id="back-home" aria-label="返回世界合集">← 合集</button>
     <button class="forum-link" id="forum-entry" aria-label="打开讨论区">↔ 讨论区</button>
     <button class="forum-link" id="toc-btn" aria-label="打开目录">☰ 目录</button>
@@ -1780,6 +1818,7 @@
     var fe=$("forum-entry"); if(fe) fe.textContent=arc? "讨论区":"↔ 讨论区";
     var tb=$("toc-btn"); if(tb) tb.textContent=arc? "目录":"☰ 目录";
   }
+  var hth=$("htab-home"); if(hth) hth.onclick=function(){ if(state.screen!=="home"||document.body.classList.contains("forum-open")||document.body.classList.contains("thread-open")) goHome(); };
   var htf=$("htab-forum"); if(htf) htf.onclick=function(){ $("home-forum-btn").click(); };
   var htn=$("htab-new"); if(htn) htn.onclick=function(){ $("home-new-btn").click(); };
   themeBtn.onclick=function(){
