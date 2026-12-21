@@ -1426,6 +1426,7 @@
 
   var STEPS = 12;          // 计数总步数
   var MIN_MS = 3600;       // 最短展示时长，保证开场动画完整播完
+  var ID_WAIT_MAX = 4000;  // 进度满后额外等待身份读取的上限，超时按访客兜底揭开
   var STAMP_MS = 800;      // 盖章后停留多久再收起
   var EXIT_MS = 1000;      // 斜板扫开的时长
   var SLOW_MS = 20000;     // 超过这个时间提示网络慢
@@ -1866,9 +1867,10 @@
     }
 
     // 调阅证编号打码：进度过半且身份已读取（setPass/identityReady）后才揭开
-    if (p > .5 && identityReady) s.idEl.classList.add('open');
+    if (p > .5 && identityReady){ s.idEl.classList.add('open'); s.maskOpened = true; }
 
     var text = (!s.wantDone && elapsed > SLOW_MS) ? '加载较慢，请检查网络后刷新' : statusFor(p);
+    if (s.idHoldT && !identityReady) text = '正在核对身份…';
     if (text !== s.lastStatus) {
       s.lastStatus = text;
       clearTimeout(s.stT);
@@ -1876,14 +1878,23 @@
       s.stT = setTimeout(function () { s.statusEl.textContent = text; s.statusEl.style.opacity = '1'; }, 140);
     }
 
-    if (p === 1 && !s.exiting) { finish(); return; }
+    if (p === 1 && !s.exiting) {
+      // 身份还没读取完成：进度停在 99%「正在核对身份…」，等 setPass/identityReady
+      // （最多再等 ID_WAIT_MAX，超时按访客兜底揭开，不让加载页无限挂住）
+      if (!identityReady) {
+        if (!s.idHoldT) s.idHoldT = elapsed;
+        if (elapsed - s.idHoldT < ID_WAIT_MAX) { s.p = .994; requestAnimationFrame(tick); return; }
+        identityReady = true;
+      }
+      finish(); return;
+    }
     requestAnimationFrame(tick);
   }
 
   function finish() {
     var s = state; s.exiting = true;
     // 兜底：收尾扫开前必须揭开证件（身份信号万一丢失也不让黑条跟着飞走）
-    s.idEl.classList.add('open');
+    s.idEl.classList.add('open'); s.maskOpened = true;
     s.waitEl.textContent = '已就绪 · READY';
     // 进度满值瞬间：「公开」章与最后一行「已确认」同帧盖下
     s.root.classList.add('stamped');
@@ -1928,7 +1939,7 @@
     setPass: function (opts) {
       if (!opts) return;
       identityReady = true; /* 真实身份已到达，允许揭开黑条 */
-      if (!state) return;
+      if (!state || state.maskOpened) return; /* 黑条已揭开（超时兜底）后到达的身份不再改写，杜绝访客→真实身份的肉眼跳变 */
       if (opts.role && PASS_PRESETS[opts.role]) {
         var pr = PASS_PRESETS[opts.role];
         pass.role = pr.role; pass.perm = pr.perm; pass.handler = pr.role; pass.lv = pr.lv;
@@ -3736,22 +3747,28 @@
     presenceStop(); presenceStart();
   });
   /* 云端资料同步：取回昵称（本地没设过时）+ 管理员标记（决定能否删别人的帖子） */
-  function syncNickFromProfile(){
+  function syncNickFromProfile(depth){
+    depth=depth||0;
     if(!sbUser) return Promise.resolve();
     var hasLocal=false;
     try{ hasLocal=!!localStorage.getItem(LS_NICK); }catch(e){}
     return sb.from("profiles").select("nickname,role,email,avatar,created_at").eq("id",sbUser.id).maybeSingle().then(function(r){
+      /* 瞬时网络抖动/查询报错：自动重试一次（失败就放弃会先按访客揭开调阅证、再跳成真实身份） */
+      if(r && r.error && depth<1){
+        return new Promise(function(res){ setTimeout(res,700); }).then(function(){ return syncNickFromProfile(depth+1); });
+      }
       if(r.error || !r.data){
         /* 注册用户首次登录：profiles 还没建档，用注册时填的用户名自动建档后重取 */
         var mn=sbUser&&sbUser.user_metadata? (sbUser.user_metadata.nickname||""):"";
-        if(!mn) return;
-        return sb.from("profiles").upsert({ id:sbUser.id, nickname:mn }).then(function(){ return syncNickFromProfile(); });
+        if(!mn || depth>=2) return;
+        return sb.from("profiles").upsert({ id:sbUser.id, nickname:mn }).then(function(){ return syncNickFromProfile(depth+1); });
       }
       sbRole=r.data.role||"member";
       sbAvatar=r.data.avatar||"";
       /* 开场加载页：调阅证身份与编号按真实账号定制（加载页已收起时为空操作） */
       if(window.CryeraLoader&&CryeraLoader.setPass){
         var lr={owner:"owner",admin:"admin",editor:"editor"}[sbRole]||"member";
+        loaderPassApplied=true;
         CryeraLoader.setPass({role:lr, reg:r.data.created_at||""});
       }
       sbIsAdmin=sbIsMod(); /* 兼容旧代码：管理员级 */
@@ -3768,6 +3785,7 @@
     });
   }
   /* 恢复登录态（等资料同步完再回调） */
+  var loaderPassApplied=false; /* setPass 是否已把真实身份写进调阅证；没写之前不许按访客揭开 */
   function notifyIdentityDone(){
     if(window.CryeraLoader&&CryeraLoader.identityReady) CryeraLoader.identityReady();
   }
@@ -3775,7 +3793,8 @@
     if(!sbReady){ notifyIdentityDone(); cb(null); return; }
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
-      if(sbUser){ syncNickFromProfile().then(function(){ notifyIdentityDone(); cb(sbUser); }); }
+      /* 已登录：只有 setPass 真正应用过才揭开（资料查询失败时不许按访客揭开——会先亮访客再跳成真实身份） */
+      if(sbUser){ syncNickFromProfile().then(function(){ if(loaderPassApplied) notifyIdentityDone(); cb(sbUser); }); }
       else { notifyIdentityDone(); cb(null); } /* 未登录=访客身份，读取完成 */
     }).catch(function(){ notifyIdentityDone(); cb(null); });
   }
