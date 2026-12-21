@@ -3586,15 +3586,43 @@
     if(!confirm("发布将把当前 "+WORLDS.length+" 个世界、共 "+
       WORLDS.reduce(function(a,w){ return a+((w.entries||[]).length); },0)+
       " 条条目整体覆盖云端数据库，所有访客立即可见，且不可撤销。\n确定发布？")) return;
-    var st=$("pub-status"); st.textContent="正在推送…";
-    sb.from("site_data").upsert({ id:1, data:snapshot(), updated_at:new Date().toISOString() }).then(function(r){
-      if(r.error){ st.textContent="发布失败："+r.error.message+"（需要社区管理员权限）"; return; }
-      /* 关键：发布成功后清空本地草稿，避免旧草稿下次覆盖线上 */
-      try{ localStorage.removeItem(LS_DATA); }catch(e){}
-      hasDraft=false; showDraftbar();
-      st.textContent="✅ 发布成功！草稿已清空，所有访客立即可见。";
-      toast("已发布，草稿已同步");
-    });
+    var st=$("pub-status");
+    var payload={ id:1, data:snapshot(), updated_at:new Date().toISOString() };
+    /* 网络层错误（Load failed / Failed to fetch 等）≠ 权限问题：
+       iOS Safari 在蜂窝网络下对较大 POST 请求偶发瞬断，自动重试通常可恢复 */
+    var NET_RE=/(load failed|failed to fetch|networkerror|fetch failed|network|timed? ?out|abort)/i;
+    var tries=0;
+    function once(){
+      return new Promise(function(res){
+        var done=false;
+        var t=setTimeout(function(){ if(!done){ done=true; res({error:{message:"请求超时（30 秒无响应）"}}); } },30000);
+        sb.from("site_data").upsert(payload).then(function(r){
+          if(!done){ done=true; clearTimeout(t); res(r); }
+        }).catch(function(e){
+          if(!done){ done=true; clearTimeout(t); res({error:{message:(e&&e.message)||String(e||"未知错误")}}); }
+        });
+      });
+    }
+    function attempt(){
+      tries++;
+      st.textContent="正在推送…"+(tries>1?"（第 "+tries+"/3 次尝试）":"");
+      once().then(function(r){
+        if(r.error){
+          var m=String(r.error.message||r.error||"未知错误");
+          if(NET_RE.test(m) && tries<3){ setTimeout(attempt,1500*tries); return; }
+          st.textContent="发布失败："+m+(NET_RE.test(m)
+            ? "（网络请求未送达服务器，多为手机网络瞬断，稍后重试即可；与权限无关）"
+            : "（需要社区管理员权限）");
+          return;
+        }
+        /* 关键：发布成功后清空本地草稿，避免旧草稿下次覆盖线上 */
+        try{ localStorage.removeItem(LS_DATA); }catch(e){}
+        hasDraft=false; showDraftbar();
+        st.textContent="✅ 发布成功！草稿已清空，所有访客立即可见。";
+        toast("已发布，草稿已同步");
+      });
+    }
+    attempt();
   });
 
   /* ---------- 导入导出 ---------- */
