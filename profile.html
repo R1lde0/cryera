@@ -504,8 +504,8 @@
     var name=(prof&&prof.nickname)||(user.email||"").split("@")[0]||"档案员";
     $("whoName").textContent=name;
     $("whoRole").textContent="REGISTERED "+R.en;
-    $("whoLv").textContent=R.cn+" "+R.en+" · LV. "+R.lv;
-    $("heroTag").textContent=R.cn+" "+R.en+" · LV. "+R.lv+" · "+passCode(prof&&prof.created_at,R.lv);
+    $("whoLv").textContent=R.cn+" "+R.en;
+    $("heroTag").textContent=R.cn+" "+R.en+" · "+passCode(prof&&prof.created_at,R.lv);
     $("pcCode").textContent=passCode(prof&&prof.created_at,R.lv);
     $("fRole").textContent=R.cn+" "+R.en;
     $("fPerm").textContent=R.perm;
