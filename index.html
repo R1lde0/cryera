@@ -1044,8 +1044,7 @@
       box-shadow:0 14px 36px rgba(0,0,0,.6)}
     html[data-theme="dark"] body.mobile-shell .popmenu button{color:#c9ccd4}
     html[data-theme="dark"] body.mobile-shell .popmenu .pm-label{color:#8b8e96}
-    html[data-theme="dark"] body.mobile-shell .home-fab{background:#23252b; color:#8fa6ff;
-      border-color:#5f79e8; box-shadow:0 8px 20px rgba(0,0,0,.5)}
+    /* 1B 深墨蓝圆钮在暗色下同样成立：奶白描边负责对比，仅加深投影 */
     /* 主页 ＋ 位置上调：right 26 保持，bottom 22→38 避开卷宗脚线与屏幕下缘 */
     body.mobile-shell .home-fabwrap{right:26px; bottom:38px}
     /* —— 主页：SIGNAL 档案局（cryera-home-pure 定版 2026-12-21）—— */
@@ -1150,11 +1149,11 @@
     #m-root .mh-foot{font-family:var(--font-mono); font-size:9px; color:var(--m-headsub);
       text-align:center; letter-spacing:.2em; margin-top:26px; opacity:.7}
     #m-root .mv-home{padding:18px 20px calc(24px + env(safe-area-inset-bottom))}
-    /* 主页右下角 ＋：纸白蓝章方钮（1A 定版 2026-12-21） */
-    body.mobile-shell .home-fab{width:52px; height:52px; border-radius:14px; font-size:26px;
-      background:#eceae3; color:var(--m-accent,#1b34b8);
-      border:1.5px solid var(--m-accent,#1b34b8);
-      box-shadow:0 8px 20px rgba(23,58,156,.22)}
+    /* 主页右下角 ＋：深墨蓝描圈圆钮（1B 定版 2026-12-21） */
+    body.mobile-shell .home-fab{width:52px; height:52px; border-radius:50%; font-size:26px;
+      background:#173a9c; color:#eceae3;
+      border:2px solid #eceae3;
+      box-shadow:0 8px 20px rgba(0,0,0,.3)}
     /* 卷内＋：吸顶行右侧圆钮，点开克隆 #fab-menu（卷内+去哪了 的治本修复） */
     #m-root .ml-add{display:none; margin-left:auto; width:30px; height:30px; border-radius:50%;
       border:1px solid var(--m-accent); color:var(--m-accent); font-size:15px; flex:none;
