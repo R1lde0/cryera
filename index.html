@@ -581,13 +581,22 @@
   .lp-edit textarea:focus{outline:none; border-color:var(--accent)}
   .lp-edit-bar{display:flex; gap:8px; justify-content:flex-end; margin-top:6px}
   /* 手机端编辑消息覆盖层：挂在 body 下、渲染层之外——observer 重建 #m-root 不会
-     冲掉正在输入的编辑框（实测踩中：编辑框若做进渲染层，键盘弹起的 resize 重渲染即丢） */
+     冲掉正在输入的编辑框（实测踩中：编辑框若做进渲染层，键盘弹起的 resize 重渲染即丢）。
+     卡面与登录/新建世界弹窗同款 CRYERA ARCHIVE 档案卡（米白纸卡，暗色下保持纸面） */
   .m-edit-ov{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.45);
     display:flex; align-items:center; justify-content:center; padding:22px}
-  .m-edit-card{width:100%; max-width:340px; background:var(--surface);
-    border:0.5px solid var(--border-2); border-radius:14px; padding:14px;
-    box-shadow:0 18px 48px rgba(0,0,0,.3)}
-  .m-edit-card h5{margin:0 0 10px; font-size:13px; letter-spacing:.08em; color:var(--fg-3)}
+  .m-edit-card{width:100%; max-width:340px; background:#eceae3; color:#242528;
+    border-radius:18px; padding:14px 18px 16px; box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .m-edit-card textarea{width:100%; background:#f4f3f0; border:1px solid #e4e2dc; color:#242528;
+    border-radius:6px; font-size:14px; padding:10px 12px; outline:none; font-family:inherit;
+    line-height:1.6; resize:none; display:block}
+  .m-edit-card textarea:focus{border-color:#1e4cc0; background:#fff}
+  .m-edit-card .arch-go{display:block; width:100%; margin-top:12px; padding:11px 0;
+    background:#1e4cc0; color:#fff; border:none; border-radius:8px; font-size:14px;
+    font-weight:600; cursor:pointer; font-family:inherit}
+  .m-edit-card .arch-go:active{background:#173a9c}
+  .m-edit-card .arch-go[disabled]{opacity:.6}
+  .m-edit-card .arch-ghost{margin-top:6px; padding:8px 0}
   .cmt-del:hover{color:var(--danger)}
   .td-del{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px; margin-left:6px}
   .td-del:hover{color:var(--danger); text-decoration:underline}
@@ -4899,21 +4908,32 @@
     /* 手机端：node 是隐藏的原 DOM（#td-list 被渲染层克隆替代），编辑框做进去看不见。
        改为 body 下独立覆盖层，保存成功后写回原节点文本——observer 带动渲染层重建 */
     if(document.body.classList.contains("mobile-shell")){
+      /* 打开时就记下渲染层滚动位置：保存/取消关闭覆盖层时焦点随之消失，
+         iOS 键盘收起会把 #m-root 滚动位置归零，之后 render 的「同屏保持」
+         读到的已是 0——必须用这份基准恢复（实测踩中：保存后自动回顶） */
+      try{
+        var mr0=document.getElementById("m-root");
+        if(mr0) window.__mKeepTop=mr0.scrollTop;
+      }catch(e){}
       var ov=document.createElement("div"); ov.className="m-edit-ov";
       var card=document.createElement("div"); card.className="m-edit-card";
-      var h=document.createElement("h5"); h.textContent="编辑消息";
-      var box=document.createElement("div"); box.className="lp-edit";
+      var t=document.createElement("div"); t.className="arch-title"; t.textContent="CRYERA ARCHIVE";
+      var sub=document.createElement("div"); sub.className="arch-sub"; sub.textContent="EDIT MESSAGE · 修订存档";
+      var barEl=document.createElement("div"); barEl.className="arch-bar";
       var ta=document.createElement("textarea");
       var orig=p.body||"";
       ta.value=orig; ta.rows=Math.min(10,Math.max(3,orig.split("\n").length+1));
-      var bar=document.createElement("div"); bar.className="lp-edit-bar";
-      var cancel=document.createElement("button"); cancel.className="btn"; cancel.textContent="取消";
-      var save=document.createElement("button"); save.className="btn primary"; save.textContent="保存";
-      bar.appendChild(cancel); bar.appendChild(save);
-      box.appendChild(ta); box.appendChild(bar);
-      card.appendChild(h); card.appendChild(box); ov.appendChild(card);
+      var save=document.createElement("button"); save.className="arch-go"; save.textContent="保 存";
+      var cancel=document.createElement("button"); cancel.className="arch-ghost"; cancel.textContent="取消";
+      card.appendChild(t); card.appendChild(sub); card.appendChild(barEl);
+      card.appendChild(ta); card.appendChild(save); card.appendChild(cancel);
+      ov.appendChild(card);
       ov.addEventListener("click",function(e){ if(e.target===ov) close(); });
-      function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
+      function close(){
+        /* 关覆盖层=焦点消失=iOS 归零滚动：把基准交给下一次 render 恢复 */
+        try{ window.__mKeepTop=window.__mKeepTop!=null? window.__mKeepTop : 0; }catch(e){}
+        if(ov.parentNode) ov.parentNode.removeChild(ov);
+      }
       cancel.onclick=close;
       save.onclick=function(){
         var v=ta.value.trim();
@@ -5758,6 +5778,13 @@
          换屏则回顶。发送新回复后直接跳到底部展示自己的回复（window.__mScrollNew 由发送链路置位） */
       var sameScreen=(s===mLastScreen);
       var prevTop=root.scrollTop;
+      /* 编辑消息覆盖层关闭时移交的滚动基准：焦点消失后 iOS 已把滚动归零，
+         prevTop 不可信，用打开编辑层时记录的位置恢复（实测踩中：保存后回顶） */
+      var keepTop=null;
+      try{
+        if(window.__mKeepTop!=null){ keepTop=window.__mKeepTop; window.__mKeepTop=null; }
+      }catch(e){}
+      if(keepTop!=null && !sameScreen) keepTop=null; /* 仅同屏恢复有效，换屏仍回顶 */
       var jumpNew=false;
       try{ if(window.__mScrollNew){ jumpNew=true; window.__mScrollNew=false; } }catch(e){}
       mLastScreen=s;
@@ -5779,7 +5806,7 @@
         setTimeout(stickBottom,150);
         setTimeout(stickBottom,400);
       }
-      else if(sameScreen){ root.scrollTop=Math.min(prevTop, root.scrollHeight); }
+      else if(sameScreen){ root.scrollTop=Math.min(keepTop!=null?keepTop:prevTop, root.scrollHeight); }
       else{ root.scrollTop=0; }
       /* 恢复焦点与光标位置 */
       if(focusPos>=0){
