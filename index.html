@@ -2677,6 +2677,14 @@
         else localStorage.removeItem(LS_SESSION);
       }
     }catch(e){}
+    /* 社区登录身份修复：社区登录（Supabase）不写 cryera-session 存根（防登出后复活），
+       但导入等任何 setData 都会走到这里，把社区登录用户的 state.user 重置为访客，
+       导致「请先登录后再编辑」——无法编辑已有条目。此处按当前 Supabase 会话角色恢复身份；
+       未登录（sbUser 为空）时行为不变，登出后也不会复活。 */
+    if(!state.user && sbUser && sbRole){
+      var lr=(sbRole==="editor")? "editor" : (sbRole==="owner"||sbRole==="admin")? "admin" : "";
+      if(lr) state.user={ name:(function(){ try{ return localStorage.getItem(LS_NICK)||myEmail()||"朋友"; }catch(e){ return "朋友"; } })(), role:lr };
+    }
   }
 
   /* ---------- 渲染 ---------- */
