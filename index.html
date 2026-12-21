@@ -1175,13 +1175,14 @@
       letter-spacing:.18em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
     #m-root .ml-sub{font-family:var(--font-mono); font-size:9px; color:var(--m-accent); letter-spacing:.1em;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
-    #m-root .ml-searchrow{display:flex; gap:14px; margin-bottom:12px; align-items:center}
+    #m-root .ml-searchrow{display:flex; gap:0; margin-bottom:12px; align-items:center}
     #m-root .ml-holes{display:flex; flex-direction:column; gap:6px; padding:0 3px; justify-content:center; flex:none;
-      max-width:16px; opacity:1; overflow:hidden;
-      transition:max-width .28s ease, opacity .22s ease, padding .28s ease}
+      max-width:16px; margin-right:14px; opacity:1; overflow:hidden;
+      transition:max-width .28s ease, opacity .22s ease, padding .28s ease, margin-right .28s ease}
     #m-root .ml-holes i{width:3px; height:3px; border-radius:50%; background:var(--m-headsub); opacity:.7; display:block}
     #m-root .ml-search{flex:1; background:var(--m-paper); border:1px solid var(--m-line); border-radius:4px;
-      height:30px; padding:0 10px; display:flex; align-items:center; gap:8px}
+      height:30px; padding:0 10px; display:flex; align-items:center; gap:8px;
+      margin-left:0; transition:margin-left .28s ease, margin-right .28s ease}
     #m-root .ml-search input{background:transparent; border:0; outline:0; color:var(--m-ink);
       font-family:var(--font-mono); font-size:11px; width:100%; padding:0; -webkit-appearance:none; appearance:none}
     #m-root .ml-search input::placeholder{color:var(--m-ink2); opacity:.65}
@@ -1192,18 +1193,24 @@
       background:linear-gradient(to bottom, var(--m-canvas) 92%, rgba(0,0,0,0));
       display:flex; flex-wrap:wrap; align-items:center;
       transition:padding .28s ease}
-    #m-root .ml-fixed .ml-top{flex:0 0 100%; margin-bottom:10px; transition:flex-basis .28s ease, margin-bottom .28s ease}
-    /* 吸顶收缩丝滑化：搜索行 flex-basis 100%→0% 可插值过渡，合并进单行不跳变；
-       标题用 max-width 裁切收窄（原来 max-height:0 只裁高度、宽度仍是标题全文，
-       会留下一段幻影空隙把 ＋ 顶到屏幕中间——就是截图里那排键对不齐的原因） */
-    #m-root .ml-fixed .ml-searchrow{flex:0 1 100%; min-width:0; margin-bottom:10px;
-      transition:flex-grow .28s ease, flex-basis .28s ease}
+    /* 收缩丝滑化 v2：两行结构固定（不再 flex-wrap 换行合并——换行合并天生瞬移）。
+       全部动效走可插值属性：标题行 max-width 收窄（＋随其滑向左侧）、搜索行负
+       margin-top 上滑并入 ‹ ＋ 行、搜索框 margin-left 平移让位、打孔列收窄。
+       收缩行覆盖在标题行上方，pointer-events 关掉行本体、只留搜索框可点 */
+    #m-root .ml-fixed .ml-top{flex:0 0 100%; height:36px; margin-bottom:10px;
+      transition:margin-bottom .28s ease}
+    #m-root .ml-fixed .ml-searchrow{flex:0 0 100%; height:30px; margin-bottom:10px;
+      transition:margin-top .28s ease}
     #m-root .ml-fixed .ml-tabs{flex:0 0 100%; margin-bottom:0}
     #m-root .ml-fixed.shrunk{padding-bottom:12px}
-    #m-root .ml-fixed.shrunk .ml-top{flex:0 1 auto}
+    #m-root .ml-fixed.shrunk .ml-top{margin-bottom:0}
+    #m-root .ml-fixed.shrunk .ml-searchrow{margin-top:-33px; pointer-events:none}
+    #m-root .ml-fixed.shrunk .ml-search{pointer-events:auto; margin-left:44px}
+    /* ＋ 钮 margin-left:auto 在满宽行里恒贴右缘——收缩态顺势让搜索框左右收拢让位，
+       ＋ 全程不动（避免 auto→0 不可过渡的瞬移），布局为 ‹ [搜索框] ＋ */
+    body.canedit #m-root .ml-fixed.shrunk .ml-search{margin-right:44px}
     #m-root .ml-fixed.shrunk .ml-head{max-height:0; opacity:0; max-width:0}
-    #m-root .ml-fixed.shrunk .ml-holes{max-width:0; opacity:0; padding:0}
-    #m-root .ml-fixed.shrunk .ml-searchrow{flex-grow:1; flex-basis:0%}
+    #m-root .ml-fixed.shrunk .ml-holes{max-width:0; margin-right:0; opacity:0; padding:0}
     #m-root .ml-tabs{display:flex; gap:2px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
     #m-root .ml-tabs::-webkit-scrollbar{display:none}
     #m-root .ml-tab{flex:1 0 auto; min-width:60px; background:var(--m-paper); border:1px solid var(--m-line);
