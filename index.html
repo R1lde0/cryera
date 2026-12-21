@@ -580,6 +580,14 @@
     padding:8px 10px; resize:vertical; min-height:64px; -webkit-appearance:none; appearance:none}
   .lp-edit textarea:focus{outline:none; border-color:var(--accent)}
   .lp-edit-bar{display:flex; gap:8px; justify-content:flex-end; margin-top:6px}
+  /* 手机端编辑消息覆盖层：挂在 body 下、渲染层之外——observer 重建 #m-root 不会
+     冲掉正在输入的编辑框（实测踩中：编辑框若做进渲染层，键盘弹起的 resize 重渲染即丢） */
+  .m-edit-ov{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.45);
+    display:flex; align-items:center; justify-content:center; padding:22px}
+  .m-edit-card{width:100%; max-width:340px; background:var(--surface);
+    border:0.5px solid var(--border-2); border-radius:14px; padding:14px;
+    box-shadow:0 18px 48px rgba(0,0,0,.3)}
+  .m-edit-card h5{margin:0 0 10px; font-size:13px; letter-spacing:.08em; color:var(--fg-3)}
   .cmt-del:hover{color:var(--danger)}
   .td-del{border:0; background:none; color:var(--fg-3); cursor:pointer; font-size:12px; padding:0 2px; margin-left:6px}
   .td-del:hover{color:var(--danger); text-decoration:underline}
@@ -4817,6 +4825,42 @@
   }
   /* 内联编辑消息：原位替换正文为输入框，保存/取消都不重建列表 */
   function startMsgEdit(p,node){
+    /* 手机端：node 是隐藏的原 DOM（#td-list 被渲染层克隆替代），编辑框做进去看不见。
+       改为 body 下独立覆盖层，保存成功后写回原节点文本——observer 带动渲染层重建 */
+    if(document.body.classList.contains("mobile-shell")){
+      var ov=document.createElement("div"); ov.className="m-edit-ov";
+      var card=document.createElement("div"); card.className="m-edit-card";
+      var h=document.createElement("h5"); h.textContent="编辑消息";
+      var box=document.createElement("div"); box.className="lp-edit";
+      var ta=document.createElement("textarea");
+      var orig=p.body||"";
+      ta.value=orig; ta.rows=Math.min(10,Math.max(3,orig.split("\n").length+1));
+      var bar=document.createElement("div"); bar.className="lp-edit-bar";
+      var cancel=document.createElement("button"); cancel.className="btn"; cancel.textContent="取消";
+      var save=document.createElement("button"); save.className="btn primary"; save.textContent="保存";
+      bar.appendChild(cancel); bar.appendChild(save);
+      box.appendChild(ta); box.appendChild(bar);
+      card.appendChild(h); card.appendChild(box); ov.appendChild(card);
+      ov.addEventListener("click",function(e){ if(e.target===ov) close(); });
+      function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
+      cancel.onclick=close;
+      save.onclick=function(){
+        var v=ta.value.trim();
+        if(!v){ toast("内容不能为空"); return; }
+        save.disabled=true;
+        sb.from("posts").update({body:v}).eq("id",p.id).then(function(r){
+          save.disabled=false;
+          if(r.error){ toast("保存失败："+r.error.message); return; }
+          p.body=v;
+          var ob=node.querySelector(".cmt-body");
+          if(ob) ob.textContent=v; /* 原节点更新 → observer → 渲染层重建显示新文本 */
+          close(); toast("已保存");
+        });
+      };
+      document.body.appendChild(ov);
+      setTimeout(function(){ ta.focus(); },60);
+      return;
+    }
     var body=node.querySelector(".cmt-body"); if(!body) return;
     var orig=p.body||"";
     var box=document.createElement("div"); box.className="lp-edit";
@@ -5234,6 +5278,34 @@
         })(cs[i],os[i]);
       }
     }
+    /* 长按（触屏）消息在克隆层失效：长按监听是 addEventListener 挂在原 .reply 上的，
+       innerHTML 克隆不带走（大坑3的按钮版）。给克隆 .reply 挂长按，到点后往原节点
+       dispatch 合成 contextmenu——借用原监听器里的帖子数据闭包弹菜单（fixed 全局可见） */
+    function pairLp(copyRoot){
+      if(!copyRoot) return;
+      Array.prototype.forEach.call(copyRoot.querySelectorAll(".reply[data-pid]"),function(c){
+        var orig=document.querySelector('#td-list .reply[data-pid="'+(c.getAttribute("data-pid")||"")+'"]');
+        if(!orig) return;
+        var t=null, fired=0;
+        c.addEventListener("touchstart",function(ev){
+          if(ev.touches.length!==1) return;
+          var x=ev.touches[0].clientX, y=ev.touches[0].clientY;
+          clearTimeout(t);
+          t=setTimeout(function(){
+            fired=Date.now(); c.classList.add("lp-hold");
+            try{ orig.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:x,clientY:y})); }catch(e){}
+          },480);
+        },{passive:true});
+        c.addEventListener("touchmove",function(){ clearTimeout(t); fired=0; c.classList.remove("lp-hold"); },{passive:true});
+        c.addEventListener("touchcancel",function(){ clearTimeout(t); fired=0; c.classList.remove("lp-hold"); },{passive:true});
+        c.addEventListener("touchend",function(ev){
+          clearTimeout(t);
+          /* 只拦长按后瞬间的合成 click，与桌面端 buildPostNode 同策略 */
+          if(fired){ if(Date.now()-fired<900) ev.preventDefault(); fired=0; }
+          c.classList.remove("lp-hold");
+        },{passive:false});
+      });
+    }
 
     /* 登录钮：未登录→桥接原 userchip（弹社区登录 dialog）；
        已登录→触发原菜单构建后把内容搬进手机端下拉，按钮事件按序配对转嫁 */
@@ -5597,6 +5669,7 @@
       /* 元信息里的 删除/置顶/仅查看 与回复楼层里的按钮：转嫁回原节点 */
       pairButtons(root.querySelector(".mt-meta"),"#td-meta");
       pairButtons(root.querySelector(".mt-cmts"),"#td-list");
+      pairLp(root.querySelector(".mt-cmts"));
     }
 
     var mLastScreen="";
