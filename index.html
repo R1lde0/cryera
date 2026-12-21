@@ -1527,6 +1527,12 @@
 #cx-loader .cx-id dd{margin:0;position:relative;font-size:calc(var(--fs-s) * 1.1)}
 #cx-loader .cx-id dd i{position:absolute;left:-2px;right:0;top:12%;bottom:12%;background:#17181c;transform-origin:100% 50%;transition:transform .8s cubic-bezier(.45,0,.25,1)}
 #cx-loader .cx-id.open dd i{transform:scaleX(0)}
+/* 单头 NO. 与 HANDLER 行的黑条：与证件三行同材质，身份读取完成（root.id-open）统一缩回 */
+#cx-loader .cx-slipno{position:relative}
+#cx-loader .cx-slipno i{position:absolute;left:-2px;right:-4px;top:-10%;bottom:-6%;background:#17181c;transform-origin:100% 50%;transition:transform .8s cubic-bezier(.45,0,.25,1)}
+#cx-loader .cx-foot-sheet>span:first-child{position:relative}
+#cx-loader .cx-foot-sheet>span:first-child i{position:absolute;left:-2px;right:-4px;top:-8%;bottom:-6%;background:#17181c;transform-origin:100% 50%;transition:transform .8s cubic-bezier(.45,0,.25,1)}
+#cx-loader.id-open .cx-slipno i,#cx-loader.id-open .cx-foot-sheet>span:first-child i{transform:scaleX(0)}
 #cx-loader .cx-bar{display:block;width:100%;height:max(16px,calc(var(--u) * 2.4));margin-top:calc(var(--u) * 1.1)}
 
 /* 标签贴纸 */
@@ -1737,11 +1743,11 @@
         '<div class="cx-doc cx-paper cx-sheet b1"></div>' +
         '<div class="cx-doc cx-paper cx-sheet">' +
           '<span class="cx-tab cx-mono">ARCHIVE ROOM</span><i class="cx-tape" style="left:42%;top:calc(var(--u) * -1.2);transform:rotate(-3deg)"></i>' +
-          '<div class="cx-head cx-mono"><span>REQUEST SLIP · 调阅单</span><span>NO. ' + code + '</span></div>' +
+          '<div class="cx-head cx-mono"><span>REQUEST SLIP · 调阅单</span><span class="cx-slipno">NO. ' + code + '<i></i></span></div>' +
           '<h2 class="cx-title">灰色潮汐</h2>' +
           '<p class="cx-sub">馆藏档案 · 正在调阅</p>' +
           '<ul class="cx-list">' + rows + '</ul>' +
-          '<div class="cx-foot-sheet cx-mono"><span>经手 HANDLER：' + pass.handler + '</span><i class="cx-sign"></i></div>' +
+          '<div class="cx-foot-sheet cx-mono"><span>经手 HANDLER：' + pass.handler + '<i></i></span><i class="cx-sign"></i></div>' +
         '</div>' +
 
         '<div class="cx-doc cx-fig">' +
@@ -1754,8 +1760,8 @@
           '<i class="cx-tape" style="right:8%;top:calc(var(--u) * -1.2);transform:rotate(4deg)"></i>' +
           '<div class="band cx-mono"><span>ARCHIVE PASS</span><span>调阅证</span></div>' +
           '<div class="body"><dl class="cx-mono">' +
-            '<dt>身份</dt><dd>' + pass.role + '</dd>' +
-            '<dt>权限</dt><dd>' + pass.perm + '</dd>' +
+            '<dt>身份</dt><dd>' + pass.role + '<i></i></dd>' +
+            '<dt>权限</dt><dd>' + pass.perm + '<i></i></dd>' +
             '<dt>编号</dt><dd>' + code + '<i></i></dd></dl>' + barcode(rnd) + '</div>' +
         '</div>' +
 
@@ -1867,7 +1873,7 @@
     }
 
     // 调阅证编号打码：进度过半且身份已读取（setPass/identityReady）后才揭开
-    if (p > .5 && identityReady){ s.idEl.classList.add('open'); s.maskOpened = true; }
+    if (p > .5 && identityReady){ s.idEl.classList.add('open'); s.root.classList.add('id-open'); s.maskOpened = true; }
 
     var text = (!s.wantDone && elapsed > SLOW_MS) ? '加载较慢，请检查网络后刷新' : statusFor(p);
     if (s.idHoldT && !identityReady) text = '正在核对身份…';
@@ -1894,7 +1900,7 @@
   function finish() {
     var s = state; s.exiting = true;
     // 兜底：收尾扫开前必须揭开证件（身份信号万一丢失也不让黑条跟着飞走）
-    s.idEl.classList.add('open'); s.maskOpened = true;
+    s.idEl.classList.add('open'); s.root.classList.add('id-open'); s.maskOpened = true;
     s.waitEl.textContent = '已就绪 · READY';
     // 进度满值瞬间：「公开」章与最后一行「已确认」同帧盖下
     s.root.classList.add('stamped');
@@ -1952,9 +1958,10 @@
       var code = makeCode((pass.reg && typeof pass.reg === 'string') ? parseReg(pass.reg) : DEF_REG);
       if (dds[2] && dds[2].childNodes[0]) dds[2].childNodes[0].nodeValue = code;
       var slips = state.root.querySelectorAll('.cx-head span');
-      if (slips[1]) slips[1].textContent = 'NO. ' + code;
-      var hs = state.root.querySelector('.cx-foot-sheet span');
-      if (hs) hs.textContent = '经手 HANDLER：' + pass.handler;
+      /* 用 textNode 更新（textContent 会把遮挡黑条 <i> 元素一并抹掉） */
+      if (slips[1] && slips[1].childNodes[0]) slips[1].childNodes[0].nodeValue = 'NO. ' + code;
+      var hs = state.root.querySelector('.cx-foot-sheet>span:first-child');
+      if (hs && hs.childNodes[0]) hs.childNodes[0].nodeValue = '经手 HANDLER：' + pass.handler;
     }
   };
   window.CryeraLoader = api;
