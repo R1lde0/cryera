@@ -1044,7 +1044,10 @@
       box-shadow:0 14px 36px rgba(0,0,0,.6)}
     html[data-theme="dark"] body.mobile-shell .popmenu button{color:#c9ccd4}
     html[data-theme="dark"] body.mobile-shell .popmenu .pm-label{color:#8b8e96}
-    html[data-theme="dark"] body.mobile-shell .home-fab{background:#2f52d6; border-color:#2f52d6}
+    html[data-theme="dark"] body.mobile-shell .home-fab{background:#23252b; color:#8fa6ff;
+      border-color:#5f79e8; box-shadow:0 8px 20px rgba(0,0,0,.5)}
+    /* 主页 ＋ 位置上调：right 26 保持，bottom 22→38 避开卷宗脚线与屏幕下缘 */
+    body.mobile-shell .home-fabwrap{right:26px; bottom:38px}
     /* —— 主页：SIGNAL 档案局（cryera-home-pure 定版 2026-12-21）—— */
     #m-root .sig-top{display:flex; justify-content:space-between; align-items:center;
       font-family:var(--font-mono); font-size:10px; letter-spacing:.18em; color:var(--m-headsub);
@@ -1147,9 +1150,11 @@
     #m-root .mh-foot{font-family:var(--font-mono); font-size:9px; color:var(--m-headsub);
       text-align:center; letter-spacing:.2em; margin-top:26px; opacity:.7}
     #m-root .mv-home{padding:18px 20px calc(24px + env(safe-area-inset-bottom))}
-    /* 主页右下角 ＋：方形蓝章（对齐新 UI） */
-    body.mobile-shell .home-fab{width:52px; height:52px; border-radius:3px; font-size:26px;
-      border-color:var(--m-accent,#1b34b8)}
+    /* 主页右下角 ＋：纸白蓝章方钮（1A 定版 2026-12-21） */
+    body.mobile-shell .home-fab{width:52px; height:52px; border-radius:14px; font-size:26px;
+      background:#eceae3; color:var(--m-accent,#1b34b8);
+      border:1.5px solid var(--m-accent,#1b34b8);
+      box-shadow:0 8px 20px rgba(23,58,156,.22)}
     /* 卷内＋：吸顶行右侧圆钮，点开克隆 #fab-menu（卷内+去哪了 的治本修复） */
     #m-root .ml-add{display:none; margin-left:auto; width:30px; height:30px; border-radius:50%;
       border:1px solid var(--m-accent); color:var(--m-accent); font-size:15px; flex:none;
@@ -1430,6 +1435,46 @@
   #community-login-dlg .cl-status{font-size:12px; color:#a41e23; min-height:16px; margin-top:8px;
     text-align:center; word-break:break-all}
   #community-login-dlg .cl-note{font-size:11.5px; color:#8a8d96; text-align:center; margin-top:6px}
+  /* —— 档案卡弹窗（新建世界/成员管理，与登录弹窗同款壳；米白纸卡暗色下保持纸面，与登录卡一致） —— */
+  #newworld-dlg,#wl-dlg{width:360px; max-width:calc(100vw - 32px); background:none; border:none; padding:0}
+  #newworld-dlg .arch-inner,#wl-dlg .arch-inner{background:#eceae3; color:#242528; border-radius:18px;
+    padding:14px 18px 18px; box-shadow:0 18px 50px rgba(0,0,0,.28)}
+  .arch-closerow{display:flex; justify-content:flex-end; margin-bottom:-4px}
+  .arch-title{text-align:center; font-family:var(--font-mono); font-size:15px; letter-spacing:.2em; margin-top:2px}
+  .arch-sub{text-align:center; font-family:var(--font-mono); font-size:9px; letter-spacing:.18em; color:#8a8d96; margin-top:3px}
+  .arch-bar{height:18px; margin:10px 8px 12px; border-radius:2px;
+    background:repeating-linear-gradient(90deg,#242528 0 2px,transparent 2px 5px,#242528 5px 6px,transparent 6px 10px)}
+  #newworld-dlg .form label,#wl-dlg .form label{color:#3a3c42; font-size:12px; margin:10px 2px 5px}
+  #newworld-dlg .form input,#newworld-dlg .form textarea,
+  #wl-dlg .form input{background:#f4f3f0; border:1px solid #e4e2dc; color:#242528; border-radius:6px;
+    font-size:14px; padding:10px 12px; outline:none; width:100%}
+  #newworld-dlg .form input:focus,#newworld-dlg .form textarea:focus,#wl-dlg .form input:focus{
+    border-color:#1e4cc0; background:#fff}
+  #newworld-dlg ::placeholder,#wl-dlg ::placeholder{color:#a5a7ad}
+  .arch-notebox{font-size:11.5px; color:#6b6e76; line-height:1.6; background:#fff;
+    border:1px solid #d6d2c7; border-radius:8px; padding:8px 10px}
+  #newworld-dlg .arch-go,#wl-dlg .btn.primary{display:block; width:100%; margin-top:12px; padding:11px 0;
+    background:#1e4cc0; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer}
+  #newworld-dlg .arch-go:active,#wl-dlg .btn.primary:active{background:#173a9c}
+  .arch-ghost{display:block; width:100%; margin-top:8px; padding:10px 0; background:none; border:none;
+    color:#8a8d96; font-size:13px; cursor:pointer}
+  .arch-ghost:hover{text-decoration:underline}
+  /* 成员登记簿行 */
+  #wl-list .hint{font-size:11.5px; color:#8a8d96}
+  #wl-list .userline{display:flex; align-items:center; gap:8px; padding:9px 2px;
+    border-bottom:1px dashed #d6d2c7}
+  #wl-list .wl-em{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-family:var(--font-mono); font-size:11.5px; color:#242528}
+  #wl-list .wl-who{color:#8a8d96; font-size:10px}
+  #wl-list select{background:#fff; border:1px solid #d6d2c7; border-radius:4px; padding:4px 7px;
+    font-size:11px; color:#3a3c42; cursor:pointer; flex:none}
+  #wl-list select:disabled{opacity:.55}
+  #wl-list .cmt-del{background:none; border:none; color:#a41e23; font-size:11px; cursor:pointer;
+    letter-spacing:.05em; flex:none}
+  #wl-dlg .userline{gap:8px}
+  #wl-dlg .userline input{flex:1; min-width:0; width:auto}
+  #wl-inv-sec>label{display:block; font-size:11px; color:#3a3c42; margin-bottom:8px}
+  #wl-inv-sec .btn.primary{width:auto; padding:10px 18px; font-size:12.5px}
 
 </style>
 </head>
@@ -2274,21 +2319,19 @@
 </dialog>
 
 <dialog id="newworld-dlg">
-  <div class="dlg-inner">
-    <div class="dlg-top">
-      <div><h2>新建世界</h2></div>
-      <button class="dlg-close" data-close="newworld-dlg" aria-label="关闭">×</button>
-    </div>
+  <div class="arch-inner">
+    <div class="arch-closerow"><button class="dlg-close" data-close="newworld-dlg" aria-label="关闭">×</button></div>
+    <div class="arch-title">CRYERA ARCHIVE</div>
+    <div class="arch-sub">灰色潮汐 · 新建卷宗</div>
+    <div class="arch-bar"></div>
     <form class="form" id="newworld-form">
       <label>世界名称 *</label>
       <input type="text" id="nw-name" required placeholder="例如：潮汐之下">
       <label>一句话描述</label>
       <textarea id="nw-desc" rows="2"></textarea>
-      <div class="hint" style="margin-top:10px">将创建默认分类：人物 / 地点 / 事件 / 设定 / 片段，之后可在「管理世界」里增删。</div>
-      <div class="dlg-foot">
-        <button type="submit" class="btn primary">创建</button>
-        <button type="button" class="btn" data-close="newworld-dlg">取消</button>
-      </div>
+      <div class="arch-notebox" style="margin-top:10px">将创建默认分类：人物 / 地点 / 事件 / 设定 / 片段，之后可在「管理世界」里增删。</div>
+      <button type="submit" class="arch-go">创 建</button>
+      <button type="button" class="arch-ghost" data-close="newworld-dlg">取消</button>
     </form>
   </div>
 </dialog>
@@ -2381,12 +2424,12 @@
 </dialog>
 
 <dialog id="wl-dlg">
-  <div class="dlg-inner">
-    <div class="dlg-top">
-      <div><h2>成员管理</h2></div>
-      <button class="dlg-close" data-close="wl-dlg" aria-label="关闭">×</button>
-    </div>
-    <div style="font-size:13px;color:var(--fg-2);margin-bottom:14px">
+  <div class="arch-inner">
+    <div class="arch-closerow"><button class="dlg-close" data-close="wl-dlg" aria-label="关闭">×</button></div>
+    <div class="arch-title">CRYERA ARCHIVE</div>
+    <div class="arch-sub">灰色潮汐 · 成员登记</div>
+    <div class="arch-bar"></div>
+    <div class="arch-notebox">
       站点内容对所有人公开浏览；此名单只决定「谁能登录并获得编辑权限」。不在名单内的邮箱无法注册登录，访客不受影响。
     </div>
     <form class="form" id="wl-form">
@@ -2398,8 +2441,8 @@
     </form>
     <div class="hint" id="wl-status" style="margin-top:6px"></div>
     <div id="wl-list" style="margin-top:10px"></div>
-    <div id="wl-inv-sec" style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-2)">
-      <label style="display:block; margin-bottom:8px">邀请码（仅站长可生成；持码者注册即编辑者）</label>
+    <div id="wl-inv-sec" style="margin-top:18px; padding-top:14px; border-top:1px dashed #d6d2c7">
+      <label>邀请码（仅站长可生成；持码者注册即编辑者）</label>
       <div class="userline">
         <button type="button" class="btn primary" id="wl-inv-gen" style="flex:none">生成邀请码</button>
         <span class="hint" id="wl-inv-status" style="flex:1"></span>
@@ -4165,8 +4208,8 @@
           var em=(e.email||"").toLowerCase();
           var ro=roles[em]||"editor";
           var d=document.createElement("div"); d.className="userline";
-          d.innerHTML='<span style="flex:1;font-size:13px;color:var(--fg-2);word-break:break-all">'+esc(e.email)+
-            (roles[em]? '<span style="color:var(--fg-3);font-size:11px"> · '+esc(roleLabel(ro))+'</span>':'')+
+          d.innerHTML='<span class="wl-em">'+esc(e.email)+
+            (roles[em]? '<span class="wl-who"> · '+esc(roleLabel(ro))+'</span>':'')+
             '</span>'+
             '<select data-f="role" style="font-size:12px;padding:3px 6px"'+(roles[em]?"":" disabled title='该成员还没登录过，登录后可设置角色'")+'>'+
               '<option value="owner"'+(ro==="owner"?" selected":"")+'>站长</option>'+
