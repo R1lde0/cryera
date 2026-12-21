@@ -1490,7 +1490,11 @@
 
 <!-- CRYERA LOADER：开场加载页（每会话只播一次，档案就绪后自动扫开） -->
 <script>
-  try{ if(sessionStorage.getItem("cryeraLoaderShown")) window.CRYERA_LOADER_SKIP=true; }catch(e){}
+  try{
+    if(sessionStorage.getItem("cryeraLoaderShown")) window.CRYERA_LOADER_SKIP=true;
+    /* 开场加载页只做手机端（2026-12-22 用户拍板）：桌面（≥1100px）直接跳过，走原 #lock 加载屏 */
+    if(window.matchMedia && window.matchMedia("(min-width:1100px)").matches) window.CRYERA_LOADER_SKIP=true;
+  }catch(e){}
 </script>
 <script>
 (function () {
