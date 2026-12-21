@@ -4617,6 +4617,7 @@
       $("td-editor").innerHTML=""; /* 换话题清空旧输入框/引用，进入后由 fetchPosts 重建 */
       state.viewThread="thread"; syncView();
       window.scrollTo(0,0);
+      try{ window.__mThreadFresh=true; }catch(e){} /* 手机端：fetchPosts 完成后跳到最新消息 */
       try{
         var nh="#/forum/"+t.id;
         if(location.hash!==nh) location.hash=nh; else history.replaceState(null,"",nh);
@@ -4778,7 +4779,9 @@
     if(canReply) item("引用回复", function(){
       replyQuote={ nickname:p.nickname||"", text:(p.body||"").slice(0,120) };
       renderTReplyEditor();
-      try{ $("td-editor").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+      /* 仅桌面：td-editor 在手机端是 fixed 编辑器（#m-edslot），scrollIntoView 会把
+         渲染层滚到奇怪位置——手机端引用预览就在聊天框里，无需滚动 */
+      try{ if(!document.body.classList.contains("mobile-shell")) $("td-editor").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
     });
     if(mine) item("编辑消息", function(){ startMsgEdit(p,node); });
     if(mine || (sbUser&&sbIsMod())) item("删除消息", function(){
@@ -4860,6 +4863,15 @@
           list.forEach(function(p){
             box.appendChild(buildPostNode(p,id));
           });
+          /* 手机端话题页：首次打开定位到最新消息（聊天式时间线）。复用发送链路的
+             __mScrollNew 标记——渲染层下一帧重建后同帧跳底并连帧校准（抗 iOS 时序），
+             之后的数据刷新走「同屏保持」不再跳 */
+          if(window.__mThreadFresh){
+            window.__mThreadFresh=false;
+            if(document.body.classList.contains("mobile-shell")){
+              try{ window.__mScrollNew=true; }catch(e){}
+            }
+          }
           /* 输入框只在首次进入话题时构建；重建聚焦中的输入框会让 iOS 跳顶 */
           if(!$("td-editor").childNodes.length) renderTReplyEditor();
           if(window.scrollY!==sy) window.scrollTo(0,sy);
@@ -5051,12 +5063,17 @@
   (function(){
     var vv=window.visualViewport, ed=document.querySelector(".ts-editor");
     if(!vv||!ed) return;
+    var lastKB=-1; /* 抖动抑制：overlap 变化 <2px 不重写（iOS 键盘开启时 vv.scroll 事件频繁） */
     function fitKB(){
       var overlap=document.documentElement.clientHeight - vv.height - vv.offsetTop;
       if(overlap>5){
+        if(Math.abs(overlap-lastKB)<2) return;
+        lastKB=overlap;
         ed.style.transform="translateY(-"+overlap+"px)";
         document.documentElement.style.setProperty("--kb-overlap", overlap+"px");
       }else{
+        if(lastKB===0) return;
+        lastKB=0;
         ed.style.transform="";
         document.documentElement.style.setProperty("--kb-overlap","0px");
       }
@@ -5600,7 +5617,18 @@
       else if(s==="thread"){ renderThread(); if(mshellMQ.matches) mEdGrab(); }
       else renderDetail();
       if(s!=="thread") mEdRestore();
-      if(sameScreen){ root.scrollTop=jumpNew? root.scrollHeight : Math.min(prevTop, root.scrollHeight); }
+      var stickBottom=function(){ root.scrollTop=root.scrollHeight; };
+      /* jumpNew（发送新回复/首次打开话题）优先于换屏判断——否则换屏 render 会把
+         跳底标记吃掉，聊天式时间线打开永远停在顶部（实测踩中） */
+      if(jumpNew){
+        root.scrollTop=root.scrollHeight;
+        /* iOS Safari：innerHTML 重建后同步赋 scrollTop 可能失效，键盘「自动滚动聚焦」也会
+           抢占——连帧+延时校准到底，确保最新消息始终可见 */
+        requestAnimationFrame(stickBottom);
+        setTimeout(stickBottom,150);
+        setTimeout(stickBottom,400);
+      }
+      else if(sameScreen){ root.scrollTop=Math.min(prevTop, root.scrollHeight); }
       else{ root.scrollTop=0; }
       /* 恢复焦点与光标位置 */
       if(focusPos>=0){
