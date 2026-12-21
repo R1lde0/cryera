@@ -3800,7 +3800,7 @@
       /* 编辑器登录态跟随社区角色：站长/管理员→admin，编辑者→editor，注册会员→viewer（只社区、无编辑权） */
       var legacyRole = (sbRole==="editor")? "editor" : (sbRole==="owner"||sbRole==="admin")? "admin" : "viewer";
       state.user={ name:(r.data.nickname||r.data.email||sbUser.email||"朋友"), role:legacyRole };
-      try{ localStorage.setItem(LS_SESSION, JSON.stringify({name:state.user.name, role:legacyRole})); }catch(e){}
+      /* 不再写 cryera-session 存根：社区身份每次加载由会话重新推导，写存根会让登出后被 restoreSession 复活 */
       renderAuth();
       if(presenceChannel && r.data.nickname){ presenceChannel.track({nickname:r.data.nickname}); onlineRender(); }
       if(!hasLocal && r.data.nickname){
@@ -3820,7 +3820,14 @@
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
       /* 已登录：只有 setPass 真正应用过才揭开（资料查询失败时不许按访客揭开——会先亮访客再跳成真实身份） */
       if(sbUser){ syncNickFromProfile().then(function(){ if(loaderPassApplied) notifyIdentityDone(); cb(sbUser); }); }
-      else { notifyIdentityDone(); cb(null); } /* 未登录=访客身份，读取完成 */
+      else {
+        /* 已从社区登出：清掉社区登录映射写下的本地会话存根（cryera-session），
+           否则 restoreSession 会把旧身份原地复活——头像条/手机身份卡仍显示已登录（管理员） */
+        var hadStub=false;
+        try{ hadStub=!!localStorage.getItem(LS_SESSION); if(hadStub) localStorage.removeItem(LS_SESSION); }catch(e){}
+        if(hadStub && state.user){ state.user=null; renderAuth(); }
+        notifyIdentityDone(); cb(null); /* 未登录=访客身份，读取完成 */
+      }
     }).catch(function(){ notifyIdentityDone(); cb(null); });
   }
   /* ---------- 登录墙：站点数据走云端，未登录/未授权不上锁不放行 ---------- */
@@ -4206,6 +4213,8 @@
     sb.auth.signOut().then(function(){
       sbUser=null;
       try{ localStorage.removeItem(LS_NICK); }catch(e){}
+      try{ localStorage.removeItem(LS_SESSION); }catch(e){}
+      state.user=null; renderAuth();
       toast("已退出社区登录");
       setTimeout(function(){ try{ location.reload(); }catch(e){} },300);
     });
