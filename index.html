@@ -1311,6 +1311,12 @@
     #m-root .md-nav button{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px}
     #m-root .md-nav .b1{background:var(--m-accent); color:#fff; border:1px solid var(--m-accent)}
     #m-root .md-nav .b2{border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
+    /* 手机端详情页编辑/删除入口（镜像桌面 #wsd-actions，点击转嫁原按钮） */
+    #m-root .md-acts{display:flex; gap:8px; margin-top:10px; padding-top:12px; border-top:1px dashed var(--m-line)}
+    #m-root .md-acts .ma-btn{flex:1; font-size:11px; text-align:center; padding:9px 0; border-radius:4px;
+      border:1px solid var(--m-line); color:var(--m-ink); background:transparent}
+    #m-root .md-acts .ma-btn:active{border-color:var(--m-accent); color:var(--m-accent)}
+    #m-root .md-acts .ma-btn.danger{color:var(--danger); border-color:var(--danger)}
     #m-root .md-nav .b2[disabled]{opacity:.35}
     /* —— 讨论区：话题卡列表（远征档案配色）—— */
     #m-root .mf-new{font-family:var(--font-mono); font-size:10px; background:var(--m-accent); color:#fff;
@@ -3568,6 +3574,10 @@
     if(!isAdmin()) return;
     if(!sbReady){ $("pub-status").textContent="社区服务不可用，无法发布"; return; }
     if(!sbUser){ $("pub-status").textContent="请先用邮箱验证码登录社区（发布走云端数据库）"; return; }
+    /* 发布前覆盖确认：发布会以本地数据整体覆写线上，防误操作 */
+    if(!confirm("发布将把当前 "+WORLDS.length+" 个世界、共 "+
+      WORLDS.reduce(function(a,w){ return a+((w.entries||[]).length); },0)+
+      " 条条目整体覆盖云端数据库，所有访客立即可见，且不可撤销。\n确定发布？")) return;
     var st=$("pub-status"); st.textContent="正在推送…";
     sb.from("site_data").upsert({ id:1, data:snapshot(), updated_at:new Date().toISOString() }).then(function(r){
       if(r.error){ st.textContent="发布失败："+r.error.message+"（需要社区管理员权限）"; return; }
@@ -3593,11 +3603,51 @@
     if(!canEdit()){ toast("请先登录后再导入"); ev.target.value=""; return; }
     var fr=new FileReader();
     fr.onload=function(){
-      try{
-        setData(JSON.parse(fr.result));
+      var d=null;
+      try{ d=JSON.parse(fr.result); }
+      catch(err){ toast("导入失败：文件不是有效的 JSON"); return; }
+      /* —— 单卷档案：{name,entries,…} 或 {world:{…}}。按 id/名称合并进现有数据，
+         不覆盖其他卷，降低误操作风险（此前只支持全量快照整体覆写）。 —— */
+      var single=null;
+      if(d && !Array.isArray(d) && typeof d==="object"){
+        if(d.world && d.world.name && d.world.entries) single=d.world;
+        else if(d.name && d.entries) single=d;
+      }
+      if(single){
+        if(!Array.isArray(single.entries)||!Array.isArray(single.categories)){
+          toast("导入失败：单卷档案缺少 entries / categories 数组"); return;
+        }
+        var exist=-1;
+        WORLDS.forEach(function(w,i){
+          if(exist<0 && ((single.id && w.id===single.id) || w.name===single.name)) exist=i;
+        });
+        var cnt=(single.entries||[]).length;
+        var msg=(exist>=0
+          ? "检测到单卷档案「"+(single.name||"未命名")+"」（"+cnt+" 条条目）。\n将更新现有第 "+(exist+1)+" 卷，其余 "+WORLDS.length+" 卷全部保留。"
+          : "检测到新卷档案「"+(single.name||"未命名")+"」（"+cnt+" 条条目）。\n将作为新卷加入，现有 "+WORLDS.length+" 卷全部保留。")+
+          "\n导入只保存为本地草稿，不会立即上传云端。\n是否继续？";
+        if(!confirm(msg)){ toast("已取消导入"); return; }
+        var merged={ meta:META, worlds:WORLDS.slice(), users:USERS };
+        if(exist>=0) merged.worlds[exist]=single; else merged.worlds.push(single);
+        setData(merged);
         hasDraft=true; saveDraft(); render();
-        toast("已导入 "+WORLDS.length+" 个世界（成为本地草稿）");
-      }catch(err){ toast("导入失败：JSON 格式有误"); }
+        toast((exist>=0?"已更新卷「":"已导入新卷「")+(single.name||"")+"」（本地草稿）");
+        return;
+      }
+      /* —— 完整快照：整体替换本地数据，导入前明示影响范围。 —— */
+      if(d && Array.isArray(d.worlds) && d.worlds.length){
+        var inCnt=d.worlds.reduce(function(a,w){ return a+((w.entries||[]).length); },0);
+        var msg2="检测到完整存档快照："+d.worlds.length+" 个世界、"+inCnt+" 条条目。\n"+
+          "导入将【整体替换】本地当前全部 "+WORLDS.length+" 个世界（线上数据不受影响，发布前不上云；发布后以本地数据覆盖线上）。\n是否继续？";
+        if(!confirm(msg2)){ toast("已取消导入"); return; }
+        try{
+          setData(d);
+          hasDraft=true; saveDraft(); render();
+          toast("已导入 "+WORLDS.length+" 个世界（成为本地草稿）");
+        }catch(err){ toast("导入失败：数据结构有误"); }
+        return;
+      }
+      toast("导入失败：未识别到有效数据（需完整快照含 worlds，或单卷档案含 name+entries）");
     };
     fr.readAsText(f); ev.target.value="";
   };
@@ -5674,10 +5724,24 @@
       var prev=cur>0?items[cur-1]:null, next=cur>=0&&cur<items.length-1?items[cur+1]:null;
       h+='<div class="md-nav">'+
         '<button type="button" class="b1" data-nav="prev"'+(prev?"":" disabled")+'>‹ 上一份</button>'+
-        '<button type="button" class="b2" data-nav="next"'+(next?"":" disabled")+'>下一份 ›</button></div></div></div>';
+        '<button type="button" class="b2" data-nav="next"'+(next?"":" disabled")+'>下一份 ›</button></div>';
+      /* 手机端编辑/删除入口：镜像桌面 #wsd-actions 的显隐状态，点击转嫁原按钮。
+         修复：手机端详情页此前未渲染操作按钮，导致无法编辑已有条目。 */
+      var canEditCur=!($("#wsd-actions")||{hidden:true}).hidden;
+      if(canEditCur){
+        h+='<div class="md-acts">'+
+          '<button type="button" class="ma-btn" data-ma="edit">✎ 编辑此条目</button>'+
+          '<button type="button" class="ma-btn danger" data-ma="del">删除</button></div>';
+      }
+      h+='</div></div>';
       view.innerHTML=h;
       var bb=root.querySelector('[data-act="back"]');
       if(bb) bb.onclick=function(){ bridge("#wsd-close"); };
+      Array.prototype.forEach.call(root.querySelectorAll("[data-ma]"),function(b){
+        b.onclick=function(){
+          bridge(b.getAttribute("data-ma")==="edit"? "#wsd-edit":"#wsd-del");
+        };
+      });
       Array.prototype.forEach.call(root.querySelectorAll("[data-nav]"),function(b){
         b.onclick=function(){
           if(b.disabled) return;
