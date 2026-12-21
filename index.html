@@ -3683,9 +3683,8 @@
     if(!sbReady) return;
     sb.auth.getSession().then(function(r){
       sbUser=(r.data&&r.data.session)? r.data.session.user:null;
-      /* 「记住密码」未勾选：恢复到的会话立即作废，等效每次打开都要重新登录 */
-      var rem=true; try{ rem=localStorage.getItem("cryeraRemember")!=="0"; }catch(e){}
-      if(sbUser && !rem){ sb.auth.signOut(); return; }
+      /* 会话保持与「记住密码」无关：登录态始终由 Supabase 会话自动恢复，
+         记住密码只负责登录框的凭据自动填充（取消勾选不清会话） */
       syncNickFromProfile();
       renderCmtEditor(); renderTReplyEditor();
       if(sbUser) presenceStart(); else { presenceStop(); forumLiveStart(); }
@@ -3937,19 +3936,27 @@
   $("cl-tab-reg").onclick=function(){ clTab("reg"); };
   $("cl-otp-link").onclick=function(){ clTab("otp"); };
   $("cl-pw-link").onclick=function(){ clTab("pw"); };
-  /* 记住密码：勾选=会话长期保持（默认）；取消=下次打开页面自动退出登录 */
+  /* 记住密码：勾选=登录成功后记住邮箱+密码，之后打开登录框自动填充（主动退出后再登录不用重输）；
+     取消勾选=不再自动填充并清除已存凭据。是否保持登录状态与此无关 */
   function clRememberOn(){ try{ return localStorage.getItem("cryeraRemember")!=="0"; }catch(e){ return true; } }
+  function clSavedLogin(){ try{ var v=JSON.parse(localStorage.getItem("cryeraSavedLogin")||"null"); return (v&&v.e&&v.p)?v:null; }catch(e){ return null; } }
+  function clSaveLogin(e,p){ try{ localStorage.setItem("cryeraSavedLogin", JSON.stringify({e:e,p:p})); }catch(ex){} }
+  function clClearLogin(){ try{ localStorage.removeItem("cryeraSavedLogin"); }catch(e){} }
   $("cl-remember").checked=clRememberOn();
   $("cl-remember").addEventListener("change",function(){
     try{ localStorage.setItem("cryeraRemember", this.checked?"1":"0"); }catch(e){}
+    if(!this.checked) clClearLogin();
   });
   function openCommunityLogin(){
     if(!sbReady){ toast("社区服务暂时不可用"); return; }
     clTab("pw");
-    $("cl-remember").checked=clRememberOn();
+    var rem=clRememberOn(), saved=clSavedLogin();
+    $("cl-remember").checked=rem;
     $("cl-email").value=""; $("cl-code").value=""; $("cl-nick").value="";
     $("cl-pw-email").value=""; $("cl-pw").value="";
     $("cl-reg-name").value=""; $("cl-reg-email").value=""; $("cl-reg-pw").value=""; $("cl-reg-pw2").value=""; $("cl-reg-inv").value="";
+    /* 记住密码：自动填充上次成功登录的邮箱+密码 */
+    if(rem&&saved){ $("cl-pw-email").value=saved.e; $("cl-pw").value=saved.p; }
     $("community-login-dlg").showModal();
   }
   /* 邀请码核销+升级编辑者（服务端 RPC 原子完成；失败不阻断登录） */
@@ -4018,6 +4025,8 @@
         return;
       }
       sbUser=r.data.user;
+      /* 记住密码：勾选则存下本次邮箱+密码供登录框自动填充；未勾选则清除 */
+      if($("cl-remember").checked) clSaveLogin(em,pw); else clClearLogin();
       syncNickFromProfile().then(communityDone);
     }).catch(function(){ st.textContent="登录失败，请稍后再试"; });
   });
