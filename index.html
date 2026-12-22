@@ -2231,6 +2231,7 @@
     <h1 id="lock-title">正在加载档案…</h1>
     <p id="lock-msg">连接云端存档中，请稍候。</p>
     <button class="btn primary" id="lock-login" hidden>邮箱验证码登录</button>
+    <button class="btn primary" id="lock-retry" hidden style="margin-top:8px">重试连接</button>
     <div class="hint" id="lock-status" style="margin-top:10px"></div>
   </div>
 </div>
@@ -3937,19 +3938,42 @@
     $("lock-title").textContent="⚠️ 加载失败";
     $("lock-msg").textContent=msg||"连接社区服务失败，请检查网络后刷新重试。";
   }
-  function hideLock(){ $("lock").hidden=true; }
+  function hideLock(){ $("lock").hidden=true; try{ $("lock-retry").hidden=true; }catch(e){} }
   $("lock-login").onclick=function(){ openCommunityLogin(); };
+  $("lock-retry").onclick=function(){ location.reload(); };
+  function showLockRetry(){ try{ $("lock-spin").hidden=true; $("lock-login").hidden=true; $("lock-retry").hidden=false; }catch(e){} }
   function loadSiteData(cb){
-    if(!sbReady){ cb(false); return; }
-    sb.from("site_data").select("data").limit(1).then(function(r){
-      if(r.error || !r.data || !r.data.length){ setData(EMPTY); cb(false); return; }
-      try{
-        var d=r.data[0].data;
-        if(d && typeof d==="string") d=JSON.parse(d);
-        setData(d||EMPTY);
-        cb(true);
-      }catch(e){ setData(EMPTY); cb(false); }
-    });
+    /* v1.24：公开数据先走原生 fetch 直连 REST——微信等内置浏览器里 supabase-js
+       请求偶发失败且旧代码无 .catch，页面会永远停在「0 卷」无任何提示。
+       三级回落：直连 REST → supabase-js → (调用方回落本地缓存) */
+    var done=false;
+    function finish(ok){ if(done) return; done=true; cb(ok); }
+    var ac=null;
+    try{ ac=new AbortController(); setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 8000); }catch(e){}
+    fetch(SB_URL+"/rest/v1/site_data?select=data&limit=1",{
+      headers:{ apikey:SB_KEY, Authorization:"Bearer "+SB_KEY },
+      signal: ac? ac.signal : undefined
+    }).then(function(r){
+      if(!r.ok) throw new Error("http "+r.status);
+      return r.json();
+    }).then(function(j){
+      var d=j&&j[0]&&j[0].data;
+      if(d && typeof d==="string") d=JSON.parse(d);
+      if(!d){ setData(EMPTY); finish(false); return; }
+      setData(d); finish(true);
+    }).catch(restFallback);
+    function restFallback(){
+      if(!sbReady){ finish(false); return; }
+      sb.from("site_data").select("data").limit(1).then(function(r){
+        if(r.error || !r.data || !r.data.length){ setData(EMPTY); finish(false); return; }
+        try{
+          var d=r.data[0].data;
+          if(d && typeof d==="string") d=JSON.parse(d);
+          setData(d||EMPTY);
+          finish(true);
+        }catch(e){ setData(EMPTY); finish(false); }
+      }).catch(function(){ finish(false); });
+    }
   }
   function enterSite(){
     siteLoaded=true; hideLock();
@@ -3977,6 +4001,7 @@
       });
     }).catch(function(){
       showLock("连接社区服务失败，请检查网络后刷新重试。");
+      showLockRetry();
       done();
     });
   }
@@ -5227,7 +5252,13 @@
     loadSiteData(function(okData){
       if(!okData && cachedData){ try{ setData(cachedData); hasDraft=true; }catch(e){} }
       enterSite();
-      if(!okData && !sbReady) showLock("社区服务暂时不可用，请稍后刷新重试。");
+      /* v1.24：数据没取到且无本地缓存=真的连不上，必须给提示+重试（旧代码 sbReady=true 时静默吞掉） */
+      if(!okData && !cachedData){
+        var wx=/MicroMessenger/i.test(navigator.userAgent);
+        showLock(wx? "云端档案连接失败。微信内置浏览器可能受限：点右上角「···」选择在浏览器打开，或刷新重试。"
+                   : "云端档案连接失败，请检查网络后重试。");
+        showLockRetry();
+      }
     });
   });
 
