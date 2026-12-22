@@ -3975,6 +3975,28 @@
       }).catch(function(){ finish(false); });
     }
   }
+  /* v1.25：讨论区读路径通用直连助手。微信内置浏览器里 supabase-js 请求偶发挂起
+     （既不 resolve 也不 reject），裸 .then 的查询会永远停在「正在加载…」。
+     先原生 fetch 直连 PostgREST（8s 超时），任何失败回落 supabase-js 原查询。
+     resolve 形态：{ok:true, data:数组} 或 {ok:false} */
+  function restGet(table, qs){
+    return new Promise(function(resolve){
+      var settled=false, to=null;
+      function finish(v){ if(settled) return; settled=true; try{ clearTimeout(to); }catch(e){} resolve(v); }
+      var ac=null;
+      try{ ac=new AbortController(); to=setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 8000); }catch(e){}
+      try{
+        fetch(SB_URL+"/rest/v1/"+table+"?"+qs,{
+          headers:{ apikey:SB_KEY, Authorization:"Bearer "+SB_KEY },
+          signal: ac? ac.signal : undefined
+        }).then(function(r){
+          if(!r.ok) throw new Error("http "+r.status);
+          return r.json();
+        }).then(function(j){ finish({ ok:true, data:j||[] }); })
+          .catch(function(){ finish({ ok:false }); });
+      }catch(e){ finish({ ok:false }); }
+    });
+  }
   function enterSite(){
     siteLoaded=true; hideLock();
     if(window.CryeraLoader) CryeraLoader.done(); /* 档案就绪：加载页盖章扫开 */
@@ -4678,50 +4700,61 @@
     if(state.viewForum!=="forum") return;
     var sy=window.scrollY; /* 重建列表后恢复滚动位置，避免跳动 */
     var box=$("forum-list");
-    if(!sbReady){ box.innerHTML='<div class="empty"><strong>社区服务暂时不可用</strong><span>稍后再来看看。</span></div>'; return; }
     box.innerHTML='<div class="hint">正在加载…</div>';
     var fw=state.forumWorld;
     var SEL_WORLD="id,title,nickname,created_at,bumped_at,tags,pinned,world,posts(count)";
     var SEL_PLAIN="id,title,nickname,created_at,bumped_at,tags,pinned,posts(count)";
-    sb.from("threads").select(sbThreadsWorld?SEL_WORLD:SEL_PLAIN)
-      .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100)
-      .then(function(r){
-        if(r.error && sbThreadsWorld){ /* 云端还没加 world 列：降级为不过滤并记住，之后不再带 world 查询 */
-          sbThreadsWorld=false;
-          return sb.from("threads").select(SEL_PLAIN)
-            .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100);
-        }
-        return r;
-      })
-      .then(function(r){
-        if(state.viewForum!=="forum") return;
-        if(r.error){ box.innerHTML='<div class="empty"><strong>加载失败</strong><span>'+esc(r.error.message)+'</span></div>'; return; }
-        var all=r.data||[];
-        var list=all.filter(function(t){ return fw? t.world===fw : !t.world; });
-        $("forum-count").textContent=list.length+" 个话题";
-        box.innerHTML="";
-        if(!list.length){
-          box.innerHTML='<div class="empty"><strong>'+(fw?"这一卷还没有话题":"还没有话题")+'</strong><span>点上方「发新话题」起个头。</span></div>';
-          return;
-        }
-        list.forEach(function(t){
-          var n=(t.posts&&t.posts[0]&&t.posts[0].count)||0;
-          var chips=(t.tags||[]).length? '<span class="t-chips">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</span>' : "";
-          var pin=t.pinned? '<span class="t-chip" style="color:var(--accent)">置顶</span>' : "";
-          var d=document.createElement("div"); d.className="thread"+(curThread&&curThread.id===t.id?" vt-on":"");
-          d.setAttribute("data-tid",t.id);
-          d.innerHTML="<h4>"+(pin?pin+" ":"")+esc(t.title)+"</h4>"+
-            '<div class="tmeta">'+esc(t.nickname)+" · 最新活跃 "+esc(when(t.bumped_at))+" · "+n+" 条回复"+chips+"</div>";
-          d.onclick=function(){ openThread(t.id); };
-          box.appendChild(d);
+    /* v1.25：先原生 fetch 直连（微信里 supabase-js 偶发挂起），失败回落 supabase-js 原链 */
+    function loadThreadsSb(){
+      return sb.from("threads").select(sbThreadsWorld?SEL_WORLD:SEL_PLAIN)
+        .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100)
+        .then(function(r){
+          if(r.error && sbThreadsWorld){ /* 云端还没加 world 列：降级为不过滤并记住，之后不再带 world 查询 */
+            sbThreadsWorld=false;
+            return sb.from("threads").select(SEL_PLAIN)
+              .order("pinned",{ascending:false}).order("bumped_at",{ascending:false}).limit(100);
+          }
+          return r;
         });
-        /* 话题页里列表是隐藏的，此时绝不碰滚动位置（否则会跟发送后的自动滚底打架） */
-        if(state.viewThread!=="thread" && window.scrollY!==sy) window.scrollTo(0,sy);
+    }
+    function renderThreadList(r){
+      if(state.viewForum!=="forum") return;
+      if(r.error){
+        box.innerHTML= (!sbReady)
+          ? '<div class="empty"><strong>社区服务暂时不可用</strong><span>稍后再来看看。</span></div>'
+          : '<div class="empty"><strong>加载失败</strong><span>'+esc(r.error.message||"网络受限，请刷新重试")+'</span></div>';
+        return;
+      }
+      var all=r.data||[];
+      var list=all.filter(function(t){ return fw? t.world===fw : !t.world; });
+      $("forum-count").textContent=list.length+" 个话题";
+      box.innerHTML="";
+      if(!list.length){
+        box.innerHTML='<div class="empty"><strong>'+(fw?"这一卷还没有话题":"还没有话题")+'</strong><span>点上方「发新话题」起个头。</span></div>';
+        return;
+      }
+      list.forEach(function(t){
+        var n=(t.posts&&t.posts[0]&&t.posts[0].count)||0;
+        var chips=(t.tags||[]).length? '<span class="t-chips">'+t.tags.map(function(x){ return '<span class="t-chip">'+esc(x)+'</span>'; }).join("")+'</span>' : "";
+        var pin=t.pinned? '<span class="t-chip" style="color:var(--accent)">置顶</span>' : "";
+        var d=document.createElement("div"); d.className="thread"+(curThread&&curThread.id===t.id?" vt-on":"");
+        d.setAttribute("data-tid",t.id);
+        d.innerHTML="<h4>"+(pin?pin+" ":"")+esc(t.title)+"</h4>"+
+          '<div class="tmeta">'+esc(t.nickname)+" · 最新活跃 "+esc(when(t.bumped_at))+" · "+n+" 条回复"+chips+"</div>";
+        d.onclick=function(){ openThread(t.id); };
+        box.appendChild(d);
+      });
+      /* 话题页里列表是隐藏的，此时绝不碰滚动位置（否则会跟发送后的自动滚底打架） */
+      if(state.viewThread!=="thread" && window.scrollY!==sy) window.scrollTo(0,sy);
+    }
+    restGet("threads","select="+encodeURIComponent(sbThreadsWorld?SEL_WORLD:SEL_PLAIN)+"&order=pinned.desc,bumped_at.desc&limit=100")
+      .then(function(r){
+        if(!r.ok){ loadThreadsSb().then(renderThreadList); return; }
+        renderThreadList({ data:r.data, error:null });
       });
   }
   function openThread(id){
-    if(!sbReady) return;
-    sb.from("threads").select("*").eq("id",id).maybeSingle().then(function(r){
+    function handle(r){
       if(r.error||!r.data){ toast("话题加载失败"); return; }
       var t=r.data;
       if(t.world && t.world!==state.forumWorld){ state.forumWorld=t.world; forumHeadText(); }
@@ -4781,6 +4814,15 @@
         if(location.hash!==nh) location.hash=nh; else history.replaceState(null,"",nh);
       }catch(e){}
       fetchPosts(t.id);
+    }
+    /* v1.25：先原生 fetch 直连（微信里 supabase-js 偶发挂起），失败回落 supabase-js */
+    restGet("threads","select=*&id=eq."+encodeURIComponent(id)+"&limit=1").then(function(r){
+      if(!r.ok){
+        if(!sbReady){ toast("话题加载失败"); return; }
+        sb.from("threads").select("*").eq("id",id).maybeSingle().then(handle);
+        return;
+      }
+      handle({ data:(r.data&&r.data[0])||null, error:null });
     });
   }
   function closeThread(){
@@ -4879,10 +4921,22 @@
   function prefetchAvatars(uids,cb){
     var need=uids.filter(function(u){ return u && avatarCache[u]===undefined; });
     if(!need.length){ if(cb) cb(); return; }
-    sb.from("profiles_public").select("id,avatar").in("id",need).then(function(r){
-      (r.data||[]).forEach(function(p){ avatarCache[p.id]=p.avatar||""; });
+    function done(list){
+      (list||[]).forEach(function(p){ avatarCache[p.id]=p.avatar||""; });
       if(cb) cb();
-    }).catch(function(){ if(cb) cb(); });
+    }
+    /* v1.25：先直连（uuid 无特殊字符，in.(a,b) 可直接拼），失败回落 supabase-js；
+       无论成败必须回调——回复列表渲染挂在它的回调上，挂起会导致整层回复出不来 */
+    restGet("profiles_public","select=id,avatar&id=in.("+need.join(",")+")").then(function(r){
+      if(!r.ok){
+        if(!sbReady){ done([]); return; }
+        sb.from("profiles_public").select("id,avatar").in("id",need)
+          .then(function(r2){ done(r2.data||[]); })
+          .catch(function(){ done([]); });
+        return;
+      }
+      done(r.data);
+    });
   }
   function buildPostNode(p,id){
     var d=document.createElement("div"); d.className="reply";
@@ -5055,9 +5109,8 @@
   function fetchPosts(id){
     var sy=window.scrollY; /* 兜底：任何重建后恢复滚动位置 */
     $("td-list").innerHTML='<div class="hint">正在加载回复…</div>';
-    sb.from("posts").select("*").eq("thread_id",id).order("created_at",{ascending:true}).limit(500)
-      .then(function(r2){
-        if(!curThread || curThread.id!==id) return;
+    function handle(r2){
+      if(!curThread || curThread.id!==id) return;
         var list=r2.data||[];
         var uids=[]; list.forEach(function(p){ if(p.user_id&&uids.indexOf(p.user_id)<0) uids.push(p.user_id); });
         prefetchAvatars(uids,function(){
@@ -5081,7 +5134,16 @@
           if(!$("td-editor").childNodes.length) renderTReplyEditor();
           if(window.scrollY!==sy) window.scrollTo(0,sy);
         });
-      });
+    }
+    /* v1.25：先原生 fetch 直连（微信里 supabase-js 偶发挂起），失败回落 supabase-js */
+    restGet("posts","select=*&thread_id=eq."+encodeURIComponent(id)+"&order=created_at.asc&limit=500").then(function(r){
+      if(!r.ok){
+        if(!sbReady){ $("td-list").innerHTML='<div class="empty"><strong>回复加载失败</strong><span>网络受限，请刷新重试。</span></div>'; return; }
+        sb.from("posts").select("*").eq("thread_id",id).order("created_at",{ascending:true}).limit(500).then(handle);
+        return;
+      }
+      handle({ data:r.data });
+    });
   }
   var replyQuote=null;
   function renderTReplyEditor(){
