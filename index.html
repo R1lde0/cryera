@@ -1312,11 +1312,11 @@
     #m-root .md-nav .b1{background:var(--m-accent); color:#fff; border:1px solid var(--m-accent)}
     #m-root .md-nav .b2{border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
     #m-root .md-nav .b2[disabled]{opacity:.35}
-    /* v1.26：条目详情编辑/删除行（桥接桌面 wsd-actions；SIGNAL 重写后手机端丢失了编辑已有条目的入口） */
-    #m-root .md-acts{display:flex; gap:8px; margin-top:14px}
-    #m-root .md-act{flex:1; font-family:var(--font-mono); font-size:11px; text-align:center; padding:9px 0;
-      border-radius:4px; border:1px solid var(--m-accent); color:var(--m-accent); background:var(--m-paper)}
-    #m-root .md-act.warn{border-color:var(--m-line); color:var(--m-ink2)}
+    /* v1.27：条目详情操作钮改为右下角单「⋯」（点开菜单：编辑/删除）——并排按钮易误触（用户拍板） */
+    #m-root .md-more{position:fixed; right:16px; bottom:64px; width:40px; height:40px; border-radius:50%;
+      background:var(--m-paper); color:var(--m-accent); border:1px solid var(--m-accent);
+      font-family:var(--font-mono); font-size:18px; line-height:1; letter-spacing:.02em;
+      box-shadow:0 4px 14px rgba(10,16,50,.3); z-index:6; padding-bottom:4px}
     /* —— 讨论区：话题卡列表（远征档案配色）—— */
     #m-root .mf-new{font-family:var(--font-mono); font-size:10px; background:var(--m-accent); color:#fff;
       border-radius:999px; padding:7px 12px; flex:none; letter-spacing:.06em}
@@ -5803,12 +5803,10 @@
       h+='<div class="md-page"><div class="md-tags"><span>NO. '+esc(no)+'</span>'+
         (cat?'<span>'+esc(cat)+'</span>':"")+(alias?'<span>'+esc(alias)+'</span>':"")+'</div>';
       h+='<div class="md-body">'+bodyHTML+'</div>';
-      /* v1.26：编辑/删除入口——显隐跟随桌面 wsd-actions（无编辑权时隐藏） */
+      /* v1.27：操作入口改为右下角单「⋯」钮（无编辑权时不渲染），显隐跟随桌面 wsd-actions */
       var wsdA=$("#wsd-actions");
       if(wsdA && !wsdA.hidden){
-        h+='<div class="md-acts">'+
-          '<button type="button" class="md-act" data-act="eedit">✎ 编辑条目</button>'+
-          '<button type="button" class="md-act warn" data-act="edel">✕ 删除</button></div>';
+        h+='<button type="button" class="md-more" data-act="emore" aria-label="条目操作">⋯</button>';
       }
       /* 翻页：在当前过滤列表内找相邻条目 */
       var items=readItems();
@@ -5829,13 +5827,27 @@
           if(el) el.click();
         };
       });
-      /* v1.26：编辑/删除桥接回原节点（原节点 onclick 由 renderEntryDetail 按当前条目闭包设置） */
-      Array.prototype.forEach.call(root.querySelectorAll('[data-act="eedit"]'),function(b){
-        b.onclick=function(){ bridge("#wsd-edit"); };
-      });
-      Array.prototype.forEach.call(root.querySelectorAll('[data-act="edel"]'),function(b){
-        b.onclick=function(){ bridge("#wsd-del"); };
-      });
+      /* v1.27：「⋯」点开条目操作菜单（编辑/删除均 bridge 回原节点，借原闭包）；
+         stopPropagation 防止 document 外点关闭监听把刚开的菜单秒关 */
+      var moreBtn=root.querySelector('[data-act="emore"]');
+      if(moreBtn) moreBtn.onclick=function(ev){
+        ev.stopPropagation();
+        closeMMenu();
+        var m=document.createElement("div"); m.className="m-menu";
+        var we=document.createElement("button"); we.type="button"; we.textContent="✎ 编辑条目";
+        we.addEventListener("click",function(e2){
+          e2.stopPropagation(); closeMMenu(); bridge("#wsd-edit");
+        });
+        var wd=document.createElement("button"); wd.type="button"; wd.className="danger"; wd.textContent="✕ 删除条目";
+        wd.addEventListener("click",function(e2){
+          e2.stopPropagation(); closeMMenu(); bridge("#wsd-del");
+        });
+        m.appendChild(we); m.appendChild(wd);
+        root.appendChild(m);
+        var r=this.getBoundingClientRect();
+        m.style.top=Math.max(12, r.top-96)+"px";
+        m.style.right=Math.max(10, window.innerWidth-r.right)+"px";
+      };
     }
 
     function renderForum(){
