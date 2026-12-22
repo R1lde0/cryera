@@ -1312,11 +1312,12 @@
     #m-root .md-nav .b1{background:var(--m-accent); color:#fff; border:1px solid var(--m-accent)}
     #m-root .md-nav .b2{border:1px solid var(--m-accent); color:var(--m-accent); background:transparent}
     #m-root .md-nav .b2[disabled]{opacity:.35}
-    /* v1.27：条目详情操作钮改为右下角单「⋯」（点开菜单：编辑/删除）——并排按钮易误触（用户拍板） */
+    /* v1.28：⋯ 钮改用 CSS 画点（字符受基线影响会偏，实测低 ~2px；CSS 点跨设备恒居中） */
     #m-root .md-more{position:fixed; right:16px; bottom:64px; width:40px; height:40px; border-radius:50%;
       background:var(--m-paper); color:var(--m-accent); border:1px solid var(--m-accent);
-      font-family:var(--font-mono); font-size:18px; line-height:1; letter-spacing:.02em;
-      box-shadow:0 4px 14px rgba(10,16,50,.3); z-index:6; padding-bottom:4px}
+      display:flex; align-items:center; justify-content:center; gap:3px; padding:0;
+      box-shadow:0 4px 14px rgba(10,16,50,.3); z-index:6}
+    #m-root .md-more i{width:4px; height:4px; border-radius:50%; background:var(--m-accent); flex:none}
     /* —— 讨论区：话题卡列表（远征档案配色）—— */
     #m-root .mf-new{font-family:var(--font-mono); font-size:10px; background:var(--m-accent); color:#fff;
       border-radius:999px; padding:7px 12px; flex:none; letter-spacing:.06em}
@@ -5806,7 +5807,7 @@
       /* v1.27：操作入口改为右下角单「⋯」钮（无编辑权时不渲染），显隐跟随桌面 wsd-actions */
       var wsdA=$("#wsd-actions");
       if(wsdA && !wsdA.hidden){
-        h+='<button type="button" class="md-more" data-act="emore" aria-label="条目操作">⋯</button>';
+        h+='<button type="button" class="md-more" data-act="emore" aria-label="条目操作"><i></i><i></i><i></i></button>';
       }
       /* 翻页：在当前过滤列表内找相邻条目 */
       var items=readItems();
