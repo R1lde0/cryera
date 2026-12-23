@@ -1538,6 +1538,109 @@
   .rail .rl-theme.on{color:var(--accent)}
   /* ---- 弹窗与表格等桌面组件随主题自然走变量，无需额外覆盖 ---- */
 }
+/* ================================================================
+   v1.32：桌面端全站焕新——卷内浏览/条目详情/讨论区/话题页/
+   时间线/工具条/弹窗全部纳入档案局语汇。
+   全部规则仍锁在 ≥1100px；配色一律走主题变量（纸面/夜巡三态）。
+   ================================================================ */
+@media(min-width:1100px){
+  /* ---- 全局：纸面点阵底纹 + 细节 ---- */
+  html[data-theme="light"] body{
+    background-image:radial-gradient(rgba(74,127,165,.07) 1px,transparent 1.4px);
+    background-size:26px 26px}
+  html[data-theme="dark"] body{
+    background-image:radial-gradient(rgba(233,237,239,.05) 1px,transparent 1.4px);
+    background-size:26px 26px}
+  ::selection{background:var(--accent-soft); color:var(--fg)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:var(--border-2); border-radius:8px; border:2px solid var(--bg)}
+  ::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---- 刊头与工具条 ---- */
+  .eyebrow{color:var(--accent); letter-spacing:.3em}
+  .meta-row{font-family:var(--font-mono); font-size:11px; letter-spacing:.08em; color:var(--fg-3)}
+  .btn{border-radius:8px; letter-spacing:.04em; transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.primary{box-shadow:0 2px 10px rgba(74,127,165,.22)}
+  html[data-theme="dark"] .btn.primary{box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .forum-link,.backbtn{font-family:var(--font-mono); font-size:12px; letter-spacing:.1em}
+  .tabs button{border-radius:8px; font-size:12.5px}
+  .tabs button.on{background:var(--accent-soft); color:var(--accent); border-color:transparent}
+  .search input{border-radius:8px}
+  .world-select select{border-radius:8px}
+
+  /* ---- 卷内左浏览卡：蓝编号条 + 条目纸卡 ---- */
+  .ws-browse{position:relative; overflow:hidden; border-radius:12px}
+  .ws-browse::before{content:""; position:absolute; left:0; top:0; right:0; height:4px; z-index:1;
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 34%,transparent 78%)}
+  .wsb-head h2{font-family:var(--font-serif); letter-spacing:.06em}
+  .wsb-code{font-family:var(--font-mono); color:var(--accent); letter-spacing:.14em}
+  .wsb-chip{border-radius:7px; transition:border-color .15s,color .15s,background .15s}
+  .wsb-chip.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
+  .wsb-item{border-radius:10px; position:relative; transition:border-color .15s,transform .15s,box-shadow .15s}
+  .wsb-item::before{content:""; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:3px;
+    background:var(--accent); opacity:0; transition:opacity .15s}
+  .wsb-item:hover{border-color:var(--accent); transform:translateX(2px); box-shadow:0 4px 14px rgba(0,0,0,.06)}
+  html[data-theme="dark"] .wsb-item:hover{box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .wsb-item:hover::before,.wsb-item.sel::before{opacity:1}
+  .wsb-item.sel{border-color:var(--accent)}
+  .wsb-item .wsb-cat{font-family:var(--font-mono); font-size:10px; letter-spacing:.14em; color:var(--accent)}
+  .wsb-item h4{font-weight:600; letter-spacing:.02em}
+  .wsb-item p{color:var(--fg-2); font-size:12.5px; line-height:1.6}
+  .wsb-foot button{font-family:var(--font-mono); font-size:12px; letter-spacing:.1em}
+
+  /* ---- 右详情：档案页语汇 ---- */
+  .ws-detail{border-radius:12px; position:relative; overflow:hidden}
+  .ws-detail::before{content:""; position:absolute; left:0; top:0; right:0; height:4px;
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 34%,transparent 78%)}
+  .wsd-bread{font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; color:var(--fg-3)}
+  .wsd-no{font-family:var(--font-mono); color:var(--accent); letter-spacing:.12em}
+  .wsd-title{font-family:var(--font-serif); font-size:26px; font-weight:700; letter-spacing:.04em}
+  .wsd-title::after{content:""; display:block; width:64px; height:3px; margin-top:10px; border-radius:2px;
+    background:linear-gradient(90deg,var(--accent),transparent)}
+  .tag{border-radius:7px}
+  .cmt-head{font-family:var(--font-mono); font-size:11px; letter-spacing:.2em; color:var(--fg-3)}
+  .wsd-nav button{border-radius:8px; font-family:var(--font-mono); font-size:12px}
+
+  /* ---- 讨论区：话题卡 ---- */
+  .thread{border-radius:10px; position:relative; overflow:hidden;
+    transition:border-color .15s,box-shadow .15s,transform .15s}
+  .thread::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent);
+    opacity:0; transition:opacity .15s}
+  .thread:hover{border-color:var(--accent); box-shadow:0 4px 16px rgba(0,0,0,.07); transform:translateY(-1px)}
+  html[data-theme="dark"] .thread:hover{box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  .thread:hover::before,.thread.vt-on::before{opacity:1}
+  .thread.vt-on{border-color:var(--accent)}
+  .thread h4{font-weight:600; letter-spacing:.02em}
+  .tmeta{font-family:var(--font-mono); font-size:11px; letter-spacing:.05em}
+  .t-chip{border-radius:6px; font-family:var(--font-mono); font-size:10.5px}
+
+  /* ---- 话题页：卷宗纸面 ---- */
+  .ts-page{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:26px 30px;
+    box-shadow:0 10px 30px rgba(0,0,0,.05)}
+  html[data-theme="dark"] .ts-page{box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  #td-title{font-family:var(--font-serif); font-size:24px; font-weight:700; letter-spacing:.04em}
+  .reply{border-radius:10px}
+  .reply .cmt-top .when{font-family:var(--font-mono); font-size:10.5px}
+  .quote-bar{border-left-color:var(--accent)}
+  .quote-bar .q-who{color:var(--accent)}
+  .ts-editor{border-radius:12px 12px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.08)}
+  html[data-theme="dark"] .ts-editor{box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+
+  /* ---- 时间线 ---- */
+  .tl-item .era{font-family:var(--font-mono); letter-spacing:.12em; color:var(--accent)}
+  .tl-item h4{font-weight:600}
+
+  /* ---- rail / 悬浮件 / 弹窗 ---- */
+  .rail{border-right:1px solid var(--border)}
+  .userchip{border-radius:8px}
+  .popmenu{border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.14)}
+  .lock-inner{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:26px 28px;
+    box-shadow:0 14px 40px rgba(0,0,0,.1)}
+  html[data-theme="dark"] .lock-inner{box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .empty{background:var(--surface); border:1px dashed var(--border-2); border-radius:12px}
+}
 </style>
 </head>
 <body>
@@ -2238,11 +2341,9 @@ window.DeskLoader=(function(){
     'background:none;border-bottom:1px dashed #3a3f46;padding:2px 4px}'+
     '#desk-loader .dl-recall:hover{color:#4d7cff;border-color:#4d7cff}'+
     '#desk-loader .dl-recall.show{display:inline-block;animation:dlIn .2s forwards}'+
-    /* 掀开离场：整体上滑 */
-    '#desk-loader.out .dl-stage,#desk-loader.out .dl-pwrap,#desk-loader.out .dl-corner,#desk-loader.out .dl-wm,'+
-    '#desk-loader.out .dl-pop,#desk-loader.out .dl-recall{transform:translateY(-103%);transition:transform .55s cubic-bezier(.6,0,.3,1)}'+
-    '#desk-loader.out .dl-stage{transform:translate(-50%,-152%)}'+
-    '#desk-loader.out .dl-recall{transform:translate(-50%,-103%)}';
+    /* 掀开离场：横向掀幕（整屏向右收起，不上滑） */
+    '#desk-loader.out{animation:dlWipe .55s cubic-bezier(.65,0,.35,1) .05s forwards}'+
+    '@keyframes dlWipe{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 100% 0 0)}}';
 
   var LINES=[
     {t:'> 建立链路 ARCHIVE-NODE …… <span class="ok">OK</span>',d:0},
