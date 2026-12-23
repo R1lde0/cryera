@@ -1663,7 +1663,7 @@
   .toolbar{position:sticky; top:var(--dt-top); z-index:40;
     background:var(--bg); border-bottom:1px solid var(--border)}
   /* 账号芯片：保留原组件（菜单依赖它），挪到顶栏右侧 */
-  body>.topright{position:fixed; top:12px; right:24px; bottom:auto; left:auto;
+  body>.topright{position:fixed; top:12px; right:10px; bottom:auto; left:auto;
     width:auto; display:flex; z-index:62}
   /* 悬浮加号：右下角，避开状态栏 */
   .home-fabwrap{right:24px; bottom:calc(var(--dt-foot) + 18px)}
@@ -1672,9 +1672,10 @@
   .dt-top{position:fixed; top:0; left:0; right:0; height:var(--dt-top); z-index:60;
     display:flex; align-items:center; gap:22px; padding:0 24px;
     background:var(--bg); border-bottom:1px solid var(--border)}
-  .dt-wordmark{color:var(--fg-3); font:12px var(--font-mono); letter-spacing:.14em; white-space:nowrap}
+  .dt-wordmark{margin-left:calc(var(--dt-nav) + 30px); color:var(--fg-3);
+    font:12px var(--font-mono); letter-spacing:.14em; white-space:nowrap}
   .dt-wordmark b{color:var(--fg); font-weight:600}
-  .dt-right{display:flex; align-items:center; gap:16px; margin-left:auto; padding-right:132px;
+  .dt-right{display:flex; align-items:center; gap:16px; margin-left:auto; padding-right:78px;
     color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.1em}
   .dt-pass{border:1px solid var(--border); padding:5px 13px; color:var(--fg); cursor:default}
   .dt-theme{border:1px solid var(--border); border-radius:50%; width:27px; height:27px;
@@ -1774,11 +1775,11 @@
     font-size:13px; z-index:1; margin-bottom:10px}
   .dh-art .yg-root.is-active .yg-stage-wrap{transform:translate(-5.6vw,-1vh)}
   .dh-art .yg-poetry-zone{display:none}
-  .dh-art .yg-hud-top{justify-content:flex-end; position:absolute; top:0; right:10px; left:auto; z-index:3}
+  .dh-art .yg-hud-top{justify-content:flex-end; position:absolute; top:0; right:-26px; left:auto; z-index:3}
   .dh-art .yg-hud-bottom{position:absolute; left:4px; right:4px; bottom:0;
     justify-content:flex-start; gap:26px; border-top:0; padding-top:0}
   .dh-art .yg-hud-bottom .yg-meta-col{flex-direction:row; align-items:baseline; gap:10px}
-  .dh-art .yg-spine-right{position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:3}
+  .dh-art .yg-spine-right{position:absolute; right:-34px; top:50%; transform:translateY(-50%); z-index:3}
 
 }
 .yg-root{max-width:none;width:min(966px,100%,calc(100vh - 200px));font-size:13px;z-index:1;margin-bottom:10px}
