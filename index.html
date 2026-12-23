@@ -3460,6 +3460,7 @@ window.DeskLoader=(function(){
         <button class="btn primary" id="thread-new">＋ 发新话题</button>
       </div>
       <div id="forum-list"></div>
+      <div class="fdesk" id="forum-desk"></div>
     </section>
     <section class="view" id="view-thread" hidden>
       <div class="ts-head">
@@ -3617,6 +3618,43 @@ window.DeskLoader=(function(){
     <div class="wk-new-foot">
       <button type="button" class="wk-new-cancel" id="wk-new-cancel">取消</button>
       <button type="button" class="wk-new-go" id="wk-new-go">继续</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="ms-story-dlg">
+  <div class="wk-new-card">
+    <div class="wk-new-art"></div>
+    <div class="wk-new-label">＋ NEW STORY</div>
+    <div class="wk-new-title">新建故事</div>
+    <div class="ms-form">
+      <label>故事名称</label>
+      <input id="ms-name" maxlength="40" placeholder="例如：环之维护日志">
+      <label>所属世界观</label>
+      <select id="ms-world" class="wk-new-sel"></select>
+      <label>一句话简介</label>
+      <textarea id="ms-desc" rows="3" placeholder="这个故事讲什么"></textarea>
+    </div>
+    <div class="wk-new-foot">
+      <button type="button" class="wk-new-cancel" id="ms-story-cancel">取消</button>
+      <button type="button" class="wk-new-go" id="ms-story-go">继续</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="ms-ch-dlg">
+  <div class="wk-new-card">
+    <div class="wk-new-label">＋ NEW CHAPTER</div>
+    <div class="wk-new-title">新建章节</div>
+    <div class="ms-form">
+      <label>章节标题</label>
+      <input id="ms-ch-title" maxlength="60" placeholder="第一章 · 开端">
+      <label>正文（空行分段）</label>
+      <textarea id="ms-ch-body" rows="9" placeholder="写下这一章……"></textarea>
+    </div>
+    <div class="wk-new-foot">
+      <button type="button" class="wk-new-cancel" id="ms-ch-cancel">取消</button>
+      <button type="button" class="wk-new-go" id="ms-ch-go">存入本章</button>
     </div>
   </div>
 </dialog>
@@ -4232,7 +4270,7 @@ window.DeskLoader=(function(){
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
-    if(!canEdit()){ needLogin("登录后才能编辑"); return; }
+    if(!canEdit()) return; /* 渲染路径：静默返回，不弹登录卡（访客本就看不到菜单项） */
     function item(label,fn,cls){
       var b=document.createElement("button");
       if(cls) b.className=cls;
@@ -6024,6 +6062,71 @@ window.DeskLoader=(function(){
       },
       function(){ b.textContent="🎤 录音"; });
   };
+  /* —— 论坛桌面版式：左「最新话题」+ 右卡片网格（守夜人论坛式，仅 ≥1100px） —— */
+  var fd={q:"", sort:"active", list:[]};
+  function fdWhen(d){ var x=d.slice(0,10); return x; }
+  function fdReplies(t){ return (t.posts&&t.posts[0]&&t.posts[0].count)||0; }
+  function fdChips(t){
+    var out="";
+    if(t.pinned) out+='<span class="fd-chip hot">置顶</span>';
+    (t.tags||[]).slice(0,2).forEach(function(x){ out+='<span class="fd-chip">'+esc(x)+"</span>"; });
+    return out||'<span class="fd-chip">话题</span>';
+  }
+  function renderForumDesk(list){
+    var desk=$("forum-desk"); if(!desk) return;
+    fd.list=list||[];
+    var items=fd.list.slice();
+    var sq=fd.q.trim().toLowerCase();
+    if(sq) items=items.filter(function(t){
+      return ([t.title,t.nickname,(t.tags||[]).join(" ")].join(" ").toLowerCase().indexOf(sq)>=0);
+    });
+    if(fd.sort==="created") items.sort(function(a,b){ return String(b.created_at||"").localeCompare(String(a.created_at||"")); });
+    else if(fd.sort==="replies") items.sort(function(a,b){ return fdReplies(b)-fdReplies(a); });
+    else items.sort(function(a,b){ return String(b.bumped_at||"").localeCompare(String(a.bumped_at||"")); });
+    var recent=items.slice(0,6);
+    var h='<div class="fd-wrap">';
+    h+='<div class="fd-toolbar">'+
+       '<button class="fd-back" id="fd-back">‹ 目录</button>'+
+       '<input class="fd-q" id="fd-q" type="search" placeholder="搜索话题 / 作者 / 标签" value="'+esc(fd.q)+'" autocomplete="off">'+
+       '<select class="fd-sort" id="fd-sort">'+
+         '<option value="active"'+(fd.sort==="active"?" selected":"")+'>最新活跃</option>'+
+         '<option value="created"'+(fd.sort==="created"?" selected":"")+'>最新创建</option>'+
+         '<option value="replies"'+(fd.sort==="replies"?" selected":"")+'>回复最多</option>'+
+       '</select>'+
+       '<span class="fd-count">共 '+items.length+' 个话题</span>'+
+       '<button class="fd-new" id="fd-new">＋ 发新话题</button>'+
+       '</div>';
+    h+='<div class="fd-body">';
+    /* 左栏：最新话题 */
+    h+='<aside class="fd-side"><div class="fd-side-h">最新话题<span>RECENT</span></div><div class="fd-side-list">';
+    if(!recent.length) h+='<div class="fd-side-empty">暂无话题</div>';
+    recent.forEach(function(t,i){
+      h+='<div class="fd-side-row" data-tid="'+esc(t.id)+'"><span class="fd-side-no">'+String(i+1).padStart(2,"0")+'</span>'+
+         '<span class="fd-side-nm">'+esc(t.title||"")+'</span>'+
+         '<span class="fd-side-meta">'+esc(fdWhen(t.bumped_at||t.created_at||""))+' · '+fdReplies(t)+' 回</span></div>';
+    });
+    h+='</div>';
+    h+='<div class="fd-side-note">点话题卡进入卷宗讨论区 · 按住拖动查看更多</div></aside>';
+    /* 右栏：卡片网格 */
+    h+='<div class="fd-grid">';
+    if(!items.length) h+='<div class="fd-empty">'+(sq?"没有匹配的话题":"还没有话题——点上方「＋ 发新话题」起个头")+"</div>";
+    items.forEach(function(t){
+      h+='<div class="fd-card" data-tid="'+esc(t.id)+'">'+
+         '<div class="fd-chips">'+fdChips(t)+'</div>'+
+         '<h4>'+esc(t.title||"")+'</h4>'+
+         '<div class="fd-meta"><span>'+esc(t.nickname||"")+' · '+esc(fdWhen(t.bumped_at||t.created_at||""))+"</span>"+
+         '<span>'+fdReplies(t)+' 回复</span></div></div>';
+    });
+    h+='</div></div></div>';
+    desk.innerHTML=h;
+    var back=$("fd-back"); if(back) back.onclick=function(){ goHome(); };
+    var q2=$("fd-q"); if(q2) q2.addEventListener("input", function(){ fd.q=q2.value; renderForumDesk(fd.list); });
+    var s2=$("fd-sort"); if(s2) s2.addEventListener("change", function(){ fd.sort=s2.value; renderForumDesk(fd.list); });
+    var nw=$("fd-new"); if(nw) nw.onclick=function(){ $("thread-new").click(); };
+    desk.querySelectorAll("[data-tid]").forEach(function(el){
+      el.onclick=function(){ var t2=$('forum-list .thread[data-tid="'+el.getAttribute("data-tid")+'"]')||$("forum-list"); openThread(el.getAttribute("data-tid")); };
+    });
+  }
   function renderForum(){
     if(state.viewForum!=="forum") return;
     var sy=window.scrollY; /* 重建列表后恢复滚动位置，避免跳动 */
@@ -6072,6 +6175,7 @@ window.DeskLoader=(function(){
         d.onclick=function(){ openThread(t.id); };
         box.appendChild(d);
       });
+      try{ if(window.matchMedia && matchMedia("(min-width:1100px)").matches) renderForumDesk(list); }catch(e){}
       /* 话题页里列表是隐藏的，此时绝不碰滚动位置（否则会跟发送后的自动滚底打架） */
       if(state.viewThread!=="thread" && window.scrollY!==sy) window.scrollTo(0,sy);
     }
@@ -7710,6 +7814,7 @@ window.DeskLoader=(function(){
   }
   function renderWiki(){
     if(!wiki) return;
+    if(wiki.kind==="ms"){ renderMS(); return; }
     var W=wkWorlds();
     var headEl=q("#wk-title"), subEl=q("#wk-sub"), sideH=q("#wk-side-h");
     var sideList=q("#wk-side-list"), typeSel=q("#wk-type"), statusSel=q("#wk-status"), newBtn=q("#wk-new");
@@ -7719,7 +7824,10 @@ window.DeskLoader=(function(){
     subEl.textContent= isG? "GUIDE · 站点使用手册":"SETTINGS · 全站设定词条库";
     sideH.textContent= isG? "目录":"分卷目录";
     if(isG){ wiki.gw=null; W.forEach(function(w){ if(w.name==="使用指南") wiki.gw=w; }); }
-    if(newBtn) newBtn.hidden=!!isG;
+    if(newBtn){ newBtn.hidden=!!isG; newBtn.textContent="＋ 新建词条"; newBtn.onclick=openWikiNew; }
+    if(typeSel) typeSel.style.display="";
+    if(statusSel) statusSel.style.display="";
+    var wkq=q("#wk-q"); if(wkq) wkq.placeholder="检索全部世界";
     /* —— 左栏 —— */
     sideList.innerHTML="";
     function mkSide(no, label, active, val){
@@ -7839,6 +7947,145 @@ window.DeskLoader=(function(){
     };
   }
   wireWiki();
+  /* —— 故事编纂（MANUSCRIPT）：先建故事，章节点开故事后才能建 —— */
+  var MS_KEY="cryera-stories";
+  var msList=null;
+  function msPersist(){ try{ localStorage.setItem(MS_KEY, JSON.stringify(msList||[])); }catch(e){} }
+  function openMS(){
+    setMode("");
+    try{ msList=JSON.parse(localStorage.getItem(MS_KEY)||"[]"); }catch(e){ msList=[]; }
+    if(!Array.isArray(msList)) msList=[];
+    wiki={kind:"ms", story:0, q:"", exp:{}, gw:null};
+    document.body.classList.add("wiki-open");
+    var back=q("#dh-back"); if(back) back.onclick=closeWiki;
+    renderMS();
+  }
+  function renderMS(){
+    var W=wkWorlds();
+    var headEl=q("#wk-title"), subEl=q("#wk-sub"), sideH=q("#wk-side-h");
+    var sideList=q("#wk-side-list"), typeSel=q("#wk-type"), statusSel=q("#wk-status"), qEl=q("#wk-q");
+    if(!headEl) return;
+    headEl.textContent="故事编纂";
+    subEl.textContent="MANUSCRIPT · 故事与章节";
+    sideH.textContent="作品目录";
+    if(typeSel) typeSel.style.display="none";
+    if(statusSel) statusSel.style.display="none";
+    if(qEl) qEl.placeholder="查找章节 / 正文";
+    var can=window.__cryeraCanCreate? window.__cryeraCanCreate():false;
+    var nb=q("#wk-new");
+    if(nb){ nb.hidden=!can; nb.textContent="＋ 新建故事"; nb.onclick=openMSStoryDlg; }
+    /* —— 左栏：作品目录 —— */
+    sideList.innerHTML="";
+    if(!msList.length){
+      var e0=document.createElement("div"); e0.className="wk-empty";
+      e0.textContent= can? "还没有作品——点右上「＋ 新建故事」开一篇。":"还没有作品。";
+      sideList.appendChild(e0);
+    }
+    msList.forEach(function(story,i){
+      var r=document.createElement("div"); r.className="wk-side-row"+(wiki.story===i?" on":"");
+      r.innerHTML='<span class="wk-side-no">'+String(i+1).padStart(3,"0")+'</span>'+
+        '<span class="wk-side-nm">'+wkEsc(story.name||"")+'</span>'+
+        '<span class="wk-side-ar">'+((story.chapters||[]).length)+'章</span>';
+      r.onclick=function(){ wiki.story=i; renderMS(); };
+      sideList.appendChild(r);
+    });
+    /* —— 主区：当前故事 + 章节流 —— */
+    var host=q("#wk-entries"); host.innerHTML="";
+    var st=msList[wiki.story]||null;
+    if(!st){
+      var em=document.createElement("div"); em.className="wk-empty";
+      em.textContent= can? "先建一篇故事，再在故事里写章节。":"登录后即可开始编纂。";
+      host.appendChild(em); return;
+    }
+    var head=document.createElement("div"); head.className="ms-head";
+    head.innerHTML='<h2>'+wkEsc(st.name||"")+'</h2>'+
+      '<div class="ms-meta">'+wkEsc(st.world||"")+(st.desc? " · "+wkEsc(st.desc):"")+
+      ' · 建篇 '+wkEsc(st.created||"")+" · "+((st.chapters||[]).length)+' 章</div>';
+    if(can){
+      var add=document.createElement("button"); add.className="ms-addch"; add.textContent="＋ 新建章节";
+      add.onclick=function(){ openMSChDlg(); };
+      head.appendChild(add);
+    }
+    host.appendChild(head);
+    var sq=(wiki.q||"").trim().toLowerCase();
+    var chs=(st.chapters||[]);
+    var shown=chs;
+    if(sq) shown=chs.filter(function(c){
+      return ([c.title,(c.body||[]).join(" ")].join(" ").toLowerCase().indexOf(sq)>=0);
+    });
+    if(!shown.length){
+      var em2=document.createElement("div"); em2.className="wk-empty";
+      em2.textContent= sq? "没有匹配的章节":(chs.length? "":"这一篇还没有章节——点上方「＋ 新建章节」写下第一章。");
+      host.appendChild(em2);
+      if(!chs.length && !sq) return;
+      if(sq) return;
+    }
+    shown.forEach(function(c,i){
+      var ord=chs.indexOf(c)+1;
+      var folded= wiki.exp[c.id]===false;
+      var blk=document.createElement("div"); blk.className="wk-entry"+(folded?" folded":"");
+      blk.innerHTML=
+        '<div class="wk-e-head">'+
+          '<button class="wk-e-tgl">'+(folded?"＋":"－")+'</button>'+
+          '<span class="wk-e-crumb">CH.'+String(ord).padStart(2,"0")+' / '+wkEsc(c.title||"")+'</span>'+
+          '<span class="wk-e-status">'+wkEsc(c.created||"")+"</span>"+
+        "</div>"+
+        '<h3 class="wk-e-title">'+wkEsc(c.title||"")+"</h3>"+
+        '<div class="wk-e-body">'+((c.body&&c.body.length)?
+          c.body.map(function(pp){ return "<p>"+wkEsc(pp)+"</p>"; }).join("")
+          : "<p>（暂无正文）</p>")+"</div>";
+      var tgl=blk.querySelector(".wk-e-tgl");
+      tgl.onclick=function(){ wiki.exp[c.id]=(wiki.exp[c.id]===false)? true : false; renderMS(); };
+      host.appendChild(blk);
+    });
+  }
+  function openMSStoryDlg(){
+    var can=window.__cryeraCanCreate? window.__cryeraCanCreate():false;
+    if(!can){ if(window.__cryeraNeedLogin) window.__cryeraNeedLogin("登录后才能新建故事"); return; }
+    var sel=q("#ms-world"); if(!sel) return;
+    sel.innerHTML="";
+    wkWorlds().forEach(function(w,i){
+      var op=document.createElement("option"); op.value=String(i);
+      op.textContent=(w.code||"")+" "+(w.name||"");
+      sel.appendChild(op);
+    });
+    q("#ms-name").value=""; q("#ms-desc").value="";
+    q("#ms-story-dlg").showModal();
+    setTimeout(function(){ var n=q("#ms-name"); if(n) n.focus(); },60);
+  }
+  function openMSChDlg(){
+    var can=window.__cryeraCanCreate? window.__cryeraCanCreate():false;
+    if(!can){ if(window.__cryeraNeedLogin) window.__cryeraNeedLogin("登录后才能新建章节"); return; }
+    var st=msList&&msList[wiki.story]; if(!st) return;
+    q("#ms-ch-title").value=""; q("#ms-ch-body").value="";
+    q("#ms-ch-dlg").showModal();
+    setTimeout(function(){ var n=q("#ms-ch-title"); if(n) n.focus(); },60);
+  }
+  function wireMS(){
+    var sC=q("#ms-story-cancel"); if(sC) sC.onclick=function(){ q("#ms-story-dlg").close(); };
+    var sG=q("#ms-story-go");
+    if(sG) sG.onclick=function(){
+      var name=q("#ms-name").value.trim(); if(!name) return;
+      var wi=parseInt(q("#ms-world").value,10)||0;
+      var W=wkWorlds();
+      msList.unshift({ id:"ms-"+Date.now().toString(36), name:name,
+        world:(W[wi]||{}).name||"", desc:q("#ms-desc").value.trim(),
+        created:new Date().toISOString().slice(0,10), chapters:[] });
+      msPersist(); q("#ms-story-dlg").close(); wiki.story=0; renderMS();
+    };
+    var cC=q("#ms-ch-cancel"); if(cC) cC.onclick=function(){ q("#ms-ch-dlg").close(); };
+    var cG=q("#ms-ch-go");
+    if(cG) cG.onclick=function(){
+      var t=q("#ms-ch-title").value.trim(); if(!t) return;
+      var st=msList&&msList[wiki.story]; if(!st) return;
+      (st.chapters=st.chapters||[]).push({ id:"ch-"+Date.now().toString(36), title:t,
+        body:q("#ms-ch-body").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean),
+        created:new Date().toISOString().slice(0,10) });
+      msPersist(); q("#ms-ch-dlg").close(); renderMS();
+    };
+  }
+  wireMS();
+  window.__cryeraOpenMS=openMS;
 })();
 </script>
 
@@ -7955,6 +8202,82 @@ window.DeskLoader=(function(){
   .wk-new-go:hover{opacity:.88}
 }
 </style>
+<style id="desk-v146">
+.fdesk{display:none}
+@media(min-width:1100px){
+  /* —— 论坛桌面版式 —— */
+  body.forum-open:not(.thread-open) #forum-list{display:none}
+  body.forum-open:not(.thread-open) .world-head,
+  body.forum-open:not(.thread-open) .forum-bar{display:none}
+  body.forum-open:not(.thread-open)>.frame{height:calc(100vh - var(--dt-top) - var(--dt-foot))}
+  body.forum-open:not(.thread-open) main{padding:0}
+  .fdesk{display:none}
+  body.forum-open:not(.thread-open) .fdesk{display:block; height:100%; min-height:0}
+  .fd-wrap{height:100%; min-height:0; display:flex; flex-direction:column;
+    padding:26px clamp(28px,3.6vw,60px) 24px}
+  .fd-toolbar{display:flex; align-items:center; gap:14px; padding-bottom:14px; border-bottom:1px solid var(--border)}
+  .fd-back{border:0; background:none; color:var(--fg-3); font:12.5px var(--font-sans); cursor:pointer; padding:4px 2px}
+  .fd-back:hover{color:var(--fg)}
+  .fd-q{flex:1 1 200px; min-width:0; border:0; border-bottom:1px solid var(--border); background:none;
+    padding:8px 2px; font:13px var(--font-sans); color:var(--fg); outline:none}
+  .fd-q:focus{border-color:var(--accent)}
+  .fd-q::placeholder{color:var(--fg-3)}
+  .fd-sort{border:0; border-bottom:1px solid var(--border); background:none; color:var(--fg-2);
+    font:12.5px var(--font-sans); padding:8px 2px; cursor:pointer; outline:none}
+  .fd-count{font:11px var(--font-mono); letter-spacing:.1em; color:var(--fg-3); white-space:nowrap}
+  .fd-new{border:1px solid var(--fg); background:var(--fg); color:var(--bg); padding:9px 16px;
+    font:600 12.5px var(--font-sans); letter-spacing:.06em; cursor:pointer; white-space:nowrap}
+  .fd-new:hover{opacity:.88}
+  .fd-body{flex:1; min-height:0; display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr);
+    gap:clamp(24px,3vw,52px); padding-top:20px; overflow:hidden}
+  .fd-side{min-height:0; display:flex; flex-direction:column}
+  .fd-side-h{font:600 13.5px var(--font-serif); letter-spacing:.24em; padding-bottom:10px;
+    border-bottom:1px solid var(--border); margin-bottom:4px}
+  .fd-side-h span{font:9px var(--font-mono); letter-spacing:.26em; color:var(--fg-3); margin-left:10px}
+  .fd-side-list{flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .fd-side-row{display:block; padding:10px 2px; border-bottom:1px solid var(--border); cursor:pointer}
+  .fd-side-row:hover{background:var(--surface-2)}
+  .fd-side-no{font:9.5px var(--font-mono); letter-spacing:.14em; color:var(--fg-3); margin-right:8px}
+  .fd-side-nm{display:block; font:400 14px/1.5 var(--font-serif); letter-spacing:.04em; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap}
+  .fd-side-row:hover .fd-side-nm{color:var(--accent)}
+  .fd-side-meta{display:block; font:10px var(--font-mono); letter-spacing:.08em; color:var(--fg-3); margin-top:2px}
+  .fd-side-empty{color:var(--fg-3); font:12.5px var(--font-sans); padding:16px 0}
+  .fd-side-note{padding-top:12px; font:10px var(--font-mono); letter-spacing:.14em; color:var(--fg-3)}
+  .fd-grid{min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px; align-content:start; padding:2px 4px 30px;
+    scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .fd-empty{grid-column:1/-1; color:var(--fg-3); font:13px var(--font-sans); padding:40px 0}
+  .fd-card{background:linear-gradient(135deg, #2c56c8 0%, #1c3d9c 100%); color:#f0f3fc;
+    border-radius:12px; padding:16px 18px 13px; cursor:pointer; min-height:118px;
+    display:flex; flex-direction:column; gap:9px; transition:transform .18s, box-shadow .18s}
+  .fd-card:hover{transform:translateY(-2px); box-shadow:0 12px 26px rgba(30,70,190,.35)}
+  .fd-chips{display:flex; gap:6px; flex-wrap:wrap}
+  .fd-chip{font:9.5px var(--font-mono); letter-spacing:.14em; padding:3px 9px;
+    border:1px solid rgba(255,255,255,.45); border-radius:999px; color:rgba(255,255,255,.88)}
+  .fd-chip.hot{background:rgba(255,255,255,.18); border-color:transparent; color:#fff}
+  .fd-card h4{margin:0; font:600 18px/1.45 var(--font-serif); letter-spacing:.04em; color:#fff;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .fd-meta{margin-top:auto; display:flex; justify-content:space-between; gap:10px;
+    font:10px var(--font-mono); letter-spacing:.1em; color:rgba(255,255,255,.72)}
+
+  /* —— 故事编纂 —— */
+  .ms-head{padding:4px 0 14px; border-bottom:1px solid var(--border); position:relative}
+  .ms-head h2{margin:0; font:600 26px/1.3 var(--font-serif); letter-spacing:.12em}
+  .ms-meta{margin-top:8px; font:11.5px var(--font-sans); letter-spacing:.04em; color:var(--fg-3); max-width:64ch}
+  .ms-addch{position:absolute; right:0; top:6px; border:1px solid var(--fg); background:var(--fg);
+    color:var(--bg); padding:9px 16px; font:600 12.5px var(--font-sans); letter-spacing:.06em; cursor:pointer}
+  .ms-addch:hover{opacity:.88}
+  .ms-form{margin:14px 24px 0; display:flex; flex-direction:column}
+  .ms-form label{font:10px var(--font-mono); letter-spacing:.22em; color:var(--fg-3); margin:12px 0 6px}
+  .ms-form input, .ms-form textarea{
+    width:100%; border:1px solid var(--border-2); background:var(--surface-2); color:var(--fg);
+    font:13.5px/1.7 var(--font-sans); padding:9px 12px; outline:none; resize:vertical;
+    font-family:var(--font-sans)}
+  .ms-form input:focus, .ms-form textarea:focus{border-color:var(--accent); background:var(--surface)}
+  .ms-form ::placeholder{color:var(--fg-3)}
+}
+</style>
 <script id="desk-frame-js">
 /* 桌面整页框架（v1.35）：顶栏 / 左侧导航 / 状态栏 */
 (function(){
@@ -7980,6 +8303,7 @@ window.DeskLoader=(function(){
       return;
     }
     if(name==="write"){
+      if(window.__cryeraOpenMS){ window.__cryeraOpenMS(); document.body.classList.add("dh-write"); return; }
       var box=q("#dh-empty");
       if(box) box.innerHTML='<h3>写作<span>WRITING DESK</span></h3><p>写作台正在搭建中。</p>';
       if(window.__deskHomeSetMode) window.__deskHomeSetMode("dh-empty");
