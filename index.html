@@ -1642,6 +1642,477 @@
   .empty{background:var(--surface); border:1px dashed var(--border-2); border-radius:12px}
 }
 </style>
+<style id="desk-home">
+/* 桌面主页重排 v1.34：目录式主页 + 实时潮汐盘。
+   潮汐盘组件由原作者 yd 分享并明确允许二改，此处仅替换文案与配色语言。 */
+
+@media(min-width:1100px){
+  /* —— 主页：新骨架填满卡片，隐藏旧刊头/工具条 —— */
+  body.desk-home>.frame{height:calc(100vh - 24px)}
+  body.desk-home>.frame>main{flex:1;min-height:0;padding:0}
+  body.desk-home main .wrap{max-width:none;padding:0;height:100%}
+  body.desk-home header,
+  body.desk-home .draftbar,
+  body.desk-home .toolbar{display:none}
+  body.dh-list .toolbar,
+  body.dh-empty .toolbar{display:block}
+  body.desk-home .home-actions,
+  body.desk-home .home-grid{display:none}
+  body.dh-list .home-actions{display:flex}
+  body.dh-list .home-grid{display:grid}
+  body.dh-empty .home-actions,
+  body.dh-empty .home-grid{display:none}
+
+  /* —— 左栏：站名 + 英文 + 栏目索引 —— */
+  .dh{display:none}
+  body.desk-home:not(.dh-list):not(.dh-empty) .dh{
+    display:grid; grid-template-columns:minmax(330px,30%) minmax(0,1fr);
+    height:100%; overflow:hidden}
+  .dh-copy{padding:clamp(56px,12vh,132px) clamp(28px,3.6vw,60px) 24px;
+    display:flex; flex-direction:column; min-width:0; overflow:auto}
+  body.desk-home:not(.dh-list):not(.dh-empty) .dh-title{
+    font:700 clamp(48px,4.6vw,74px)/1 var(--font-serif); letter-spacing:.04em; font-weight:700}
+  .dh-en{margin-top:16px; font:12.5px var(--font-mono); letter-spacing:.46em; color:var(--fg-3)}
+  .dh-index{margin-top:clamp(22px,3.6vh,48px); border-top:1px solid var(--border)}
+  .dh-row{display:grid; grid-template-columns:8px 26px minmax(0,1fr) auto 15px; align-items:center; gap:11px;
+    padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer}
+  .dh-row .dot{width:4px;height:4px;border-radius:50%;background:var(--fg-3);transition:.2s}
+  .dh-row:hover .dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .dh-row .no{color:var(--fg-3);font-size:10px}
+  .dh-row .nm{font:500 16px/1.35 var(--font-serif); letter-spacing:.1em; white-space:nowrap; transition:color .2s}
+  .dh-row:hover .nm{color:var(--accent)}
+  .dh-row .en{font-size:9.5px; letter-spacing:.22em; color:var(--fg-3); white-space:nowrap}
+  .dh-row .ar{font-size:11.5px; color:var(--fg-3); transition:.2s}
+  .dh-row:hover .ar{color:var(--accent); transform:translate(2px,-2px)}
+  .dh-back{display:none; align-items:center; gap:6px; margin:22px 0 14px;
+    border:1px solid var(--border); background:none; color:var(--fg-2);
+    padding:7px 14px; font:12px var(--font-mono); cursor:pointer}
+  body.dh-list .dh-back, body.dh-empty .dh-back{display:inline-flex}
+  .dh-back:hover{border-color:var(--accent); color:var(--accent)}
+  .dh-empty{display:none; padding:46px 0; color:var(--fg-3); font:13.5px var(--font-sans)}
+  body.dh-empty .dh-empty{display:block}
+  .dh-empty h3{font:600 22px/1.4 var(--font-serif); letter-spacing:.08em; color:var(--fg); margin-bottom:10px}
+  .dh-empty h3 span{font:11px var(--font-mono); letter-spacing:.3em; color:var(--fg-3); margin-left:12px}
+
+  /* —— 右栏：实时潮汐盘（透明底压版） —— */
+  .dh-art{position:relative; min-height:0; overflow:visible;
+    display:flex; align-items:center; justify-content:center}
+  .dh-art .yg-root{max-width:none; width:min(966px,100%,calc(100vh - 200px));
+    font-size:13px; z-index:1; margin-bottom:10px}
+  .dh-art .yg-root.is-active .yg-stage-wrap{transform:translate(-5.6vw,-1vh)}
+  .dh-art .yg-poetry-zone{display:none}
+  .dh-art .yg-hud-top{justify-content:flex-end; position:absolute; top:0; right:10px; left:auto; z-index:3}
+  .dh-art .yg-hud-bottom{position:absolute; left:4px; right:4px; bottom:0;
+    justify-content:flex-start; gap:26px; border-top:0; padding-top:0}
+  .dh-art .yg-hud-bottom .yg-meta-col{flex-direction:row; align-items:baseline; gap:10px}
+  .dh-art .yg-spine-right{position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:3}
+
+  /* —— 底部状态条（桌面主页专属） —— */
+  .dh-status{display:none}
+  body.desk-home:not(.dh-list):not(.dh-empty) .dh-status{
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+    padding:12px clamp(28px,3.6vw,60px); border-top:1px solid var(--border);
+    color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.08em}
+  .dh-status .ok{color:var(--ok,#4fd39a)}
+  .dh-status .ts{font-variant-numeric:tabular-nums}
+}
+.yg-root{max-width:none;width:min(966px,100%,calc(100vh - 200px));font-size:13px;z-index:1;margin-bottom:10px}
+/* 只把时钟本体放大并移到标注位置 */
+.visual .yg-root.is-active .yg-stage-wrap{transform:translate(-5.6vw,-1vh)}
+/* 下面那段落案文案不要了，位置也放开 */
+.visual .yg-poetry-zone{display:none}
+.visual .yg-hud-top{justify-content:flex-end;position:absolute;top:0;right:10px;left:auto;z-index:3}
+.visual .yg-hud-bottom{position:absolute;left:4px;right:4px;bottom:0;justify-content:flex-start;gap:26px;border-top:0;padding-top:0}
+.visual .yg-hud-bottom .yg-meta-col{flex-direction:row;align-items:baseline;gap:10px}
+.visual .yg-hint-btn{margin-left:auto}
+.yg-root{
+  --yg-main: #a5b4c8;
+  --yg-accent: #d4c5a9;
+  --yg-white-90: rgba(240, 245, 255, 0.92);
+  --yg-white-60: rgba(210, 222, 238, 0.62);
+  --yg-white-30: rgba(165, 180, 200, 0.32);
+  --yg-white-12: rgba(165, 180, 200, 0.14);
+  --yg-white-05: rgba(255, 255, 255, 0.05);
+
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 20px 12px 24px !important;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  color: var(--yg-white-90);
+  font-family: "Noto Serif SC","Songti SC","Microsoft YaHei",serif;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 72%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* 银河星云光晕底（零边框、纯氛围层） */
+.yg-nebula{
+  position: absolute;
+  inset: 10% 5%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 65% 32% at 52% 46%, rgba(165, 180, 200, 0.16), transparent 75%),
+    radial-gradient(circle at 48% 46%, rgba(212, 197, 169, 0.12), transparent 45%);
+  transform: rotate(-24deg);
+  filter: blur(18px);
+}
+/* 星空粒子层与流星 */
+.yg-stars, .yg-meteors{
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.yg-star{
+  position: absolute;
+  border-radius: 50%;
+  background: var(--yg-white-90);
+  animation: yg-twinkle 3.6s ease-in-out infinite alternate;
+}
+@keyframes yg-twinkle{
+  0% { opacity: 0.15; transform: scale(0.8); }
+  100% { opacity: 0.9; transform: scale(1.2); }
+}
+.yg-meteor{
+  position: absolute;
+  width: 96px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--yg-accent), rgba(255,255,255,0.4) 35%, transparent);
+  transform: rotate(-32deg) translateX(120px);
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--yg-accent));
+  animation: yg-shoot 7.5s cubic-bezier(.2,.8,.2,1) infinite;
+}
+.yg-meteor:nth-child(2){
+  top: 62% !important;
+  left: 68% !important;
+  width: 72px;
+  animation-delay: 3.8s;
+  animation-duration: 8.5s;
+}
+@keyframes yg-shoot{
+  0% { opacity: 0; transform: rotate(-32deg) translateX(120px); }
+  6% { opacity: 0.95; }
+  16%, 100% { opacity: 0; transform: rotate(-32deg) translateX(-280px); }
+}
+/* 顶部星历四角元数据 */
+.yg-hud-top{
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 4px;
+}
+.yg-meta-col{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.yg-meta-label{
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--yg-white-30);
+  text-transform: uppercase;
+}
+.yg-meta-val{
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--yg-white-60);
+  font-variant-numeric: tabular-nums;
+}
+.yg-meta-accent{
+  color: var(--yg-accent);
+}
+/* 幽灵背景大字 */
+.yg-ghost-word{
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 56px;
+  letter-spacing: 8px;
+  color: var(--yg-white-05);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 1;
+}
+/* 书脊竖排装饰字 */
+.yg-spine-left, .yg-spine-right{
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--yg-white-30);
+  z-index: 3;
+  pointer-events: none;
+}
+.yg-spine-left{ left: 2px; }
+.yg-spine-right{ right: 2px; }
+/* 核心 3D 天体星盘舞台 */
+.yg-stage-wrap{
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  touch-action: none;
+  cursor: grab;
+}
+.yg-stage-wrap:active{
+  cursor: grabbing;
+}
+.yg-astrolabe{
+  position: relative;
+  width: 88%;
+  height: 88%;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* SVG 轨道与罗盘统一样式 */
+.yg-ring-layer{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.yg-ring-layer svg{
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* 不规则空间倾角与旋转轨迹 */
+.yg-orbit-outer{
+  transform: rotateX(58deg) rotateY(-18deg) translateZ(-12px);
+}
+.yg-orbit-outer svg{
+  animation: yg-spin-cw 48s linear infinite;
+}
+.yg-orbit-mid{
+  transform: rotateX(-52deg) rotateY(28deg) translateZ(8px);
+}
+.yg-orbit-mid svg{
+  animation: yg-spin-ccw 34s linear infinite;
+}
+.yg-orbit-inner{
+  transform: rotateX(22deg) rotateY(64deg) translateZ(18px);
+}
+.yg-orbit-inner svg{
+  animation: yg-spin-cw 26s linear infinite;
+}
+/* 罗马数字主星盘面 */
+.yg-dial-main{
+  transform: translateZ(4px);
+}
+.yg-dial-rotator{
+  transform-origin: 150px 150px;
+  animation: yg-spin-ccw 120s linear infinite;
+}
+/* 指针样式 */
+.yg-hand{
+  transform-origin: 150px 150px;
+  transition: transform 0.4s cubic-bezier(.22,1,.36,1);
+}
+.yg-hand-sec{
+  transform-origin: 150px 150px;
+  transition: none;
+}
+/* 中心可交互星核 */
+.yg-core-btn{
+  position: relative;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212,197,169,0.28) 0%, rgba(165,180,200,0.04) 70%, transparent 100%);
+  border: 1px solid rgba(212, 197, 169, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform: translateZ(26px);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+.yg-core-btn:hover{
+  transform: translateZ(32px) scale(1.08);
+  border-color: var(--yg-accent);
+}
+.yg-core-spark{
+  font-size: 16px;
+  color: var(--yg-accent);
+  line-height: 1;
+  animation: yg-pulse 3.2s ease-in-out infinite alternate;
+}
+@keyframes yg-spin-cw{ to { transform: rotate(360deg); } }
+@keyframes yg-spin-ccw{ to { transform: rotate(-360deg); } }
+@keyframes yg-pulse{
+  0% { opacity: 0.65; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+/* 仙气行草排版区（错落拼贴） */
+.yg-poetry-zone{
+  position: relative;
+  z-index: 4;
+  margin-top: -16px;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+/* 仙气潦草主标题 */
+.yg-calligraphy{
+  font-family: "Kaiti SC","STKaiti","Noto Serif SC",serif, cursive, serif;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--yg-white-90);
+  letter-spacing: 4px;
+  line-height: 1.25;
+  transform: rotate(-3deg);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+/* 英文微距诗句 */
+.yg-en-verse{
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--yg-accent);
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+/* 解构分割线 */
+.yg-divider{
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
+  color: var(--yg-white-30);
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+.yg-line-solid{
+  flex: 1;
+  max-width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--yg-white-30));
+}
+.yg-line-dashed{
+  flex: 1;
+  max-width: 64px;
+  height: 1px;
+  border-bottom: 1px dashed var(--yg-white-30);
+}
+/* 中文叙事正文 */
+.yg-prose{
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--yg-white-90);
+  max-width: 312px;
+  word-break: break-all;
+  font-weight: 300;
+  transition: opacity 0.25s ease;
+}
+/* 底部星历档案与实时跳字 */
+.yg-hud-bottom{
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--yg-white-12);
+}
+.yg-clock-digital{
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 19px;
+  letter-spacing: 2px;
+  color: var(--yg-white-90);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.yg-hint-btn{
+  background: transparent;
+  border: 1px solid var(--yg-white-12);
+  color: var(--yg-white-60);
+  font-family: ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.yg-hint-btn:hover{
+  border-color: var(--yg-accent);
+  color: var(--yg-accent);
+}
+/* 入场动效 */
+.yg-fade{
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(10px);
+  transition: opacity 0.8s cubic-bezier(.22,1,.36,1), filter 0.8s cubic-bezier(.22,1,.36,1), transform 0.8s cubic-bezier(.22,1,.36,1);
+}
+.yg-root.is-active .yg-fade{
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+html[data-theme="light"] .dh-art .yg-root [fill="rgba(240,245,255,0.78)"]{fill:rgba(28,27,23,0.78)}
+html[data-theme="light"] .dh-art .yg-root [fill="rgba(240,245,255,0.9)"]{fill:rgba(28,27,23,0.9)}
+html[data-theme="light"] .dh-art .yg-root [fill="#d4c5a9"]{fill:rgba(36,82,201,1)}
+html[data-theme="light"] .dh-art .yg-root [fill="#f0f5ff"]{fill:rgba(28,27,23,1)}
+html[data-theme="light"] .dh-art .yg-root [fill="rgba(240,245,255,0.78)"]{fill:rgba(28,27,23,0.78)}
+html[data-theme="light"] .dh-art .yg-root [fill="rgba(240,245,255,0.9)"]{fill:rgba(28,27,23,0.9)}
+html[data-theme="light"] .dh-art .yg-root [stop-color="rgba(165,180,200,0)"]{stop-color:rgba(40,39,33,0)}
+html[data-theme="light"] .dh-art .yg-root [stop-color="rgba(212,197,169,0.16)"]{stop-color:rgba(36,82,201,0.16)}
+html[data-theme="light"] .dh-art .yg-root [stroke="#d4c5a9"]{stroke:rgba(36,82,201,1)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(165,180,200,0.14)"]{stroke:rgba(40,39,33,0.14)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(165,180,200,0.18)"]{stroke:rgba(40,39,33,0.18)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(165,180,200,0.22)"]{stroke:rgba(40,39,33,0.22)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(165,180,200,0.28)"]{stroke:rgba(40,39,33,0.28)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(165,180,200,0.65)"]{stroke:rgba(40,39,33,0.65)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.1)"]{stroke:rgba(36,82,201,0.1)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.2)"]{stroke:rgba(36,82,201,0.2)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.22)"]{stroke:rgba(36,82,201,0.22)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.28)"]{stroke:rgba(36,82,201,0.28)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.32)"]{stroke:rgba(36,82,201,0.32)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.45)"]{stroke:rgba(36,82,201,0.45)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(212,197,169,0.5)"]{stroke:rgba(36,82,201,0.5)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(240,245,255,0.18)"]{stroke:rgba(28,27,23,0.18)}
+html[data-theme="light"] .dh-art .yg-root [stroke="rgba(240,245,255,0.88)"]{stroke:rgba(28,27,23,0.88)}
+html[data-theme="light"] .dh-art .yg-root{--yg-main:#3a3a33;--yg-accent:#2452c9;--yg-white-90:rgba(28,27,23,.9);--yg-white-60:rgba(28,27,23,.6);--yg-white-30:rgba(28,27,23,.34);--yg-white-12:rgba(28,27,23,.14);--yg-white-05:rgba(28,27,23,.06)}
+html[data-theme="light"] .dh-art .yg-nebula{background:radial-gradient(ellipse 65% 32% at 52% 46%, rgba(60,58,50,.10), transparent 75%),radial-gradient(circle at 48% 46%, rgba(36,82,201,.08), transparent 45%)}
+html[data-theme="light"] .dh-art .yg-core-btn{border-color:rgba(36,82,201,.35);background:radial-gradient(circle, rgba(36,82,201,.16) 0%, rgba(60,58,50,.03) 70%, transparent 100%);box-shadow:0 8px 28px rgba(40,38,32,.14)}
+</style>
+
 </head>
 <body>
 
@@ -2616,6 +3087,165 @@ window.DeskLoader=(function(){
   <div class="wrap">
     <aside id="wside" hidden></aside>
     <section class="view" id="view-home">
+      <div class="dh" id="dh">
+        <div class="dh-copy">
+          <h1 class="dh-title">灰色潮汐</h1>
+          <div class="dh-en">CRYERA ARCHIVE SYSTEM</div>
+          <div class="dh-index" id="dh-index"></div>
+        </div>
+        <div class="dh-art" id="dh-art">
+          <div class="yg-root" data-by="yd" data-kind="widget" data-name="stellar-astrolabe">
+  <div class="yg-nebula"></div>
+  <div class="yg-stars"></div>
+  <div class="yg-meteors">
+    <div class="yg-meteor" style="top:18%;left:75%"></div>
+    <div class="yg-meteor" style="top:58%;left:82%"></div>
+  </div>
+
+  
+  
+  <div class="yg-spine-right">灰潮定格 2041-08-26 17:01</div>
+
+  <!-- 顶部四角星历 -->
+  <div class="yg-hud-top yg-fade" style="transition-delay: 0.05s">
+    <div class="yg-meta-col" style="text-align: right">
+      <span class="yg-meta-label">潮位 // TIDE</span>
+      <span class="yg-meta-val yg-meta-accent" id="ygTide">+0.00 m</span>
+    </div>
+  </div>
+
+  <!-- 3D 星际罗盘与非对称轨迹线 -->
+  <div class="yg-stage-wrap yg-fade" style="transition-delay: 0.15s">
+    <div class="yg-astrolabe">
+
+      <!-- 第一层：大倾角偏心星轨（带缺口、游标、手绘毛边感） -->
+      <div class="yg-ring-layer yg-orbit-outer">
+        <svg viewBox="0 0 300 300">
+          <ellipse cx="150" cy="150" rx="142" ry="126" fill="none" stroke="rgba(165,180,200,0.22)" stroke-width="0.8" stroke-dasharray="48 12 6 8 110 18"/>
+          <circle cx="150" cy="150" r="136" fill="none" stroke="rgba(212,197,169,0.28)" stroke-width="0.6" stroke-dasharray="2 10"/>
+          <!-- 轨道环绕亮星 -->
+          <circle cx="150" cy="14" r="3" fill="#d4c5a9"/>
+          <circle cx="150" cy="14" r="7" fill="none" stroke="rgba(212,197,169,0.45)" stroke-width="0.8"/>
+          <path d="M 286 150 L 296 150 M 4 150 L 14 150" stroke="rgba(212,197,169,0.5)" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <!-- 第二层：交叉逆向椭圆罗盘轨 -->
+      <div class="yg-ring-layer yg-orbit-mid">
+        <svg viewBox="0 0 300 300">
+          <ellipse cx="150" cy="150" rx="124" ry="138" fill="none" stroke="rgba(240,245,255,0.18)" stroke-width="0.9" stroke-dasharray="80 24 12 18"/>
+          <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(212,197,169,0.2)" stroke-width="0.6" stroke-dasharray="1 6 18 6"/>
+          <!-- 游标三角与卫星节点 -->
+          <polygon points="150,28 147,35 153,35" fill="#d4c5a9" opacity="0.8"/>
+          <circle cx="262" cy="150" r="2.2" fill="#f0f5ff"/>
+        </svg>
+      </div>
+
+      <!-- 第三层：高倾角内环天球赤道线 -->
+      <div class="yg-ring-layer yg-orbit-inner">
+        <svg viewBox="0 0 300 300">
+          <circle cx="150" cy="150" r="96" fill="none" stroke="rgba(212,197,169,0.32)" stroke-width="0.75" stroke-dasharray="32 14 4 14"/>
+          <circle cx="150" cy="54" r="2" fill="#d4c5a9"/>
+          <circle cx="150" cy="246" r="2" fill="#a5b4c8"/>
+        </svg>
+      </div>
+
+      <!-- 第四层：主星盘（罗马数字 + 经纬十字线 + 实时转动指针） -->
+      <div class="yg-ring-layer yg-dial-main">
+        <svg viewBox="0 0 300 300">
+          <defs>
+            <radialGradient id="yg-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(212,197,169,0.16)"/>
+              <stop offset="100%" stop-color="rgba(165,180,200,0)"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 中心微光晕 -->
+          <circle cx="150" cy="150" r="92" fill="url(#yg-glow)"/>
+
+          <!-- 极细罗盘十字准星与斜切参考线 -->
+          <line x1="150" y1="18" x2="150" y2="282" stroke="rgba(165,180,200,0.14)" stroke-width="0.6" stroke-dasharray="3 6"/>
+          <line x1="18" y1="150" x2="282" y2="150" stroke="rgba(165,180,200,0.14)" stroke-width="0.6" stroke-dasharray="3 6"/>
+          <line x1="58" y1="58" x2="242" y2="242" stroke="rgba(212,197,169,0.1)" stroke-width="0.5"/>
+          <line x1="242" y1="58" x2="58" y2="242" stroke="rgba(212,197,169,0.1)" stroke-width="0.5"/>
+
+          <!-- 不对称断续外环 -->
+          <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(165,180,200,0.28)" stroke-width="0.8" stroke-dasharray="140 16 40 12 8 16"/>
+          <circle cx="150" cy="150" r="84" fill="none" stroke="rgba(212,197,169,0.22)" stroke-width="0.6" stroke-dasharray="60 18 12 18"/>
+          <circle cx="150" cy="150" r="52" fill="none" stroke="rgba(165,180,200,0.18)" stroke-width="0.6" stroke-dasharray="4 8"/>
+
+          <!-- 缓慢自转的罗马刻度环 -->
+          <g class="yg-dial-rotator" font-family="Cinzel, serif" font-size="9.5" fill="rgba(240,245,255,0.78)" text-anchor="middle" dominant-baseline="central" letter-spacing="1">
+            <text x="150" y="46" fill="#d4c5a9">XII</text>
+            <text x="202" y="60">I</text>
+            <text x="240" y="98">II</text>
+            <text x="254" y="150" fill="#d4c5a9">III</text>
+            <text x="240" y="202">IV</text>
+            <text x="202" y="240">V</text>
+            <text x="150" y="254" fill="#d4c5a9">VI</text>
+            <text x="98" y="240">VII</text>
+            <text x="60" y="202">VIII</text>
+            <text x="46" y="150" fill="#d4c5a9">IX</text>
+            <text x="60" y="98">X</text>
+            <text x="98" y="60">XI</text>
+          </g>
+
+          <!-- 时针（星盘镂空菱形针） -->
+          <g class="yg-hand yg-hand-hour">
+            <line x1="150" y1="166" x2="150" y2="86" stroke="#d4c5a9" stroke-width="1.4"/>
+            <polygon points="150,76 146,92 150,88 154,92" fill="#d4c5a9"/>
+            <circle cx="150" cy="108" r="3" fill="none" stroke="#d4c5a9" stroke-width="1"/>
+          </g>
+
+          <!-- 分针（修长天体探针） -->
+          <g class="yg-hand yg-hand-min">
+            <line x1="150" y1="174" x2="150" y2="54" stroke="rgba(240,245,255,0.88)" stroke-width="1"/>
+            <polygon points="150,44 147.5,58 152.5,58" fill="rgba(240,245,255,0.9)"/>
+          </g>
+
+          <!-- 秒针（极细长尾星轨针） -->
+          <g class="yg-hand-sec">
+            <line x1="150" y1="188" x2="150" y2="34" stroke="rgba(165,180,200,0.65)" stroke-width="0.7" stroke-dasharray="42 4 12 4"/>
+            <circle cx="150" cy="34" r="2" fill="#d4c5a9"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 中心悬浮星核按钮（点击切换星域文案） -->
+      <button type="button" class="yg-core-btn" title="切换卷宗">
+        <span class="yg-core-spark">✦</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- 仙气行草与星际诗性档案 -->
+  <div class="yg-poetry-zone yg-fade" style="transition-delay: 0.25s">
+    <div class="yg-en-verse yg-sub-text">⋆｡ﾟ 灰潮之后，只剩潮位还在替我们记录时间 ﾟ｡⋆</div>
+
+    <div class="yg-divider">
+      <span class="yg-line-solid"></span>
+      <span>◇ CRYERA 档案局 // 潮汐盘 ◇</span>
+      <span class="yg-line-dashed"></span>
+    </div>
+
+    <div class="yg-prose yg-desc-text">灰潮之后的世界。2030–2076，四大时代、八大相位与六大区域的完整档案。六十余条设定，从原生晶源层到南研旧档，逐条可查。</div>
+  </div>
+
+  <!-- 底部数字星历与交互区 -->
+  <div class="yg-hud-bottom yg-fade" style="transition-delay: 0.35s">
+    <div class="yg-meta-col">
+      <span class="yg-meta-label">本地时刻</span>
+      <span class="yg-clock-digital">00:00:00</span>
+    </div>
+    
+  </div>
+</div>
+        </div>
+      </div>
+      <button class="dh-back" id="dh-back">← 目录</button>
+      <div class="dh-empty" id="dh-empty"></div>
+
       <div class="home-actions">
         <button class="btn" id="home-forum-btn">↔ 讨论区</button>
         <button class="btn primary" id="home-new-btn">＋ 新建世界</button>
@@ -2717,6 +3347,11 @@ window.DeskLoader=(function(){
     </section>
   </div>
 </main>
+<div class="dh-status" id="dh-status">
+  <span id="dh-stat-l">&gt; 已收录 <span class="v">0</span> 卷 · <span class="v">0</span> 条 · 全文可调阅 …… <span class="ok">OK</span></span>
+  <span class="ts" id="dh-stat-r">—</span>
+</div>
+
 
 <div id="lock" hidden>
   <div class="lock-inner">
@@ -6504,5 +7139,246 @@ window.DeskLoader=(function(){
   })();
 })();
 </script>
+
+<script id="desk-home-js">
+/* 桌面主页：栏目索引 + 实时潮汐盘挂载（≥1100px 生效，手机层不参与） */
+(function(){
+  var SECTIONS=[
+    {n:"世界档案",en:"WORLDS",k:"worlds"},
+    {n:"角色档案",en:"CHARACTERS"},
+    {n:"设定集",en:"SETTINGS"},
+    {n:"人物关系",en:"RELATIONS"},
+    {n:"历史纪年",en:"CHRONOLOGY"},
+    {n:"舆地图",en:"ATLAS"},
+    {n:"创作指南",en:"GUIDE",k:"guide"}
+  ];
+  function q(s){return document.querySelector(s);}
+  var idx=q("#dh-index"), viewHome=q("#view-home"), mounted=false;
+
+  function renderIndex(){
+    if(!idx) return;
+    idx.innerHTML="";
+    SECTIONS.forEach(function(s,i){
+      var d=document.createElement("div");
+      d.className="dh-row";
+      d.innerHTML='<span class="dot"></span><span class="no">'+String(i+1).padStart(2,"0")+'</span>'+
+        '<span class="nm">'+s.n+'</span><span class="en">'+s.en+'</span><span class="ar">\u2197</span>';
+      d.onclick=function(){ openSection(s); };
+      idx.appendChild(d);
+    });
+  }
+  function setMode(cls){
+    document.body.classList.remove("dh-list","dh-empty");
+    if(cls) document.body.classList.add(cls);
+  }
+  function openSection(s){
+    if(s.k==="worlds"){ setMode("dh-list"); return; }
+    if(s.k==="guide"){ openGuide(); return; }
+    var box=q("#dh-empty");
+    if(box) box.innerHTML='<h3>'+s.n+'<span>'+s.en+'</span></h3><p>该栏目正在编纂中。</p>';
+    setMode("dh-empty");
+  }
+  function openGuide(){
+    var cards=document.querySelectorAll("#home-grid .worldcard");
+    for(var i=0;i<cards.length;i++){
+      var h3=cards[i].querySelector("h3");
+      if(h3 && h3.textContent.trim()==="使用指南"){ cards[i].click(); return; }
+    }
+    setMode("dh-list");
+  }
+  var back=q("#dh-back");
+  if(back) back.onclick=function(){ setMode(""); };
+
+  function isDesk(){ return !!(window.matchMedia && matchMedia("(min-width:1100px)").matches); }
+  function syncMode(){
+    var on = isDesk() && viewHome && !viewHome.hidden;
+    document.body.classList.toggle("desk-home", !!on);
+    if(!on){ document.body.classList.remove("dh-list","dh-empty"); }
+  }
+  if(viewHome && window.MutationObserver){
+    new MutationObserver(syncMode).observe(viewHome,{attributes:true,attributeFilter:["hidden"]});
+  }
+  addEventListener("resize",syncMode);
+  syncMode();
+  renderIndex();
+
+  /* 底部状态条：卷数 / 条数 / 本地时刻 */
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function stat(){
+    var l=q("#dh-stat-l"); if(!l) return;
+    var cards=document.querySelectorAll("#home-grid .worldcard");
+    var worlds=cards.length, entries=0;
+    cards.forEach(function(c){
+      var n=c.querySelector(".wc-num .n");
+      if(n) entries+=parseInt(n.textContent||"0",10)||0;
+    });
+    l.innerHTML='&gt; 已收录 <span class="v">'+worlds+'</span> 卷 · <span class="v">'+entries+'</span> 条 · 全文可调阅 …… <span class="ok">OK</span>';
+    var r=q("#dh-stat-r");
+    if(r){ var d=new Date();
+      r.textContent=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); }
+  }
+  setInterval(stat,1000); stat();
+
+  /* 潮汐盘组件：仅桌面挂载，避免手机端空跑动画 */
+  function mountTide(){
+    if(mounted) return; mounted=true;
+    try{ (function(){
+  const root = document.querySelector('.yg-root');
+  if (!root) return;
+  const $ = s => root.querySelector(s);
+
+  // 1. 生成轻量星空粒子（24颗，纯 CSS 动画不卡顿）
+  const starBox = $('.yg-stars');
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement('i');
+    s.className = 'yg-star';
+    const size = (Math.random() * 1.8 + 0.8).toFixed(1);
+    s.style.cssText = `width:${size}px;height:${size}px;left:${(Math.random()*94+3).toFixed(1)}%;top:${(Math.random()*90+5).toFixed(1)}%;animation-duration:${(2.4+Math.random()*3).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s;`;
+    starBox.appendChild(s);
+  }
+
+  // 2. 滚到可见时触发渐显入场
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => {
+      es.forEach(e => root.classList.toggle('is-active', e.isIntersecting));
+    }, { threshold: 0.1 }).observe(root);
+  } else {
+    root.classList.add('is-active');
+  }
+
+  // 3. 实时罗盘指针与数字时间同步
+  const hHand = $('.yg-hand-hour');
+  const mHand = $('.yg-hand-min');
+  const sHand = $('.yg-hand-sec');
+  const digi = $('.yg-clock-digital');
+  const pad = n => n < 10 ? '0' + n : n;
+
+  function tick() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds();
+    const ms = now.getMilliseconds();
+
+    const sDeg = (s + ms / 1000) * 6;
+    const mDeg = (m + s / 60) * 6;
+    const hDeg = ((h % 12) + m / 60) * 30;
+
+    hHand.style.transform = `rotate(${hDeg}deg)`;
+    mHand.style.transform = `rotate(${mDeg}deg)`;
+    sHand.style.transform = `rotate(${sDeg}deg)`;
+    digi.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+
+    // 潮位：半日潮 M2 + M4 + S2，实时涨落
+    const hh = h + m / 60 + s / 3600;
+    const lv = Math.sin(2*Math.PI*hh/12.42) + 0.22*Math.sin(2*Math.PI*hh/6.21) + 0.12*Math.sin(2*Math.PI*hh/12.0);
+    const elTide = document.getElementById('ygTide');
+    if (elTide) {
+      const meters = lv * 1.35;
+      elTide.textContent = (meters >= 0 ? '+' : '\u2212') + Math.abs(meters).toFixed(2) + ' m';
+    }
+  }
+  tick();
+  setInterval(tick, 250);
+
+  // 4. 3D 视差拖拽旋转（带平滑阻尼缓动）
+  const stage = $('.yg-stage-wrap');
+  const astro = $('.yg-astrolabe');
+  let tx = 14, ty = -14, cx = tx, cy = ty, drag = false, sx = 0, sy = 0, moved = 0;
+
+  stage.onpointerdown = e => {
+    drag = true; moved = 0; sx = e.clientX; sy = e.clientY;
+    if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+  };
+  stage.onpointermove = e => {
+    if (!drag) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    moved += Math.abs(dx) + Math.abs(dy);
+    ty = Math.max(-42, Math.min(42, ty + dx * 0.35));
+    tx = Math.max(-42, Math.min(42, tx - dy * 0.35));
+    sx = e.clientX; sy = e.clientY;
+  };
+  stage.onpointerup = stage.onpointercancel = () => { drag = false; };
+
+  (function loop() {
+    cx += (tx - cx) * 0.08;
+    cy += (ty - cy) * 0.08;
+    astro.style.transform = `rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
+    requestAnimationFrame(loop);
+  })();
+
+  // 5. 点击切换星域档案与轨道倾角
+  const archives = [
+    {
+      code: '[ CX-261218-CE01 ]',
+      sub: '⋆｡ﾟ 灰潮之后，只剩潮位还在替我们记录时间 ﾟ｡⋆',
+      desc: '灰潮之后的世界。2030–2076，四大时代、八大相位与六大区域的完整档案。六十余条设定，从原生晶源层到南研旧档，逐条可查。',
+      ax: 14, ay: -14
+    },
+    {
+      code: '[ CX-261220-WF01 ]',
+      sub: '⋆｡ﾟ 表面的信托财团，里侧的非标资产 ﾟ｡⋆',
+      desc: '维尔森家族 · 波士顿北岸断崖庄园。2026 年全球非标资产托管中心——表为国际信托财团，里为活体与机密的非标资产托管。',
+      ax: -24, ay: 22
+    },
+    {
+      code: '[ CX-261222-ZS01 ]',
+      sub: '⋆｡ﾟ 表世界、灰界、里世界，三层之下都是现场 ﾟ｡⋆',
+      desc: '零号现场 · 冷峻的实地调查型都市怪谈与规则悬疑。访客依托现实旧档与残缺记录查证旧案，亲赴现场。',
+      ax: 26, ay: 18
+    },
+    {
+      code: '[ CX-261223-NF01 ]',
+      sub: '⋆｡ﾟ 水面之下，一纸公约维持着脆弱的和平 ﾟ｡⋆',
+      desc: '此地禁飞 · 现代都市表面如常运转，水面之下靠一纸公约维持脆弱和平——异能者、妖精、仙与神错位共存的暗界档案。',
+      ax: -12, ay: -26
+    },
+    {
+      code: '[ CX-261223-TR6 ]',
+      sub: '⋆｡ﾟ 帷幕之内的环，还在维系着日常的运转 ﾟ｡⋆',
+      desc: '环 · 封闭于帷幕之内的环状结构，以及在其中维系运转的日常维护机制。',
+      ax: 22, ay: 12
+    }
+  ];
+  let idx = 0;
+  const elCode = $('.yg-node-code');
+  const elSub = $('.yg-sub-text');
+  const elDesc = $('.yg-desc-text');
+
+  function switchArchive() {
+    if (moved > 10) return;
+    if ('vibrate' in navigator) navigator.vibrate(8);
+    idx = (idx + 1) % archives.length;
+    const item = archives[idx];
+    tx = item.ax; ty = item.ay;
+
+    elDesc.style.opacity = '0';
+    setTimeout(() => {
+      elCode.textContent = item.code;
+      elSub.textContent = item.sub;
+      elDesc.textContent = item.desc;
+      elDesc.style.opacity = '1';
+    }, 220);
+  }
+
+  $('.yg-core-btn').onclick = switchArchive;
+  const hintBtn = $('.yg-hint-btn');
+  if (hintBtn) hintBtn.onclick = () => { moved = 0; switchArchive(); };
+})();
+
+ }catch(e){ console.warn("tide dial mount failed", e); }
+  }
+  function tideGate(){
+    if(isDesk()) mountTide();
+  }
+  tideGate();
+  if(window.matchMedia){
+    var mq=matchMedia("(min-width:1100px)");
+    if(mq.addEventListener) mq.addEventListener("change",tideGate);
+    else if(mq.addListener) mq.addListener(tideGate);
+  }
+})();
+</script>
+
 </body>
 </html>
