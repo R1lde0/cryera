@@ -1665,6 +1665,8 @@
   /* 账号芯片：保留原组件（菜单依赖它），挪到顶栏右侧 */
   body>.topright{position:fixed; top:12px; right:10px; bottom:auto; left:auto;
     width:auto; display:flex; z-index:62}
+  /* 头像菜单从芯片下方右对齐弹出（旧规则 left:58px/bottom:0 是旧图标栏布局，会把菜单算出视口） */
+  body>.topright .popmenu{right:0; left:auto; top:calc(100% + 8px); bottom:auto; z-index:64}
   /* 悬浮加号：右下角，避开状态栏 */
   .home-fabwrap{right:24px; bottom:calc(var(--dt-foot) + 18px)}
 
@@ -1673,7 +1675,7 @@
     display:flex; align-items:center; gap:22px; padding:0 16px 0 16px;
     background:var(--bg); border-bottom:1px solid var(--border)}
   /* 旧规则 body:not(...)×3 header 的 padding 特异性更高，这里压回去 */
-  body:not(.inworld):not(.forum-open):not(.thread-open) .dt-top{padding:0 16px}
+  body.forum-open .dt-top, body.thread-open .dt-top, body.inworld .dt-top, body .dt-top{padding:0 16px}
   .dt-wordmark{margin-left:0; color:var(--fg-3);
     font:12px var(--font-mono); letter-spacing:.14em; white-space:nowrap}
   .dt-wordmark b{color:var(--fg); font-weight:600}
@@ -1691,7 +1693,9 @@
     border:0; cursor:pointer; color:var(--fg-3); font:12.5px var(--font-sans); letter-spacing:.06em}
   .dt-side button:hover{color:var(--fg)}
   .dt-side button[aria-current]{color:var(--fg)}
-  .dt-side button[aria-current]::before{content:"> "; margin-left:-2ch}
+  .dt-side button{position:relative}
+  .dt-side button[aria-current]::before{content:"›"; position:absolute; left:7px; top:50%;
+    transform:translateY(-50%); margin:0; font-size:14px; line-height:1}
   .dt-side .dt-spacer{flex:1}
 
   /* —— 底部状态栏 —— */
@@ -3832,13 +3836,18 @@ window.DeskLoader=(function(){
 
   /* ---------- 权限 ---------- */
   function role(){ return state.user? state.user.role : null; }
-  /* 权限模型（v1.42）：
-     canEdit()     —— 已登录即可编辑；改动只落在本机草稿（访客为 null，不可编辑）
+  /* 权限模型（v1.44）：访客只读——除浏览外什么都干不了。
+     canEdit()     —— 已登录（会员及以上）才可编辑；改动只落在本机草稿
      canPublish()  —— 编辑者 / 管理员 / 站长 才能把内容推到云端
-     canCreate()   —— 所有人都能新建世界观（含访客），新建结果只存本机 */
+     canCreate()   —— 需登录（会员及以上）才能新建世界观 */
   function canEdit(){ return !!state.user; }
   function canPublish(){ var r=(sbRole||role()); return r==="owner"||r==="admin"||r==="editor"; }
-  function canCreate(){ return true; }
+  function canCreate(){ return !!state.user; }
+  /* 统一登录引导：toast + 打开社区登录卡 */
+  function needLogin(msg){
+    toast(msg||"请先登录后再操作");
+    try{ openCommunityLogin(); }catch(e){}
+  }
   function isAdmin(){ return role()==="admin"; }
   function sha256hex(str){
     if(!(window.crypto&&crypto.subtle&&window.TextEncoder)) return Promise.reject(new Error("no-webcrypto"));
@@ -4170,7 +4179,7 @@ window.DeskLoader=(function(){
   }
   function buildFabMenu(){
     var m=$("fab-menu"); m.innerHTML="";
-    if(!canEdit()) return;
+    if(!canEdit()){ needLogin("登录后才能编辑"); return; }
     function item(label,fn,cls){
       var b=document.createElement("button");
       if(cls) b.className=cls;
@@ -4193,8 +4202,8 @@ window.DeskLoader=(function(){
       m.appendChild(b);
     }
     function sep(){ var h=document.createElement("hr"); m.appendChild(h); }
-    /* 新建世界观：所有人都能建（结果只存本机） */
-    item("＋ 新建世界", function(){ $("home-new-btn").click(); });
+    /* 新建世界观：登录用户可建；访客引导登录 */
+    item(canCreate()? "＋ 新建世界":"登录后可新建世界", function(){ $("home-new-btn").click(); });
     if(canEdit()){
       sep();
       item("导出 JSON", doExport);
@@ -4647,7 +4656,7 @@ window.DeskLoader=(function(){
     if(picked){ sel.value=picked; }
   }
   function openEntryForm(id, presetCat){
-    if(!canEdit()){ toast("请先登录后再编辑"); return; }
+    if(!canEdit()){ needLogin("登录后才能编辑条目"); return; }
     var w=curWorld();
     if(!canEditWorld(w)){ toast("你没有这一卷的编辑权限"); return; }
     var e=null;
@@ -4668,7 +4677,7 @@ window.DeskLoader=(function(){
   }
   $("entry-form").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(!canEdit()) return;
+    if(!canEdit()){ needLogin("登录后才能编辑"); return; }
     if(!canEditWorld(curWorld())){ toast("你没有这一卷的编辑权限"); return; }
     var w=curWorld();
     var id=$("f-id").value;
@@ -4705,7 +4714,7 @@ window.DeskLoader=(function(){
     toast(id? "已保存（本地草稿）":"已新建（本地草稿）");
   });
   function deleteEntry(id){
-    if(!canEdit()){ toast("请先登录后再编辑"); return; }
+    if(!canEdit()){ needLogin("登录后才能编辑条目"); return; }
     if(!canEditWorld(curWorld())){ toast("你没有这一卷的编辑权限"); return; }
     if(!confirm("确定删除这条条目？此操作仅影响本地草稿，发布后才会生效到线上。")) return;
     var w=curWorld();
@@ -4717,7 +4726,7 @@ window.DeskLoader=(function(){
 
   /* ---------- 世界管理 ---------- */
   function openWorldForm(){
-    if(!canEdit()){ toast("请先登录后再编辑"); return; }
+    if(!canEdit()){ needLogin("登录后才能编辑条目"); return; }
     var w=curWorld();
     if(!canEditWorld(w)){ toast("你没有这一卷的编辑权限"); return; }
     $("w-name").value=w.name||"";
@@ -4741,7 +4750,7 @@ window.DeskLoader=(function(){
   }
   $("world-form").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(!canEdit()) return;
+    if(!canEdit()){ needLogin("登录后才能编辑"); return; }
     var w=curWorld();
     if(!canEditWorld(w)){ toast("你没有这一卷的编辑权限"); return; }
     var newName=$("w-name").value.trim();
@@ -4768,7 +4777,7 @@ window.DeskLoader=(function(){
     toast("世界已更新（本地草稿）");
   });
   $("w-del").onclick=function(){
-    if(!canEdit()) return;
+    if(!canEdit()){ needLogin("登录后才能编辑"); return; }
     if(!canEditWorld(curWorld())){ toast("你没有这一卷的编辑权限"); return; }
     if(WORLDS.length<=1){ toast("至少保留一个世界"); return; }
     if(!confirm("删除整个世界「"+curWorld().name+"」及其全部条目？")) return;
@@ -4779,6 +4788,7 @@ window.DeskLoader=(function(){
   };
   $("newworld-form").addEventListener("submit", function(ev){
     ev.preventDefault();
+    if(!canCreate()){ needLogin("登录后才能新建世界"); return; }
     var name=$("nw-name").value.trim();
     if(!name) return;
     WORLDS.push({
@@ -4853,7 +4863,7 @@ window.DeskLoader=(function(){
   }
   $("file").onchange=function(ev){
     var f=ev.target.files&&ev.target.files[0]; if(!f) return;
-    if(!canEdit()){ toast("请先登录后再导入"); ev.target.value=""; return; }
+    if(!canEdit()){ needLogin("登录后才能导入设定"); ev.target.value=""; return; }
     var fr=new FileReader();
     fr.onload=function(){
       var obj;
@@ -4891,7 +4901,7 @@ window.DeskLoader=(function(){
     var actBtn=t.closest? t.closest("[data-act]") : null;
     if(actBtn && actBtn.closest(".card-actions")){
       ev.stopPropagation();
-      if(!canEdit()){ toast("请先登录后再编辑"); return; }
+      if(!canEdit()){ needLogin("登录后才能编辑条目"); return; }
       if(actBtn.getAttribute("data-act")==="edit") openEntryForm(actBtn.getAttribute("data-id"));
       else deleteEntry(actBtn.getAttribute("data-id"));
       return;
@@ -5757,6 +5767,7 @@ window.DeskLoader=(function(){
   };
   $("home-forum-btn").onclick=openForum;
   $("home-new-btn").onclick=function(){
+    if(!canCreate()){ needLogin("登录后才能新建世界"); return; }
     $("newworld-form").reset();
     var h=$("nw-perm");
     if(h) h.textContent = canPublish()
@@ -7342,14 +7353,27 @@ window.DeskLoader=(function(){
       return;
     }
     if(mode==="archive"){
-      /* 档案馆 = 已发布卷宗的浏览入口 */
-      setTitle("档案馆","ARCHIVE");
-      setNote("站点上已发布的世界观卷宗都在这里。点开任意一卷，即可进入卷内继续调阅、续写与补录条目。");
+      /* 档案馆：Atlas 版式——大标题 + 世界索引小框滚动（登记号·条数次行与底部说明已删） */
+      setTitle("档案馆","The Cryera Archive");
+      setNote("");
       var ws=worlds();
+      var head=document.createElement("div"); head.className="atlas-head";
+      var hc=document.createElement("span"); hc.className="hc"; hc.textContent="世界索引"; head.appendChild(hc);
+      var he=document.createElement("span"); he.className="he"; he.textContent="WORLD INDEX"; head.appendChild(he);
+      var add=document.createElement("button"); add.className="atlas-add"; add.title="新建世界"; add.textContent="＋";
+      add.onclick=function(){ var b=q("#home-new-btn"); if(b) b.click(); };
+      head.appendChild(add);
+      var box=document.createElement("div"); box.className="atlas-box";
       ws.forEach(function(w,i){
-        idx.appendChild(row(String(i+1).padStart(2,"0"), w.name, w.en,
-          w.code+" · "+w.n+" 条", "", function(){ w.card.click(); }));
+        var r=document.createElement("div"); r.className="atlas-row";
+        var no=document.createElement("span"); no.className="atlas-no"; no.textContent="W-"+String(i+1).padStart(3,"0");
+        var nm=document.createElement("span"); nm.className="atlas-nm"; nm.textContent=w.name;
+        var ar=document.createElement("span"); ar.className="atlas-ar"; ar.textContent="↗";
+        r.appendChild(no); r.appendChild(nm); r.appendChild(ar);
+        r.onclick=function(){ w.card.click(); };
+        box.appendChild(r);
       });
+      idx.appendChild(head); idx.appendChild(box);
       return;
     }
     if(mode==="new"){
@@ -7373,9 +7397,9 @@ window.DeskLoader=(function(){
   }
   function setMode(m, p){
     mode=m; pending=p||null;
-    document.body.classList.remove("dh-list","dh-empty","dh-worlds","dh-new","dh-archive");
+    document.body.classList.remove("dh-list","dh-empty","dh-worlds","dh-new","dh-archive","dh-write","dh-atlas");
     if(m==="newworld") document.body.classList.add("dh-worlds");
-    if(m==="archive") document.body.classList.add("dh-archive");
+    if(m==="archive") document.body.classList.add("dh-archive","dh-atlas");
     if(m==="new") document.body.classList.add("dh-new");
     render();
   }
@@ -7616,6 +7640,32 @@ window.DeskLoader=(function(){
   <span class="ts" id="dt-ts">—</span>
 </footer>
 
+<style id="desk-v144">
+@media(min-width:1100px){
+  /* —— 档案馆：Atlas 版式 —— */
+  body.dh-atlas .dh-copy{padding-top:clamp(40px,7vh,92px)}
+  body.dh-atlas .dh-title{font:700 clamp(52px,5vw,88px)/1.08 var(--font-serif); letter-spacing:.08em; font-weight:700}
+  body.dh-atlas .dh-title::before{content:"—— 02 / CRYERA"; display:block;
+    font:10.5px var(--font-mono); letter-spacing:.34em; color:var(--fg-3); margin-bottom:20px}
+  body.dh-atlas .dh-en{font:italic 400 21px/1.3 var(--font-serif); letter-spacing:.03em; color:var(--fg-2)}
+  body.dh-atlas .dh-index{border-top:0; margin-top:clamp(20px,4vh,52px); flex:0 0 auto}
+  .atlas-head{display:flex; align-items:baseline; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--border)}
+  .atlas-head .hc{font:600 14px var(--font-serif); letter-spacing:.2em}
+  .atlas-head .he{font:9.5px var(--font-mono); letter-spacing:.26em; color:var(--fg-3)}
+  .atlas-add{margin-left:auto; border:0; background:none; cursor:pointer; color:var(--fg-2);
+    font-size:17px; line-height:1; padding:2px 6px}
+  .atlas-add:hover{color:var(--accent)}
+  .atlas-box{max-height:min(44vh,400px); overflow-y:auto; overscroll-behavior:contain; padding-right:8px;
+    scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .atlas-row{display:grid; grid-template-columns:64px minmax(0,1fr) 18px; align-items:center; gap:12px;
+    padding:13px 2px; border-bottom:1px solid var(--border); cursor:pointer}
+  .atlas-row .atlas-no{font:10.5px var(--font-mono); letter-spacing:.18em; color:var(--fg-3)}
+  .atlas-row .atlas-nm{font:500 19px/1.35 var(--font-serif); letter-spacing:.1em; transition:color .2s}
+  .atlas-row .atlas-ar{color:transparent; font-size:12px; transition:.2s}
+  .atlas-row:hover .atlas-nm{color:var(--accent)}
+  .atlas-row:hover .atlas-ar{color:var(--accent)}
+}
+</style>
 <script id="desk-frame-js">
 /* 桌面整页框架（v1.35）：顶栏 / 左侧导航 / 状态栏 */
 (function(){
@@ -7644,10 +7694,29 @@ window.DeskLoader=(function(){
       var box=q("#dh-empty");
       if(box) box.innerHTML='<h3>写作<span>WRITING DESK</span></h3><p>写作台正在搭建中。</p>';
       if(window.__deskHomeSetMode) window.__deskHomeSetMode("dh-empty");
+      document.body.classList.add("dh-write");
       return;
     }
   }
   qa("[data-dt]").forEach(function(b){ b.onclick=function(){ go(b.getAttribute("data-dt")); }; });
+
+  /* —— 侧栏选中标识跟随当前栏目 —— */
+  function markNav(name){
+    qa("[data-dt]").forEach(function(b){
+      if(b.getAttribute("data-dt")===name) b.setAttribute("aria-current","true");
+      else b.removeAttribute("aria-current");
+    });
+  }
+  function navFromState(){
+    var c=(document.body&&document.body.className)||"";
+    if(/\bforum-open\b|\bthread-open\b/.test(c)) return "forum";
+    if(/\bdh-write\b/.test(c)) return "write";
+    if(/\bdh-archive\b|\binworld\b/.test(c)) return "archive";
+    return "home";
+  }
+  markNav(navFromState());
+  try{ new MutationObserver(function(){ markNav(navFromState()); })
+        .observe(document.body,{attributes:true,attributeFilter:["class"]}); }catch(e){}
 
   /* —— 主题键：复用图标栏的主题逻辑（图标栏已隐藏，仅借其状态） —— */
   var dtTheme=q("#dt-theme"), rlTheme=q("#rl-theme");
