@@ -1642,16 +1642,101 @@
   .empty{background:var(--surface); border:1px dashed var(--border-2); border-radius:12px}
 }
 </style>
+
+<style id="desk-frame">
+/* 桌面整页框架（v1.35）：顶栏 + 左侧文字导航 + 通栏铺满 + 底部状态栏。
+   旧外壳（图标栏 / 站名刊头 / 应用卡外框）在 ≥1100px 退场，手机端不受影响。 */
+/* 手机端完全不出现这套框架 */
+.dt-top,.dt-side,.dt-foot{display:none}
+@media(min-width:1100px){
+  :root{--dt-top:56px; --dt-foot:44px; --dt-nav:118px}
+
+  /* —— 旧外壳退场 —— */
+  body{background:var(--bg); padding-top:var(--dt-top); padding-bottom:var(--dt-foot)}
+  body>.frame{margin:0; border:0; border-radius:0; background:transparent;
+    min-height:0; height:auto; padding:0}
+  body.desk-home>.frame,
+  body.inworld:not(.inworld-tl):not(.forum-open):not(.thread-open)>.frame{
+    height:calc(100vh - var(--dt-top) - var(--dt-foot))}
+  .rail{display:none}
+  header{display:none}
+  .toolbar{position:sticky; top:var(--dt-top); z-index:40;
+    background:var(--bg); border-bottom:1px solid var(--border)}
+  /* 账号芯片：保留原组件（菜单依赖它），挪到顶栏右侧 */
+  body>.topright{position:fixed; top:12px; right:24px; bottom:auto; left:auto;
+    width:auto; display:flex; z-index:62}
+  /* 悬浮加号：右下角，避开状态栏 */
+  .home-fabwrap{right:24px; bottom:calc(var(--dt-foot) + 18px)}
+
+  /* —— 顶栏 —— */
+  .dt-top{position:fixed; top:0; left:0; right:0; height:var(--dt-top); z-index:60;
+    display:flex; align-items:center; gap:22px; padding:0 24px;
+    background:var(--bg); border-bottom:1px solid var(--border)}
+  .dt-brand{display:flex; align-items:center; gap:10px; cursor:pointer;
+    color:var(--fg); background:none; border:0; padding:0}
+  .dt-brand:hover{color:var(--accent)}
+  .dt-brand .t{font:600 17px/1 var(--font-serif); letter-spacing:.3em}
+  .dt-nav{display:flex; align-items:center; gap:30px; margin:0 auto}
+  .dt-nav button{position:relative; padding:6px 2px; background:none; border:0; cursor:pointer;
+    color:var(--fg-3); font:12.5px var(--font-sans); letter-spacing:.06em}
+  .dt-nav button:hover{color:var(--fg)}
+  .dt-nav button[aria-current]{color:var(--fg)}
+  .dt-nav button[aria-current]::after{content:""; position:absolute; left:0; right:0; bottom:-3px;
+    height:1px; background:var(--fg)}
+  .dt-right{display:flex; align-items:center; gap:16px; margin-left:auto; padding-right:132px;
+    color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.1em}
+  .dt-pass{border:1px solid var(--border); padding:5px 13px; color:var(--fg); cursor:default}
+  .dt-theme{border:1px solid var(--border); border-radius:50%; width:27px; height:27px;
+    color:var(--fg-3); cursor:pointer; line-height:1; background:none}
+  .dt-theme:hover{color:var(--accent); border-color:var(--accent)}
+
+  /* —— 左侧文字导航 —— */
+  .dt-side{position:fixed; left:0; top:var(--dt-top); bottom:var(--dt-foot); width:var(--dt-nav);
+    z-index:58; padding:22px 0; display:flex; flex-direction:column; gap:2px}
+  .dt-side button{display:block; width:100%; text-align:left; padding:8px 24px; background:none;
+    border:0; cursor:pointer; color:var(--fg-3); font:12.5px var(--font-sans); letter-spacing:.06em}
+  .dt-side button:hover{color:var(--fg)}
+  .dt-side button[aria-current]{color:var(--fg)}
+  .dt-side button[aria-current]::before{content:"> "; margin-left:-2ch}
+  .dt-side .dt-spacer{flex:1}
+  .dt-side .dt-note{padding:0 24px; color:var(--fg-3); font:11px/1.9 var(--font-mono); letter-spacing:.04em}
+
+  /* —— 底部状态栏 —— */
+  .dt-foot{position:fixed; left:0; right:0; bottom:0; height:var(--dt-foot); z-index:60;
+    display:flex; align-items:center; gap:18px; padding:0 24px; background:var(--bg);
+    border-top:1px solid var(--border); color:var(--fg-3);
+    font:11.5px var(--font-mono); letter-spacing:.08em}
+  .dt-foot .dot{color:var(--ok,#4fd39a); margin-right:6px}
+  .dt-foot .links{margin:0 auto; display:flex; gap:18px}
+  .dt-foot .links span{cursor:pointer}
+  .dt-foot .links span:hover{color:var(--fg)}
+  .dt-foot .ts{font-variant-numeric:tabular-nums}
+
+  /* —— 内容区：通栏铺满，给顶栏/导航/状态栏留位 —— */
+  body>.frame>main{padding-top:0}
+  body>.frame main .wrap{padding:0 30px}
+  body>.frame>.toolbar .wrap{padding:0 30px}
+  body>.frame{--dt-pad-left:var(--dt-nav)}
+  /* 卷内：浏览卡/详情卡的高度与吸顶位置按新框架重算 */
+  body.inworld .ws-browse,
+  body.inworld .ws-detail{max-height:calc(100vh - var(--dt-top) - var(--dt-foot) - 24px); top:calc(var(--dt-top) + 12px)}
+  body.inworld:not(.inworld-tl) main{padding:0}
+
+  body>.frame>main,
+  body>.frame>.draftbar{margin-left:var(--dt-nav)}
+  body>.frame>main .wrap{padding:0 30px}
+}
+</style>
+
 <style id="desk-home">
 /* 桌面主页重排 v1.34：目录式主页 + 实时潮汐盘。
    潮汐盘组件由原作者 yd 分享并明确允许二改，此处仅替换文案与配色语言。 */
 
 @media(min-width:1100px){
   /* —— 主页：新骨架填满卡片，隐藏旧刊头/工具条 —— */
-  body.desk-home>.frame{height:calc(100vh - 24px)}
+  body.desk-home>.frame{height:calc(100vh - var(--dt-top) - var(--dt-foot))}
   body.desk-home>.frame>main{flex:1;min-height:0;padding:0}
   body.desk-home main .wrap{max-width:none;padding:0;height:100%}
-  body.desk-home header,
   body.desk-home .draftbar,
   body.desk-home .toolbar{display:none}
   body.dh-list .toolbar,
@@ -1707,14 +1792,6 @@
   .dh-art .yg-hud-bottom .yg-meta-col{flex-direction:row; align-items:baseline; gap:10px}
   .dh-art .yg-spine-right{position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:3}
 
-  /* —— 底部状态条（桌面主页专属） —— */
-  .dh-status{display:none}
-  body.desk-home:not(.dh-list):not(.dh-empty) .dh-status{
-    display:flex; align-items:center; justify-content:space-between; gap:18px;
-    padding:12px clamp(28px,3.6vw,60px); border-top:1px solid var(--border);
-    color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.08em}
-  .dh-status .ok{color:var(--ok,#4fd39a)}
-  .dh-status .ts{font-variant-numeric:tabular-nums}
 }
 .yg-root{max-width:none;width:min(966px,100%,calc(100vh - 200px));font-size:13px;z-index:1;margin-bottom:10px}
 /* 只把时钟本体放大并移到标注位置 */
@@ -2115,6 +2192,31 @@ html[data-theme="light"] .dh-art .yg-core-btn{border-color:rgba(36,82,201,.35);b
 
 </head>
 <body>
+<header class="dt-top" id="dt-top">
+  <button class="dt-brand" id="dt-brand" title="灰色潮汐">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 13 Q6 8 11 11 T20 9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 17 Q6 12 11 15 T20 13" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/></svg>
+    <span class="t">灰色潮汐</span>
+  </button>
+  <nav class="dt-nav" aria-label="主导航">
+    <button data-dt="home" aria-current="true">主页</button>
+    <button data-dt="archive">档案馆</button>
+    <button data-dt="forum">论坛</button>
+    <button data-dt="write">写作</button>
+  </nav>
+  <div class="dt-right">
+    <span class="dt-pass" id="dt-pass">调阅证：访客</span>
+    <button class="dt-theme" id="dt-theme" title="切换主题">◐</button>
+  </div>
+</header>
+<nav class="dt-side" id="dt-side" aria-label="站点导航">
+  <button data-dt="home" aria-current="true">主页</button>
+  <button data-dt="archive">档案馆</button>
+  <button data-dt="forum">论坛</button>
+  <button data-dt="write">写作</button>
+  <div class="dt-spacer"></div>
+  <div class="dt-note">CRYERA<br>灰色潮汐档案馆</div>
+</nav>
+
 
 <!-- CRYERA LOADER：开场加载页（每会话只播一次，档案就绪后自动扫开） -->
 <script>
@@ -3347,10 +3449,6 @@ window.DeskLoader=(function(){
     </section>
   </div>
 </main>
-<div class="dh-status" id="dh-status">
-  <span id="dh-stat-l">&gt; 已收录 <span class="v">0</span> 卷 · <span class="v">0</span> 条 · 全文可调阅 …… <span class="ok">OK</span></span>
-  <span class="ts" id="dh-stat-r">—</span>
-</div>
 
 
 <div id="lock" hidden>
@@ -7171,6 +7269,7 @@ window.DeskLoader=(function(){
     document.body.classList.remove("dh-list","dh-empty");
     if(cls) document.body.classList.add(cls);
   }
+  window.__deskHomeSetMode=setMode;
   function openSection(s){
     if(s.k==="worlds"){ setMode("dh-list"); return; }
     if(s.k==="guide"){ openGuide(); return; }
@@ -7380,5 +7479,81 @@ window.DeskLoader=(function(){
 })();
 </script>
 
+<footer class="dt-foot" id="dt-foot">
+  <span><span class="dot">●</span>值夜中 NIGHT SHIFT</span>
+  <span class="links"><span id="dt-links-1">更新记录</span><span id="dt-links-2">讨论区</span><span id="dt-links-3">数据备份</span><span id="dt-links-4">个人设置</span></span>
+  <span class="ts" id="dt-ts">—</span>
+</footer>
+
+<script id="desk-frame-js">
+/* 桌面整页框架（v1.35）：顶栏 / 左侧导航 / 状态栏 */
+(function(){
+  function q(s){return document.querySelector(s);}
+  function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
+  function isDesk(){ return !!(window.matchMedia && matchMedia("(min-width:1100px)").matches); }
+  function pad(n){return String(n).padStart(2,"0");}
+
+  /* —— 导航 —— */
+  function go(name){
+    if(name==="home"){
+      var rb=q("#rl-home"); if(rb) rb.click();
+      if(isDesk() && window.__deskHomeSetMode) window.__deskHomeSetMode("");
+      return;
+    }
+    if(name==="forum"){
+      var rf=q("#rl-forum"); if(rf) rf.click();
+      return;
+    }
+    if(name==="archive"){
+      var rh=q("#rl-home"); if(rh) rh.click();
+      if(isDesk() && window.__deskHomeSetMode) window.__deskHomeSetMode("dh-list");
+      return;
+    }
+    if(name==="write"){
+      var box=q("#dh-empty");
+      if(box) box.innerHTML='<h3>写作<span>WRITING DESK</span></h3><p>写作台正在搭建中。</p>';
+      if(window.__deskHomeSetMode) window.__deskHomeSetMode("dh-empty");
+      return;
+    }
+  }
+  qa("[data-dt]").forEach(function(b){ b.onclick=function(){ go(b.getAttribute("data-dt")); }; });
+
+  /* —— 品牌回首页 —— */
+  var brand=q("#dt-brand");
+  if(brand) brand.onclick=function(){ go("home"); };
+
+  /* —— 主题键：复用图标栏的主题逻辑（图标栏已隐藏，仅借其状态） —— */
+  var dtTheme=q("#dt-theme"), rlTheme=q("#rl-theme");
+  function syncTheme(){
+    if(!dtTheme||!rlTheme) return;
+    var t=rlTheme.textContent||"◐";
+    dtTheme.textContent=t;
+  }
+  if(dtTheme&&rlTheme) dtTheme.onclick=function(){ rlTheme.click(); setTimeout(syncTheme,60); };
+  setInterval(syncTheme,800); syncTheme();
+
+  /* —— 调阅证：读账号芯片的登录态 —— */
+  var pass=q("#dt-pass");
+  function syncPass(){
+    if(!pass) return;
+    var uc=q("#userchip");
+    var full=uc?(uc.getAttribute("title")||"").trim():"";
+    var txt=uc?(uc.textContent||"").trim():"";
+    var role="访客";
+    if(full){ var pp=full.split(" · "); role=(pp[1]||"").trim()||"成员"; }
+    pass.textContent="调阅证："+role;
+  }
+  setInterval(syncPass,1500); syncPass();
+
+  /* —— 状态栏：本地时刻 + 卷数/条数 —— */
+  function stat(){
+    var ts=q("#dt-ts"); if(!ts) return;
+    var d=new Date();
+    ts.textContent=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+
+      pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+  }
+  setInterval(stat,1000); stat();
+})();
+</script>
 </body>
 </html>
