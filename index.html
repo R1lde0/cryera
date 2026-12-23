@@ -1670,9 +1670,11 @@
 
   /* —— 顶栏 —— */
   .dt-top{position:fixed; top:0; left:0; right:0; height:var(--dt-top); z-index:60;
-    display:flex; align-items:center; gap:22px; padding:0 24px;
+    display:flex; align-items:center; gap:22px; padding:0 16px 0 16px;
     background:var(--bg); border-bottom:1px solid var(--border)}
-  .dt-wordmark{margin-left:calc(var(--dt-nav) + 12px); color:var(--fg-3);
+  /* 旧规则 body:not(...)×3 header 的 padding 特异性更高，这里压回去 */
+  body:not(.inworld):not(.forum-open):not(.thread-open) .dt-top{padding:0 16px}
+  .dt-wordmark{margin-left:0; color:var(--fg-3);
     font:12px var(--font-mono); letter-spacing:.14em; white-space:nowrap}
   .dt-wordmark b{color:var(--fg); font-weight:600}
   .dt-right{display:flex; align-items:center; gap:14px; margin-left:auto; padding-right:58px;
