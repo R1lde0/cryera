@@ -1672,17 +1672,6 @@
   .dt-top{position:fixed; top:0; left:0; right:0; height:var(--dt-top); z-index:60;
     display:flex; align-items:center; gap:22px; padding:0 24px;
     background:var(--bg); border-bottom:1px solid var(--border)}
-  .dt-brand{display:flex; align-items:center; gap:10px; cursor:pointer;
-    color:var(--fg); background:none; border:0; padding:0}
-  .dt-brand:hover{color:var(--accent)}
-  .dt-brand .t{font:600 17px/1 var(--font-serif); letter-spacing:.3em}
-  .dt-nav{display:flex; align-items:center; gap:30px; margin:0 auto}
-  .dt-nav button{position:relative; padding:6px 2px; background:none; border:0; cursor:pointer;
-    color:var(--fg-3); font:12.5px var(--font-sans); letter-spacing:.06em}
-  .dt-nav button:hover{color:var(--fg)}
-  .dt-nav button[aria-current]{color:var(--fg)}
-  .dt-nav button[aria-current]::after{content:""; position:absolute; left:0; right:0; bottom:-3px;
-    height:1px; background:var(--fg)}
   .dt-right{display:flex; align-items:center; gap:16px; margin-left:auto; padding-right:132px;
     color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.1em}
   .dt-pass{border:1px solid var(--border); padding:5px 13px; color:var(--fg); cursor:default}
@@ -1699,7 +1688,6 @@
   .dt-side button[aria-current]{color:var(--fg)}
   .dt-side button[aria-current]::before{content:"> "; margin-left:-2ch}
   .dt-side .dt-spacer{flex:1}
-  .dt-side .dt-note{padding:0 24px; color:var(--fg-3); font:11px/1.9 var(--font-mono); letter-spacing:.04em}
 
   /* —— 底部状态栏 —— */
   .dt-foot{position:fixed; left:0; right:0; bottom:0; height:var(--dt-foot); z-index:60;
@@ -1707,9 +1695,7 @@
     border-top:1px solid var(--border); color:var(--fg-3);
     font:11.5px var(--font-mono); letter-spacing:.08em}
   .dt-foot .dot{color:var(--ok,#4fd39a); margin-right:6px}
-  .dt-foot .links{margin:0 auto; display:flex; gap:18px}
-  .dt-foot .links span{cursor:pointer}
-  .dt-foot .links span:hover{color:var(--fg)}
+  .dt-foot .ts{margin-left:auto}
   .dt-foot .ts{font-variant-numeric:tabular-nums}
 
   /* —— 内容区：通栏铺满，给顶栏/导航/状态栏留位 —— */
@@ -2193,16 +2179,6 @@ html[data-theme="light"] .dh-art .yg-core-btn{border-color:rgba(36,82,201,.35);b
 </head>
 <body>
 <header class="dt-top" id="dt-top">
-  <button class="dt-brand" id="dt-brand" title="灰色潮汐">
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 13 Q6 8 11 11 T20 9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 17 Q6 12 11 15 T20 13" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/></svg>
-    <span class="t">灰色潮汐</span>
-  </button>
-  <nav class="dt-nav" aria-label="主导航">
-    <button data-dt="home" aria-current="true">主页</button>
-    <button data-dt="archive">档案馆</button>
-    <button data-dt="forum">论坛</button>
-    <button data-dt="write">写作</button>
-  </nav>
   <div class="dt-right">
     <span class="dt-pass" id="dt-pass">调阅证：访客</span>
     <button class="dt-theme" id="dt-theme" title="切换主题">◐</button>
@@ -2214,7 +2190,6 @@ html[data-theme="light"] .dh-art .yg-core-btn{border-color:rgba(36,82,201,.35);b
   <button data-dt="forum">论坛</button>
   <button data-dt="write">写作</button>
   <div class="dt-spacer"></div>
-  <div class="dt-note">CRYERA<br>灰色潮汐档案馆</div>
 </nav>
 
 
@@ -7481,7 +7456,6 @@ window.DeskLoader=(function(){
 
 <footer class="dt-foot" id="dt-foot">
   <span><span class="dot">●</span>值夜中 NIGHT SHIFT</span>
-  <span class="links"><span id="dt-links-1">更新记录</span><span id="dt-links-2">讨论区</span><span id="dt-links-3">数据备份</span><span id="dt-links-4">个人设置</span></span>
   <span class="ts" id="dt-ts">—</span>
 </footer>
 
@@ -7517,10 +7491,6 @@ window.DeskLoader=(function(){
     }
   }
   qa("[data-dt]").forEach(function(b){ b.onclick=function(){ go(b.getAttribute("data-dt")); }; });
-
-  /* —— 品牌回首页 —— */
-  var brand=q("#dt-brand");
-  if(brand) brand.onclick=function(){ go("home"); };
 
   /* —— 主题键：复用图标栏的主题逻辑（图标栏已隐藏，仅借其状态） —— */
   var dtTheme=q("#dt-theme"), rlTheme=q("#rl-theme");
