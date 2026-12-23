@@ -729,7 +729,7 @@
   @media(max-width:1099px){
     body:not(.inworld) .home-actions{display:flex}
   }
-  body.canedit .home-actions #home-new-btn{display:inline-block}
+  .home-actions #home-new-btn{display:inline-block}
   body.forum-open .topright, body.thread-open .topright{display:none}
   body.forum-open .fabwrap, body.thread-open .fabwrap{display:none !important}
   body.inworld header{padding:14px 0 6px}
@@ -1742,28 +1742,44 @@
   /* —— 左栏：站名 + 英文 + 栏目索引 —— */
   .dh{display:none}
   body.desk-home:not(.dh-list):not(.dh-empty) .dh{
-    display:grid; grid-template-columns:minmax(330px,30%) minmax(0,1fr);
+    display:grid; grid-template-columns:minmax(360px,34%) minmax(0,1fr);
     height:100%; overflow:hidden}
   .dh-copy{padding:clamp(56px,12vh,132px) clamp(28px,3.6vw,60px) 24px;
     display:flex; flex-direction:column; min-width:0; overflow:auto}
   body.desk-home:not(.dh-list):not(.dh-empty) .dh-title{
     font:700 clamp(48px,4.6vw,74px)/1 var(--font-serif); letter-spacing:.04em; font-weight:700}
   .dh-en{margin-top:16px; font:12.5px var(--font-mono); letter-spacing:.46em; color:var(--fg-3)}
-  .dh-index{margin-top:clamp(22px,3.6vh,48px); border-top:1px solid var(--border)}
-  .dh-row{display:grid; grid-template-columns:8px 26px minmax(0,1fr) auto 15px; align-items:center; gap:11px;
-    padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer}
-  .dh-row .dot{width:4px;height:4px;border-radius:50%;background:var(--fg-3);transition:.2s}
+  .dh-index{margin-top:clamp(22px,3.6vh,48px); border-top:1px solid var(--border);
+    flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+  .dh-note{margin-top:14px; color:var(--fg-3); font:12px/1.9 var(--font-sans); letter-spacing:.02em; max-width:38ch}
+  .dh-row .sub{display:block; color:var(--fg-3); font:12.5px/1.7 var(--font-sans); letter-spacing:.02em; margin-top:4px}
+  .dh-row .cnt{color:var(--fg-3); font:11px var(--font-mono); letter-spacing:.1em; white-space:nowrap}
+  .dh-row.new{color:var(--accent)}
+  .dh-row.new .nm{color:var(--accent)}
+  .dh-row.back .nm{color:var(--fg-3)}
+  .dh-row.guide{cursor:default}
+  .dh-row.guide .nm{font-size:15px}
+  .dh-row.guide .ar{display:none}
+  .dh-row.guide .dot{background:var(--border-2)}
+  .dh-row{display:grid; grid-template-columns:9px 30px minmax(0,1fr) minmax(0,auto) 16px; align-items:center; gap:13px;
+    padding:14px 2px; border-bottom:1px solid var(--border); cursor:pointer;
+    flex:1 1 0; min-height:44px; max-height:98px}
+  .dh-row .dot{width:5px;height:5px;border-radius:50%;background:var(--fg-3);transition:.2s}
   .dh-row:hover .dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
-  .dh-row .no{color:var(--fg-3);font-size:10px}
-  .dh-row .nm{font:500 16px/1.35 var(--font-serif); letter-spacing:.1em; white-space:nowrap; transition:color .2s}
+  .dh-row .no{color:var(--fg-3);font-size:11.5px}
+  .dh-row .nm{display:block; min-width:0; font:500 clamp(20px,1.55vw,25px)/1.3 var(--font-serif); letter-spacing:.11em; transition:color .2s}
+  .dh-row .nm > .sub{white-space:normal}
   .dh-row:hover .nm{color:var(--accent)}
-  .dh-row .en{font-size:9.5px; letter-spacing:.22em; color:var(--fg-3); white-space:nowrap}
-  .dh-row .ar{font-size:11.5px; color:var(--fg-3); transition:.2s}
+  .dh-row .en{font-size:11px; letter-spacing:.24em; color:var(--fg-3); white-space:nowrap}
+  .dh-row .en:empty{display:none}
+  .dh-row .ar{font-size:13px; color:var(--fg-3); transition:.2s}
   .dh-row:hover .ar{color:var(--accent); transform:translate(2px,-2px)}
   .dh-back{display:none; align-items:center; gap:6px; margin:22px 0 14px;
     border:1px solid var(--border); background:none; color:var(--fg-2);
     padding:7px 14px; font:12px var(--font-mono); cursor:pointer}
-  body.dh-list .dh-back, body.dh-empty .dh-back{display:inline-flex}
+  body.dh-list .dh-back, body.dh-empty .dh-back,
+  body.dh-worlds .dh-back, body.dh-new .dh-back,
+  body.dh-archive .dh-back{display:inline-flex}
   .dh-back:hover{border-color:var(--accent); color:var(--accent)}
   .dh-empty{display:none; padding:46px 0; color:var(--fg-3); font:13.5px var(--font-sans)}
   body.dh-empty .dh-empty{display:block}
@@ -1773,9 +1789,9 @@
   /* —— 右栏：实时潮汐盘（透明底压版） —— */
   .dh-art{position:relative; min-height:0; overflow:visible;
     display:flex; align-items:center; justify-content:center}
-  .dh-art .yg-root{max-width:none; width:min(966px,100%,calc(100vh - 200px));
+  .dh-art .yg-root{max-width:none; width:min(1080px,100%,calc(100vh - 170px));
     font-size:13px; z-index:1; margin-bottom:10px}
-  .dh-art .yg-root.is-active .yg-stage-wrap{transform:translate(-5.6vw,-1vh)}
+  .dh-art .yg-root.is-active .yg-stage-wrap{transform:translate(-1.6vw,-1vh)}
   .dh-art .yg-poetry-zone{display:none}
   .dh-art > .yg-hud-top{justify-content:flex-end; position:absolute; top:12px; right:10px; left:auto; z-index:5;
     opacity:1; filter:none; transform:none}
@@ -3176,6 +3192,7 @@ window.DeskLoader=(function(){
           <h1 class="dh-title">灰色潮汐</h1>
           <div class="dh-en">CRYERA ARCHIVE SYSTEM</div>
           <div class="dh-index" id="dh-index"></div>
+          <div class="dh-note" id="dh-note"></div>
         </div>
         <div class="dh-art" id="dh-art">
           <div class="yg-root" data-by="yd" data-kind="widget" data-name="stellar-astrolabe">
@@ -3553,6 +3570,7 @@ window.DeskLoader=(function(){
       <label>一句话描述</label>
       <textarea id="nw-desc" rows="2"></textarea>
       <div class="arch-notebox" style="margin-top:10px">将创建默认分类：人物 / 地点 / 事件 / 设定 / 片段，之后可在「管理世界」里增删。</div>
+      <div class="arch-notebox" id="nw-perm" style="margin-top:8px"></div>
       <button type="submit" class="arch-go">创 建</button>
       <button type="button" class="arch-ghost" data-close="newworld-dlg">取消</button>
     </form>
@@ -3814,7 +3832,13 @@ window.DeskLoader=(function(){
 
   /* ---------- 权限 ---------- */
   function role(){ return state.user? state.user.role : null; }
-  function canEdit(){ return role()==="admin" || role()==="editor"; }
+  /* 权限模型（v1.42）：
+     canEdit()     —— 已登录即可编辑；改动只落在本机草稿（访客为 null，不可编辑）
+     canPublish()  —— 编辑者 / 管理员 / 站长 才能把内容推到云端
+     canCreate()   —— 所有人都能新建世界观（含访客），新建结果只存本机 */
+  function canEdit(){ return !!state.user; }
+  function canPublish(){ var r=(sbRole||role()); return r==="owner"||r==="admin"||r==="editor"; }
+  function canCreate(){ return true; }
   function isAdmin(){ return role()==="admin"; }
   function sha256hex(str){
     if(!(window.crypto&&crypto.subtle&&window.TextEncoder)) return Promise.reject(new Error("no-webcrypto"));
@@ -3871,9 +3895,10 @@ window.DeskLoader=(function(){
     }catch(e){ toast("本地保存失败（存储空间不足？）"); }
   }
   function showDraftbar(){
-    $("draftbar").classList.toggle("on", hasDraft && canEdit());
-    $("draft-text").textContent="未发布草稿 · "+WORLDS.length+" 个世界";
-    $("pub-open").style.display = canEdit()? "inline-block":"none";
+    $("draftbar").classList.toggle("on", !!hasDraft);
+    $("draft-text").textContent="未发布草稿 · "+WORLDS.length+" 个世界"+
+      (canPublish()? "":" · 仅本机保存（发布到云端需编辑者及以上）");
+    $("pub-open").style.display = canPublish()? "inline-block":"none";
   }
   function restoreSession(){
     state.user=null;
@@ -4162,22 +4187,27 @@ window.DeskLoader=(function(){
   /* 主页右下角 ＋：全局操作 */
   function buildHomeFabMenu(){
     var m=$("home-fab-menu"); m.innerHTML="";
-    if(!canEdit()) return;
     function item(label,fn){
       var b=document.createElement("button");
       b.textContent=label; b.onclick=function(){ closeMenus(); fn(); };
       m.appendChild(b);
     }
     function sep(){ var h=document.createElement("hr"); m.appendChild(h); }
-    item("＋ 新建世界", function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); });
-    item("导出 JSON", doExport);
-    item("导入 JSON", function(){ $("file").click(); });
+    /* 新建世界观：所有人都能建（结果只存本机） */
+    item("＋ 新建世界", function(){ $("home-new-btn").click(); });
+    if(canEdit()){
+      sep();
+      item("导出 JSON", doExport);
+      item("导入 JSON", function(){ $("file").click(); });
+    }
     if(sbIsOwner()){
       sep();
       item("成员管理", openWl);
     }
-    sep();
-    item("⬆ 发布", openPub);
+    if(canPublish()){
+      sep();
+      item("⬆ 发布", openPub);
+    }
   }
   $("fab").onclick=function(ev){
     ev.stopPropagation();
@@ -4749,7 +4779,6 @@ window.DeskLoader=(function(){
   };
   $("newworld-form").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(!canEdit()) return;
     var name=$("nw-name").value.trim();
     if(!name) return;
     WORLDS.push({
@@ -4770,12 +4799,18 @@ window.DeskLoader=(function(){
     state.world=WORLDS.length-1; state.cat="all"; state.screen="world";
     saveDraft(); $("newworld-dlg").close(); render();
     window.scrollTo(0,0);
-    toast("世界已创建（本地草稿）");
+    if(canPublish()) toast("世界已创建（本地草稿，可在顶部草稿条发布到云端）");
+    else if(state.user) toast("世界已创建（会员身份仅保存在本机，发布到云端需编辑者及以上）");
+    else toast("世界已创建（访客身份仅保存在本机，登录并获得编辑者权限后可发布到云端）");
   });
 
   /* ---------- 发布（云端数据库） ---------- */
   function openPub(){
-    if(!canEdit()){ toast("发布需要先登录（邮箱验证码）"); return; }
+    if(!canPublish()){
+      toast(state.user? "发布到云端需要编辑者及以上权限，你的修改仍可保存在本机"
+                       : "发布到云端需要编辑者及以上权限");
+      return;
+    }
     $("pub-count").textContent=WORLDS.length+" 个世界、"+
       WORLDS.reduce(function(a,w){ return a+w.entries.length; },0)+" 条条目、"+
       USERS.length+" 个用户";
@@ -4784,7 +4819,7 @@ window.DeskLoader=(function(){
   }
   $("pub-form").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(!isAdmin()) return;
+    if(!canPublish()){ $("pub-status").textContent="发布到云端需要编辑者及以上权限"; return; }
     if(!sbReady){ $("pub-status").textContent="社区服务不可用，无法发布"; return; }
     if(!sbUser){ $("pub-status").textContent="请先用邮箱验证码登录社区（发布走云端数据库）"; return; }
     var st=$("pub-status"); st.textContent="正在推送…";
@@ -5721,7 +5756,15 @@ window.DeskLoader=(function(){
     m.classList.add("on");
   };
   $("home-forum-btn").onclick=openForum;
-  $("home-new-btn").onclick=function(){ $("newworld-form").reset(); $("newworld-dlg").showModal(); };
+  $("home-new-btn").onclick=function(){
+    $("newworld-form").reset();
+    var h=$("nw-perm");
+    if(h) h.textContent = canPublish()
+      ? "你拥有编辑者及以上权限：新建后可在上方草稿条发布到云端。"
+      : (state.user ? "会员身份：新建的卷宗只保存在这台设备上，发布到云端需要编辑者及以上权限。"
+                    : "访客身份：新建的卷宗只保存在这台设备上；登录成为编辑者后才可发布到云端。");
+    $("newworld-dlg").showModal();
+  };
   $("forum-back").onclick=closeForum;
   /* 卷内 v2：浏览卡底部按钮 */
   $("wsb-back").onclick=goHome;
@@ -7223,41 +7266,126 @@ window.DeskLoader=(function(){
 <script id="desk-home-js">
 /* 桌面主页：栏目索引 + 实时潮汐盘挂载（≥1100px 生效，手机层不参与） */
 (function(){
+  /* 主页栏目：全部服务于新建 */
   var SECTIONS=[
-    {n:"世界档案",en:"WORLDS",k:"worlds"},
-    {n:"角色档案",en:"CHARACTERS"},
-    {n:"设定集",en:"SETTINGS"},
-    {n:"人物关系",en:"RELATIONS"},
-    {n:"历史纪年",en:"CHRONOLOGY"},
-    {n:"舆地图",en:"ATLAS"},
+    {n:"世界档案",en:"WORLDS",k:"newworld"},
+    {n:"角色档案",en:"CHARACTERS",k:"new",cat:"人物",act:"新建角色"},
+    {n:"设定集",en:"SETTINGS",k:"new",cat:"设定",act:"新建设定"},
+    {n:"人物关系",en:"RELATIONS",k:"new",cat:"关系",act:"新建关系"},
+    {n:"历史纪年",en:"CHRONOLOGY",k:"new",cat:"纪年",act:"新建纪年"},
+    {n:"舆地图",en:"ATLAS",k:"new",cat:"地点",act:"新建舆图"},
     {n:"创作指南",en:"GUIDE",k:"guide"}
   ];
   function q(s){return document.querySelector(s);}
   var idx=q("#dh-index"), viewHome=q("#view-home"), mounted=false;
+  var mode="index", pending=null;
 
-  function renderIndex(){
+  /* —— 从既有世界卡片里取真实卷宗数据 —— */
+  function worlds(){
+    var out=[];
+    var cards=document.querySelectorAll("#home-grid .worldcard");
+    cards.forEach(function(c,i){
+      var h3=c.querySelector("h3");
+      var sub=c.querySelector(".wc-sub");
+      var num=c.querySelector(".wc-num .n");
+      var desc=c.querySelector(".wdesc");
+      out.push({
+        i:i,
+        name:h3?h3.textContent.trim():"",
+        en:c.getAttribute("data-en")||"",
+        code:sub?sub.textContent.trim():"",
+        n:num?parseInt(num.textContent||"0",10)||0:0,
+        desc:desc?desc.textContent.trim():"",
+        card:c
+      });
+    });
+    return out;
+  }
+  function row(no, name, en, extra, cls, onClick){
+    var d=document.createElement("div");
+    d.className="dh-row"+(cls?" "+cls:"");
+    /* 有附注（登记号等）时并入次行；否则英文与名称同行 */
+    var sub = extra ? ((en ? en+" · " : "") + extra) : "";
+    d.innerHTML='<span class="dot"></span><span class="no">'+no+'</span>'+
+      '<span class="nm">'+name+(sub?'<span class="sub">'+sub+'</span>':'')+'</span>'+
+      '<span class="en">'+(sub?"":(en||""))+'</span><span class="ar">↗</span>';
+    if(onClick) d.onclick=onClick;
+    return d;
+  }
+  function setTitle(t,en){
+    var tEl=q(".dh-title"), eEl=q(".dh-en");
+    if(tEl) tEl.textContent=t;
+    if(eEl) eEl.textContent=en;
+  }
+  function setNote(html){
+    var n=q("#dh-note");
+    if(n) n.innerHTML=html||"";
+  }
+
+  /* —— 渲染：索引 / 世界档案 / 选择卷宗 —— */
+  function render(){
     if(!idx) return;
     idx.innerHTML="";
+    if(mode==="newworld"){
+      /* 世界档案 = 新建台；已发布的卷不在这里，去档案馆看 */
+      setTitle("世界档案","WORLDS ARCHIVE");
+      setNote("这里开一卷新的世界观：起名、登记、定下第一个类目，然后写下第一段设定。写完发布，它就会出现在档案馆里。");
+      idx.appendChild(row("＋","新建世界","NEW VOLUME","从零开一卷：名字 · 登记号 · 第一段设定","new",function(){
+        var b=q("#home-new-btn"); if(b) b.click();
+      }));
+      [["命名与登记号","卷名与英文题各占一行；登记号由建档日期与缩写自动生成。"],
+       ["设定类目","先想好这一卷分几类：人物、地点、纪年、势力……类目定了，条目才有归属。"],
+       ["写入第一条","第一条往往是一句总纲。写完它，其余条目就有了依附的骨架。"],
+       ["导入已有设定","手里已有 JSON 底稿的，可以直接导入，不必从头敲。"]].forEach(function(g,i){
+        idx.appendChild(row(String(i+1).padStart(2,"0"), g[0], "", g[1], "guide", null));
+      });
+      return;
+    }
+    if(mode==="archive"){
+      /* 档案馆 = 已发布卷宗的浏览入口 */
+      setTitle("档案馆","ARCHIVE");
+      setNote("站点上已发布的世界观卷宗都在这里。点开任意一卷，即可进入卷内继续调阅、续写与补录条目。");
+      var ws=worlds();
+      ws.forEach(function(w,i){
+        idx.appendChild(row(String(i+1).padStart(2,"0"), w.name, w.en,
+          w.code+" · "+w.n+" 条", "", function(){ w.card.click(); }));
+      });
+      return;
+    }
+    if(mode==="new"){
+      setTitle(pending.act, pending.en);
+      setNote("先选一卷，把"+pending.act.replace("新建","")+"写进去；写入后可在卷内继续补条目。");
+      idx.appendChild(row("‹","返回","BACK","", "back", function(){ setMode("index"); }));
+      worlds().forEach(function(w,i){
+        idx.appendChild(row(String(i+1).padStart(2,"0"), w.name, w.en, w.code+" · "+w.n+" 条", "", function(){
+          w.card.click();
+          setTimeout(function(){ triggerNewEntry(pending.cat); }, 700);
+        }));
+      });
+      return;
+    }
+    setTitle("灰色潮汐","CRYERA ARCHIVE SYSTEM");
+    setNote("");
     SECTIONS.forEach(function(s,i){
-      var d=document.createElement("div");
-      d.className="dh-row";
-      d.innerHTML='<span class="dot"></span><span class="no">'+String(i+1).padStart(2,"0")+'</span>'+
-        '<span class="nm">'+s.n+'</span><span class="en">'+s.en+'</span><span class="ar">\u2197</span>';
-      d.onclick=function(){ openSection(s); };
+      var d=row(String(i+1).padStart(2,"0"), s.n, s.en, "", "", function(){ openSection(s); });
       idx.appendChild(d);
     });
   }
-  function setMode(cls){
-    document.body.classList.remove("dh-list","dh-empty");
-    if(cls) document.body.classList.add(cls);
+  function setMode(m, p){
+    mode=m; pending=p||null;
+    document.body.classList.remove("dh-list","dh-empty","dh-worlds","dh-new","dh-archive");
+    if(m==="newworld") document.body.classList.add("dh-worlds");
+    if(m==="archive") document.body.classList.add("dh-archive");
+    if(m==="new") document.body.classList.add("dh-new");
+    render();
   }
   window.__deskHomeSetMode=setMode;
+
+  /* —— 打开各栏目 —— */
   function openSection(s){
-    if(s.k==="worlds"){ setMode("dh-list"); return; }
+    if(s.k==="newworld"){ setMode("newworld"); return; }
+    if(s.k==="new"){ setMode("new", s); return; }
     if(s.k==="guide"){ openGuide(); return; }
-    var box=q("#dh-empty");
-    if(box) box.innerHTML='<h3>'+s.n+'<span>'+s.en+'</span></h3><p>该栏目正在编纂中。</p>';
-    setMode("dh-empty");
   }
   function openGuide(){
     var cards=document.querySelectorAll("#home-grid .worldcard");
@@ -7265,10 +7393,22 @@ window.DeskLoader=(function(){
       var h3=cards[i].querySelector("h3");
       if(h3 && h3.textContent.trim()==="使用指南"){ cards[i].click(); return; }
     }
-    setMode("dh-list");
+    setMode("archive");
+  }
+  /* 进入卷内后打开新建条目（优先匹配类目） */
+  function triggerNewEntry(cat){
+    try{
+      var btns=document.querySelectorAll("#view-catalog .cat-add");
+      if(!btns.length) btns=document.querySelectorAll(".cat-add");
+      var pick=null;
+      btns.forEach(function(b){ if(!pick && b.getAttribute("data-cat")===cat) pick=b; });
+      if(!pick && btns.length) pick=btns[0];
+      if(pick){ pick.click(); return; }
+      setMode("archive");
+    }catch(e){ setMode("archive"); }
   }
   var back=q("#dh-back");
-  if(back) back.onclick=function(){ setMode(""); };
+  if(back) back.onclick=function(){ setMode("index"); };
 
   function isDesk(){ return !!(window.matchMedia && matchMedia("(min-width:1100px)").matches); }
   function syncMode(){
@@ -7281,7 +7421,7 @@ window.DeskLoader=(function(){
   }
   addEventListener("resize",syncMode);
   syncMode();
-  renderIndex();
+  render();
 
   /* 底部状态条：卷数 / 条数 / 本地时刻 */
   function pad(n){ return String(n).padStart(2,"0"); }
@@ -7497,7 +7637,7 @@ window.DeskLoader=(function(){
     }
     if(name==="archive"){
       var rh=q("#rl-home"); if(rh) rh.click();
-      if(isDesk() && window.__deskHomeSetMode) window.__deskHomeSetMode("dh-list");
+      if(isDesk() && window.__deskHomeSetMode) window.__deskHomeSetMode("archive");
       return;
     }
     if(name==="write"){
