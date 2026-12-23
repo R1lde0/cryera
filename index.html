@@ -2261,7 +2261,7 @@
 
 <script>
 /* ===== 桌面端开场加载页（v1.31）：系统核验终端 + Access Card 弹窗 =====
-   仅 ≥1100px 且每会话一次（sessionStorage cryeraDeskLoaderShown）。
+   仅 ≥1100px；v1.33 起每次进站都播（从 profile.html 返回时跳过）。
    与手机端 CryeraLoader 完全独立：不同元素、不同会话键、不共享状态。
    身份接入：sbRestore→setPass（真实身份）；未读取完成时卡片延迟弹出（上限 4s，超时按访客）；
    加载失败（showLock）→ fail() 直接掀开露出错误提示。 */
@@ -2541,11 +2541,10 @@ window.DeskLoader=(function(){
     debug:function(){ build(); }
   };
 })();
-/* 满足条件即播：桌面 + 本会话未播过 */
+/* 满足条件即播：桌面端每次进站都播；仅从个人档案页返回时跳过（避免来回每次重看） */
 (function(){
-  try{
-    if(sessionStorage.getItem("cryeraDeskLoaderShown")) return;
-  }catch(e){ return; }
+  var ref=document.referrer||"";
+  if(ref && /profile\.html(\?|#|$)/.test(ref)) return;
   if(window.matchMedia&&window.matchMedia("(min-width:1100px)").matches) window.DeskLoader.debug();
 })();
 </script>
