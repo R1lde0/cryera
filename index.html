@@ -5873,11 +5873,13 @@
           title=(hc.textContent||"").replace(/\s+/g," ").trim();
         }
         var st=pin?"pin":"open", stLabel=pin?((pin.textContent||"").trim()||"置顶"):"公开";
+        var mt=tm?tm.textContent.trim():"", mi=mt.indexOf("最新活跃");
+        var catTxt=mi>=0?mt.slice(mi).split("·")[0].trim():mt;
         h+='<div class="fcard" data-tid="'+esc(t.getAttribute("data-tid")||"")+'">'+
           '<span class="mf-num">'+pad3(t.getAttribute("data-tid")||"")+'</span>'+
           '<h4>'+esc(title)+'</h4>'+
           '<div class="mf-foot"><span class="mf-st '+st+'"><i></i>'+esc(stLabel)+
-          '<span class="mf-cat">'+esc(tm?tm.textContent.trim():"")+'</span></span>'+
+          '<span class="mf-cat">'+esc(catTxt)+'</span></span>'+
           '<span class="mf-go">调阅 →</span></div></div>';
       });
       h+='</div>';
