@@ -5656,18 +5656,15 @@
         var ROT=[-1.8,1.6,-1.1], WDT=["92%","88%","95%"], AL=["flex-start","flex-end","center"];
         worlds.forEach(function(w){
           var st=volStatus(w.created);
-          var dtp=String(w.created||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
-          var dateTxt=dtp? dtp[1]+"."+dtp[2]+"."+dtp[3] : "";
-          var meta=esc(w.n)+' 条目 · '+esc(w.cats)+' 分类'+(dateTxt?" · "+dateTxt:"");
           h+='<button type="button" class="dossier" data-wi="'+w.idx+'" style="--al:'+AL[w.idx%3]+';--w:'+WDT[w.idx%3]+';--rot:'+ROT[w.idx%3]+'deg">'+
             '<span class="tape"></span>'+
-            '<div class="dp-top"><span class="no">CASE FILE · '+esc(w.code)+'</span>'+
+            '<div class="dp-top"><span class="no">CASE FILE</span>'+
             '<span class="st"><i style="background:'+st.c+'"></i>'+st.k+' / '+st.zh+'</span></div>'+
             '<div class="dp-body"><div class="dc-text">'+
             '<div class="dt-title">'+esc(w.title)+'</div>'+
             '<div class="en">'+esc(w.en||"CASE ARCHIVE")+'</div>'+
             '<div class="desc">'+esc(w.desc||"进入查看全部条目。")+'</div>'+
-            '<div class="meta">'+meta+'</div></div>'+
+            '</div>'+
             '<div class="fig">'+figHTML(w)+'</div></div>'+
             '<div class="dp-foot"><code>'+esc(w.code)+'</code><span class="go">调阅 →</span></div></button>';
         });
