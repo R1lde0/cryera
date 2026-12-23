@@ -1672,6 +1672,8 @@
   .dt-top{position:fixed; top:0; left:0; right:0; height:var(--dt-top); z-index:60;
     display:flex; align-items:center; gap:22px; padding:0 24px;
     background:var(--bg); border-bottom:1px solid var(--border)}
+  .dt-wordmark{color:var(--fg-3); font:12px var(--font-mono); letter-spacing:.14em; white-space:nowrap}
+  .dt-wordmark b{color:var(--fg); font-weight:600}
   .dt-right{display:flex; align-items:center; gap:16px; margin-left:auto; padding-right:132px;
     color:var(--fg-3); font:11.5px var(--font-mono); letter-spacing:.1em}
   .dt-pass{border:1px solid var(--border); padding:5px 13px; color:var(--fg); cursor:default}
@@ -2179,6 +2181,7 @@ html[data-theme="light"] .dh-art .yg-core-btn{border-color:rgba(36,82,201,.35);b
 </head>
 <body>
 <header class="dt-top" id="dt-top">
+  <span class="dt-wordmark"><b>CRYERA</b> ARCHIVE SYSTEM</span>
   <div class="dt-right">
     <span class="dt-pass" id="dt-pass">调阅证：访客</span>
     <button class="dt-theme" id="dt-theme" title="切换主题">◐</button>
