@@ -1745,7 +1745,7 @@
 
   /* —— 左栏：站名 + 英文 + 栏目索引 —— */
   .dh{display:none}
-  body.desk-home:not(.dh-list):not(.dh-empty) .dh{
+  body.desk-home:not(.dh-list):not(.dh-empty):not(.wiki-open) .dh{
     display:grid; grid-template-columns:minmax(360px,34%) minmax(0,1fr);
     height:100%; overflow:hidden}
   .dh-copy{padding:clamp(56px,12vh,132px) clamp(28px,3.6vw,60px) 24px;
@@ -1783,7 +1783,7 @@
     padding:7px 14px; font:12px var(--font-mono); cursor:pointer}
   body.dh-list .dh-back, body.dh-empty .dh-back,
   body.dh-worlds .dh-back, body.dh-new .dh-back,
-  body.dh-archive .dh-back{display:inline-flex}
+  body.dh-archive .dh-back, body.wiki-open .dh-back{display:inline-flex}
   .dh-back:hover{border-color:var(--accent); color:var(--accent)}
   .dh-empty{display:none; padding:46px 0; color:var(--fg-3); font:13.5px var(--font-sans)}
   body.dh-empty .dh-empty{display:block}
@@ -3351,6 +3351,33 @@ window.DeskLoader=(function(){
       <button class="dh-back" id="dh-back">← 目录</button>
       <div class="dh-empty" id="dh-empty"></div>
 
+      <div class="dh-wiki" id="dh-wiki">
+        <div class="wk-head">
+          <div class="wk-head-l">
+            <h1 class="wk-title" id="wk-title">设定集</h1>
+            <div class="wk-sub" id="wk-sub">SETTINGS · 全站设定词条库</div>
+          </div>
+          <button class="wk-new" id="wk-new">＋ 新建词条</button>
+        </div>
+        <div class="wk-body">
+          <aside class="wk-side">
+            <div class="wk-side-h" id="wk-side-h">分卷目录</div>
+            <div class="wk-side-list" id="wk-side-list"></div>
+          </aside>
+          <div class="wk-main">
+            <div class="wk-toolbar">
+              <input class="wk-q" id="wk-q" type="search" placeholder="检索全部世界" autocomplete="off">
+              <select class="wk-sel" id="wk-type"></select>
+              <select class="wk-sel" id="wk-status">
+                <option value="all">全部状态</option>
+                <option value="ok">已确定</option>
+                <option value="todo">待补全</option>
+              </select>
+            </div>
+            <div class="wk-entries" id="wk-entries"></div>
+          </div>
+        </div>
+      </div>
       <div class="home-actions">
         <button class="btn" id="home-forum-btn">↔ 讨论区</button>
         <button class="btn primary" id="home-new-btn">＋ 新建世界</button>
@@ -3578,6 +3605,19 @@ window.DeskLoader=(function(){
       <button type="submit" class="arch-go">创 建</button>
       <button type="button" class="arch-ghost" data-close="newworld-dlg">取消</button>
     </form>
+  </div>
+</dialog>
+
+<dialog id="wk-new-dlg">
+  <div class="wk-new-card">
+    <div class="wk-new-art"></div>
+    <div class="wk-new-label">＋ WORLD / SELECT</div>
+    <div class="wk-new-title">选择所属世界</div>
+    <select id="wk-new-world" class="wk-new-sel"></select>
+    <div class="wk-new-foot">
+      <button type="button" class="wk-new-cancel" id="wk-new-cancel">取消</button>
+      <button type="button" class="wk-new-go" id="wk-new-go">继续</button>
+    </div>
   </div>
 </dialog>
 
@@ -3848,6 +3888,19 @@ window.DeskLoader=(function(){
     toast(msg||"请先登录后再操作");
     try{ openCommunityLogin(); }catch(e){}
   }
+  /* —— 桌面 Wiki 层桥接（设定集 / 创作指南） —— */
+  window.__cryeraCanCreate=function(){ return canCreate(); };
+  window.__cryeraNeedLogin=needLogin;
+  window.__cryeraWorlds=function(){ return WORLDS; };
+  window.__cryeraNewEntryIn=function(wi, catId){
+    try{
+      if(!canCreate()){ needLogin("登录后才能新建词条"); return; }
+      if(wi==null||isNaN(wi)||!WORLDS[wi]) return;
+      state.world=wi; state.cat=catId||"all"; state.screen="world"; state.sel="";
+      render(); syncView(); renderTabs(); renderCatalog(); renderTimeline();
+      setTimeout(function(){ openEntryForm(null, catId&&catId!=="all"? catId:""); }, 260);
+    }catch(e){}
+  };
   function isAdmin(){ return role()==="admin"; }
   function sha256hex(str){
     if(!(window.crypto&&crypto.subtle&&window.TextEncoder)) return Promise.reject(new Error("no-webcrypto"));
@@ -7281,7 +7334,7 @@ window.DeskLoader=(function(){
   var SECTIONS=[
     {n:"世界档案",en:"WORLDS",k:"newworld"},
     {n:"角色档案",en:"CHARACTERS",k:"new",cat:"人物",act:"新建角色"},
-    {n:"设定集",en:"SETTINGS",k:"new",cat:"设定",act:"新建设定"},
+    {n:"设定集",en:"SETTINGS",k:"settings"},
     {n:"人物关系",en:"RELATIONS",k:"new",cat:"关系",act:"新建关系"},
     {n:"历史纪年",en:"CHRONOLOGY",k:"new",cat:"纪年",act:"新建纪年"},
     {n:"舆地图",en:"ATLAS",k:"new",cat:"地点",act:"新建舆图"},
@@ -7408,8 +7461,9 @@ window.DeskLoader=(function(){
   /* —— 打开各栏目 —— */
   function openSection(s){
     if(s.k==="newworld"){ setMode("newworld"); return; }
+    if(s.k==="settings"){ openWiki("settings"); return; }
     if(s.k==="new"){ setMode("new", s); return; }
-    if(s.k==="guide"){ openGuide(); return; }
+    if(s.k==="guide"){ openWiki("guide"); return; }
   }
   function openGuide(){
     var cards=document.querySelectorAll("#home-grid .worldcard");
@@ -7632,6 +7686,159 @@ window.DeskLoader=(function(){
     if(mq.addEventListener) mq.addEventListener("change",tideGate);
     else if(mq.addListener) mq.addListener(tideGate);
   }
+  /* —— Wiki 百科视图（设定集 / 创作指南共用） —— */
+  var wiki=null; /* {kind, vol, cat, q, status, exp, gw} */
+  function wkEsc(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function wkWorlds(){ var f=window.__cryeraWorlds; return f? f():[]; }
+  function wkCatName(w, id){
+    var cs=(w&&w.categories)||[];
+    for(var i=0;i<cs.length;i++) if((cs[i].id||"")===id) return cs[i].name||id;
+    return id||"未分类";
+  }
+  function openWiki(kind){
+    setMode("");
+    wiki={kind:kind, vol:0, cat:"all", q:"", status:"all", exp:{}, gw:null};
+    document.body.classList.add("wiki-open");
+    var back=q("#dh-back"); if(back) back.onclick=function(){ closeWiki(); };
+    renderWiki();
+  }
+  function closeWiki(){
+    wiki=null;
+    document.body.classList.remove("wiki-open");
+    var back=q("#dh-back"); if(back) back.onclick=function(){ setMode("index"); };
+    setMode("index");
+  }
+  function renderWiki(){
+    if(!wiki) return;
+    var W=wkWorlds();
+    var headEl=q("#wk-title"), subEl=q("#wk-sub"), sideH=q("#wk-side-h");
+    var sideList=q("#wk-side-list"), typeSel=q("#wk-type"), statusSel=q("#wk-status"), newBtn=q("#wk-new");
+    if(!headEl) return;
+    var isG=wiki.kind==="guide";
+    headEl.textContent= isG? "创作指南":"设定集";
+    subEl.textContent= isG? "GUIDE · 站点使用手册":"SETTINGS · 全站设定词条库";
+    sideH.textContent= isG? "目录":"分卷目录";
+    if(isG){ wiki.gw=null; W.forEach(function(w){ if(w.name==="使用指南") wiki.gw=w; }); }
+    if(newBtn) newBtn.hidden=!!isG;
+    /* —— 左栏 —— */
+    sideList.innerHTML="";
+    function mkSide(no, label, active, val){
+      var r=document.createElement("div"); r.className="wk-side-row"+(active?" on":"");
+      r.innerHTML='<span class="wk-side-no">'+wkEsc(no)+'</span><span class="wk-side-nm">'+wkEsc(label)+"</span>";
+      r.onclick=function(){ if(val===undefined) return; wiki.cat=val; renderWiki(); };
+      sideList.appendChild(r);
+    }
+    if(isG){
+      var cats=(wiki.gw? (wiki.gw.categories||[]):[]);
+      mkSide("＋","全部", wiki.cat==="all", "all");
+      cats.forEach(function(c,i){
+        var n=0; ((wiki.gw&&wiki.gw.entries)||[]).forEach(function(e){ if((e.category||"")===(c.id||"")) n++; });
+        mkSide(String(i+1).padStart(2,"0"), c.name||"", wiki.cat===(c.id||""), c.id||"");
+      });
+    }else{
+      W.forEach(function(w,i){
+        var r=document.createElement("div"); r.className="wk-side-row"+(wiki.vol===i?" on":"");
+        r.innerHTML='<span class="wk-side-no">'+String(i+1).padStart(3,"0")+'</span><span class="wk-side-nm">'+wkEsc(w.name||"")+'</span><span class="wk-side-ar">↗</span>';
+        r.onclick=function(){ wiki.vol=i; wiki.cat="all"; renderWiki(); };
+        sideList.appendChild(r);
+      });
+    }
+    /* —— 类型下拉 —— */
+    var typeOpts=[["all","全部类型"]];
+    var srcW= isG? (wiki.gw||{}):(W[wiki.vol]||{});
+    (srcW.categories||[]).forEach(function(c){ typeOpts.push([c.id||"", c.name||""]); });
+    typeSel.innerHTML="";
+    typeOpts.forEach(function(o){
+      var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1];
+      if(wiki.cat===o[0]) op.selected=true;
+      typeSel.appendChild(op);
+    });
+    statusSel.value=wiki.status;
+    /* —— 收集词条 —— */
+    var items=[];
+    if(isG){
+      ((wiki.gw&&wiki.gw.entries)||[]).forEach(function(e){
+        if(wiki.cat!=="all" && (e.category||"")!==wiki.cat) return;
+        items.push({w:(wiki.gw||{}), wi:0, e:e});
+      });
+    }else{
+      W.forEach(function(w,wi){
+        if(wiki.vol!==wi && !wiki.q) return;
+        (w.entries||[]).forEach(function(e){
+          if(wiki.cat!=="all" && (e.category||"")!==wiki.cat) return;
+          items.push({w:w, wi:wi, e:e});
+        });
+      });
+    }
+    var sq=(wiki.q||"").trim().toLowerCase();
+    if(sq){
+      items=items.filter(function(it){
+        var e=it.e;
+        var hay=[e.title,e.summary,(e.tags||[]).join(" "),(e.body||[]).join(" "),(e.alias||[]).join(" ")].join(" ").toLowerCase();
+        return hay.indexOf(sq)>=0;
+      });
+    }
+    if(wiki.status==="ok") items=items.filter(function(it){ return it.e.body&&it.e.body.length; });
+    if(wiki.status==="todo") items=items.filter(function(it){ return !(it.e.body&&it.e.body.length); });
+    /* —— 渲染词条块 —— */
+    var host=q("#wk-entries"); host.innerHTML="";
+    if(!items.length){
+      var em=document.createElement("div"); em.className="wk-empty"; em.textContent="没有匹配的词条"; host.appendChild(em);
+      return;
+    }
+    items.forEach(function(it){
+      var w=it.w, e=it.e;
+      var cn=wkCatName(w, e.category);
+      var ord=1, seen=0;
+      (w.entries||[]).forEach(function(x){ if((x.category||"")===(e.category||"")){ seen++; if(x===e) ord=seen; } });
+      var folded= wiki.exp[e.id]===false;
+      var crumb= isG? (cn+" - "+String(ord).padStart(2,"0")+" / "+(e.title||""))
+                    : ("VOL."+String((it.wi+1)).padStart(3,"0")+" / "+cn+" - "+String(ord).padStart(2,"0")+" / "+(e.title||""));
+      var st= (e.body&&e.body.length)? "已确定":"待补全";
+      var blk=document.createElement("div"); blk.className="wk-entry"+(folded?" folded":"");
+      blk.innerHTML=
+        '<div class="wk-e-head">'+
+          '<button class="wk-e-tgl">'+(folded?"＋":"－")+'</button>'+
+          '<span class="wk-e-crumb">'+wkEsc(crumb)+'</span>'+
+          '<span class="wk-e-status">'+wkEsc(st)+"</span>"+
+        "</div>"+
+        '<h3 class="wk-e-title">'+wkEsc(e.title||"")+"</h3>"+
+        '<div class="wk-e-body">'+((e.body&&e.body.length)?
+          e.body.map(function(pp){ return "<p>"+wkEsc(pp).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")+"</p>"; }).join("")
+          : "<p>"+wkEsc(e.summary||"（暂无正文）")+"</p>")+"</div>";
+      var tgl=blk.querySelector(".wk-e-tgl");
+      tgl.onclick=function(){ wiki.exp[e.id]=(wiki.exp[e.id]===false)? true : false; renderWiki(); };
+      host.appendChild(blk);
+    });
+  }
+  /* —— 新建词条：选择所属世界 —— */
+  function openWikiNew(){
+    var can=window.__cryeraCanCreate? window.__cryeraCanCreate():false;
+    if(!can){ if(window.__cryeraNeedLogin) window.__cryeraNeedLogin("登录后才能新建词条"); return; }
+    var sel=q("#wk-new-world"); if(!sel) return;
+    sel.innerHTML="";
+    wkWorlds().forEach(function(w,i){
+      var op=document.createElement("option"); op.value=String(i);
+      op.textContent=(w.code||"")+" "+(w.name||"");
+      sel.appendChild(op);
+    });
+    q("#wk-new-dlg").showModal();
+  }
+  function wireWiki(){
+    var qw=q("#wk-q"), tp=q("#wk-type"), st=q("#wk-status"), nb=q("#wk-new");
+    if(qw) qw.addEventListener("input", function(){ if(wiki){ wiki.q=qw.value; renderWiki(); } });
+    if(tp) tp.addEventListener("change", function(){ if(wiki){ wiki.cat=tp.value; renderWiki(); } });
+    if(st) st.addEventListener("change", function(){ if(wiki){ wiki.status=st.value; renderWiki(); } });
+    if(nb) nb.onclick=openWikiNew;
+    var cc=q("#wk-new-cancel"); if(cc) cc.onclick=function(){ q("#wk-new-dlg").close(); };
+    var go2=q("#wk-new-go");
+    if(go2) go2.onclick=function(){
+      var sel=q("#wk-new-world"); var wi=sel? parseInt(sel.value,10):0;
+      q("#wk-new-dlg").close();
+      if(window.__cryeraNewEntryIn) window.__cryeraNewEntryIn(wi, null);
+    };
+  }
+  wireWiki();
 })();
 </script>
 
@@ -7664,6 +7871,88 @@ window.DeskLoader=(function(){
   .atlas-row .atlas-ar{color:transparent; font-size:12px; transition:.2s}
   .atlas-row:hover .atlas-nm{color:var(--accent)}
   .atlas-row:hover .atlas-ar{color:var(--accent)}
+}
+</style>
+<style id="desk-v145">
+.dh-wiki{display:none}
+@media(min-width:1100px){
+  /* —— Wiki 百科视图（设定集 / 创作指南） —— */
+  body.desk-home.wiki-open .dh{display:none}
+  body.desk-home.wiki-open .dh-wiki{
+    display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
+    padding:34px clamp(28px,3.6vw,60px) 26px}
+  .wk-head{display:flex; align-items:flex-end; justify-content:space-between;
+    padding-bottom:18px; border-bottom:1px solid var(--border)}
+  .wk-title{margin:0; font:700 clamp(30px,2.4vw,40px)/1.15 var(--font-serif); letter-spacing:.12em}
+  .wk-sub{margin-top:8px; font:10px var(--font-mono); letter-spacing:.3em; color:var(--fg-3)}
+  .wk-new{border:1px solid var(--fg); background:var(--fg); color:var(--bg);
+    padding:10px 18px; font:600 13px var(--font-sans); letter-spacing:.08em; cursor:pointer}
+  .wk-new:hover{opacity:.88}
+  .wk-new[hidden]{display:none}
+  .wk-body{flex:1; min-height:0; display:grid; grid-template-columns:minmax(240px,280px) minmax(0,1fr); gap:clamp(24px,3vw,56px); padding-top:22px}
+  .wk-side{min-height:0; display:flex; flex-direction:column}
+  .wk-side-h{font:600 13.5px var(--font-serif); letter-spacing:.24em; padding-bottom:10px;
+    border-bottom:1px solid var(--border); margin-bottom:4px}
+  .wk-side-list{overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .wk-side-row{display:grid; grid-template-columns:44px minmax(0,1fr) 14px; align-items:center; gap:8px;
+    padding:11px 2px; border-bottom:1px solid var(--border); cursor:pointer}
+  .wk-side-row .wk-side-no{font:10px var(--font-mono); letter-spacing:.14em; color:var(--fg-3)}
+  .wk-side-row .wk-side-nm{font:400 14.5px var(--font-serif); letter-spacing:.08em; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap}
+  .wk-side-row .wk-side-ar{color:transparent; font-size:11px; transition:.2s}
+  .wk-side-row:hover .wk-side-nm{color:var(--accent)}
+  .wk-side-row:hover .wk-side-ar{color:var(--accent)}
+  .wk-side-row.on{position:relative}
+  .wk-side-row.on::before{content:""; position:absolute; left:-2px; top:50%; width:5px; height:5px;
+    margin-top:-2px; border-radius:50%; background:var(--fg)}
+  .wk-side-row.on .wk-side-nm{text-decoration:underline; text-underline-offset:4px}
+  .wk-main{min-height:0; display:flex; flex-direction:column}
+  .wk-toolbar{display:flex; align-items:center; gap:14px; padding-bottom:12px; border-bottom:1px solid var(--border)}
+  .wk-q{flex:1 1 220px; min-width:0; border:0; border-bottom:1px solid var(--border); background:none;
+    padding:8px 2px; font:13px var(--font-sans); color:var(--fg); outline:none}
+  .wk-q:focus{border-color:var(--accent)}
+  .wk-q::placeholder{color:var(--fg-3)}
+  .wk-sel{border:0; border-bottom:1px solid var(--border); background:none; color:var(--fg-2);
+    font:12.5px var(--font-sans); padding:8px 2px; cursor:pointer; outline:none}
+  .wk-entries{flex:1; min-height:0; overflow-y:auto; padding:8px 2px 30px;
+    scrollbar-width:thin; scrollbar-color:var(--border-2) transparent}
+  .wk-empty{color:var(--fg-3); font:13px var(--font-sans); padding:30px 0}
+  .wk-entry{padding:18px 0 20px; border-bottom:1px solid var(--border)}
+  .wk-entry.folded .wk-e-body,
+  .wk-entry.folded .wk-e-title{display:none}
+  .wk-e-head{display:flex; align-items:center; gap:12px}
+  .wk-e-tgl{width:20px; height:20px; flex:none; border:0; background:none; color:var(--fg-2);
+    font-size:14px; line-height:1; cursor:pointer; padding:0}
+  .wk-e-tgl:hover{color:var(--accent)}
+  .wk-e-crumb{font:10.5px var(--font-mono); letter-spacing:.16em; color:var(--fg-3); flex:1; min-width:0;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .wk-e-status{font:11px var(--font-mono); letter-spacing:.12em; color:var(--fg-3)}
+  .wk-e-title{margin:10px 0 0 32px; font:600 24px/1.3 var(--font-serif); letter-spacing:.1em}
+  .wk-e-body{margin:10px 0 0 32px}
+  .wk-e-body p{margin:0 0 9px; font-size:14px; line-height:1.9; color:var(--fg-2)}
+  .wk-e-body strong{color:var(--fg)}
+
+  /* —— 新建词条弹窗（选择所属世界） —— */
+  #wk-new-dlg{border:0; padding:0; background:transparent; max-width:none}
+  #wk-new-dlg::backdrop{background:rgba(20,22,28,.45)}
+  .wk-new-card{width:360px; background:var(--surface); border:1px solid var(--border-2);
+    border-radius:6px; overflow:hidden; box-shadow:0 18px 44px rgba(0,0,0,.22)}
+  .wk-new-art{height:64px; position:relative; overflow:hidden;
+    background:radial-gradient(120% 190% at 50% 115%, #0b0d12 0%, #0b0d12 46%, transparent 47%),
+      radial-gradient(1px 1px at 18% 30%, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(1px 1px at 64% 22%, rgba(255,255,255,.4) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 82% 40%, rgba(255,255,255,.45) 50%, transparent 51%),
+      radial-gradient(1px 1px at 40% 18%, rgba(255,255,255,.35) 50%, transparent 51%), #eceae3}
+  .wk-new-label{margin:16px 24px 0; font:9.5px var(--font-mono); letter-spacing:.3em; color:var(--fg-3)}
+  .wk-new-title{margin:10px 24px 0; font:600 20px var(--font-serif); letter-spacing:.14em; color:var(--fg)}
+  .wk-new-sel{margin:16px 24px 0; width:calc(100% - 48px); border:1px solid var(--border-2);
+    background:var(--surface-2); color:var(--fg); font:13.5px var(--font-sans); padding:10px 12px; outline:none}
+  .wk-new-foot{display:flex; align-items:center; justify-content:flex-end; gap:14px; padding:20px 24px 22px}
+  .wk-new-cancel{border:0; background:none; color:var(--fg-3); font:13px var(--font-sans); cursor:pointer; margin-right:auto}
+  .wk-new-cancel:hover{color:var(--fg)}
+  .wk-new-go{border:0; background:var(--fg); color:var(--bg); font:600 13px var(--font-sans);
+    letter-spacing:.08em; padding:10px 22px; cursor:pointer}
+  .wk-new-go:hover{opacity:.88}
 }
 </style>
 <script id="desk-frame-js">
